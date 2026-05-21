@@ -10,6 +10,16 @@ class Transfer {
         to: j['to'] as String,
         amount: (j['amount'] as num).toDouble(),
       );
+
+  @override
+  bool operator ==(Object other) =>
+      other is Transfer && other.from == from && other.to == to && other.amount == amount;
+
+  @override
+  int get hashCode => Object.hash(from, to, amount);
+
+  @override
+  String toString() => 'Transfer($from -> $to: $amount)';
 }
 
 class Settlement {
