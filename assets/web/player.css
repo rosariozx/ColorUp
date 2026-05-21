@@ -1,0 +1,36 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0d10;
+  --surface: #161a1f;
+  --fg: #e7eaee;
+  --muted: #9ca3af;
+  --accent: #f59e0b;
+  --rose: #fb7185;
+  --emerald: #34d399;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 1.5rem; background: var(--bg); color: var(--fg);
+  max-width: 28rem; margin: 0 auto;
+}
+h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.15em; font-size: 1.75rem; }
+.label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+input, select, button {
+  width: 100%; padding: 0.65rem 0.85rem; border-radius: 0.5rem;
+  border: 1px solid #2a2f36; background: var(--surface); color: var(--fg); font: inherit;
+}
+button.primary { background: var(--accent); color: black; border: 0; font-weight: 600; }
+button.secondary { background: var(--surface); border: 1px solid #2a2f36; }
+.field { margin-bottom: 0.85rem; }
+.error { color: var(--rose); font-size: 0.85rem; margin-top: 0.5rem; }
+.card { background: var(--surface); border: 1px solid #2a2f36; border-radius: 0.65rem; padding: 1rem; margin-bottom: 0.75rem; }
+.row { display: flex; justify-content: space-between; }
+.pos { color: var(--emerald); }
+.neg { color: var(--rose); }
+.muted { color: var(--muted); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.section { margin-top: 0.75rem; }
+.section .label { margin-bottom: 0.25rem; }
+.note { font-style: italic; color: var(--muted); font-size: 0.8rem; }

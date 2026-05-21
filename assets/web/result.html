@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ColorUp result · room {{code}}</title>
+<link rel="stylesheet" href="/static/player.css">
+</head>
+<body>
+<div id="result-root" data-payload='{{data}}'></div>
+<script>
+(function () {
+  const data = JSON.parse(document.getElementById('result-root').dataset.payload);
+  const root = document.getElementById('result-root');
+  root.innerHTML = '';
+  const header = document.createElement('div');
+  header.innerHTML = `<div class="label">Room ${data.code}</div><h1>Settlement</h1>
+    <div class="muted" style="font-size:0.85rem">${data.startingAmount} chips per buy-in · ${data.chipsPerUnit} chips = 1${data.symbol}</div>
+    ${data.adjustmentNote ? `<div class="note">${data.adjustmentNote}</div>` : ''}`;
+  root.appendChild(header);
+  const fmt = (n) => `${n > 0 ? '+' : n < 0 ? '-' : ''}${data.symbol}${Math.abs(n).toFixed(2)}`;
+  for (const c of data.cards) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    let inner = `<div class="row"><div><strong>${c.name}</strong></div>
+      <div class="mono ${c.netMoney > 0 ? 'pos' : c.netMoney < 0 ? 'neg' : 'muted'}">${fmt(c.netMoney)}</div></div>`;
+    if (c.receiving.length) {
+      inner += `<div class="section"><div class="label">Receives</div>` +
+        c.receiving.map(t => `<div class="row"><span>${t.from}</span><span class="mono">${data.symbol}${t.amount.toFixed(2)}</span></div>`).join('') +
+        `</div>`;
+    }
+    if (c.paying.length) {
+      inner += `<div class="section"><div class="label">Pays</div>` +
+        c.paying.map(t => `<div class="row"><span>${t.to}</span><span class="mono">${data.symbol}${t.amount.toFixed(2)}</span></div>`).join('') +
+        `</div>`;
+    }
+    if (!c.receiving.length && !c.paying.length) inner += `<div class="muted section">Even.</div>`;
+    card.innerHTML = inner;
+    root.appendChild(card);
+  }
+})();
+</script>
+</body>
+</html>
