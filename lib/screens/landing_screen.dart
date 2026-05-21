@@ -19,6 +19,13 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
   String? error;
   bool creating = false;
 
+  @override
+  void dispose() {
+    startingAmount.dispose();
+    chipsPerUnit.dispose();
+    super.dispose();
+  }
+
   Future<void> _create() async {
     setState(() {
       error = null;
