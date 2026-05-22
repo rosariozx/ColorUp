@@ -112,7 +112,7 @@ class ColorUpServer {
     } on RoomError catch (e) {
       return _json({'ok': false, 'code': e.code.name, 'error': e.message}, 400);
     } catch (e) {
-      return _json({'ok': false, 'error': 'bad request'}, 400);
+      return _json({'ok': false, 'code': 'badRequest', 'error': 'bad request'}, 400);
     }
   }
 

@@ -59,6 +59,7 @@ void main() {
     expect(res.statusCode, 400);
     final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
     expect(body['error'], contains('room not found'));
+    expect(body['code'], 'roomNotFound');
   });
 
   test('status endpoint returns roster', () async {

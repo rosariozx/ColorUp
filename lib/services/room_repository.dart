@@ -23,7 +23,7 @@ enum RoomErrorCode {
 class RoomError implements Exception {
   final RoomErrorCode code;
   final String message;
-  final Map<String, Object>? extras;
+  final Map<String, Object?>? extras;
 
   RoomError(this.code, this.message, {this.extras});
 
