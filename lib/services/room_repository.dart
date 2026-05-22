@@ -6,11 +6,29 @@ import '../models/transfer.dart';
 import 'room_code.dart';
 import 'settlement.dart';
 
+enum RoomErrorCode {
+  roomNotFound,
+  roomClosed,
+  roomAlreadySettled,
+  nameInvalid,
+  nameTaken,
+  playerNotInRoom,
+  buyInCountInvalid,
+  remainingChipsInvalid,
+  codeGenerationFailed,
+  notEnoughActivePlayers,
+  conservationFailed,
+}
+
 class RoomError implements Exception {
+  final RoomErrorCode code;
   final String message;
-  RoomError(this.message);
+  final Map<String, Object>? extras;
+
+  RoomError(this.code, this.message, {this.extras});
+
   @override
-  String toString() => 'RoomError: $message';
+  String toString() => 'RoomError(${code.name}): $message';
 }
 
 class RoomRepository {
@@ -20,9 +38,6 @@ class RoomRepository {
 
   RoomRepository({Random? rng}) : _rng = rng ?? Random();
 
-  /// Read-only snapshot. Safe to call from UI without acquiring the lock —
-  /// reads of references are atomic in Dart's single-threaded isolate model
-  /// and the UI only ever needs an eventually-consistent view.
   Room? snapshot(String code) => _rooms[code];
 
   Future<String> createRoom({
@@ -51,22 +66,29 @@ class RoomRepository {
         );
         return code;
       }
-      throw RoomError('could not generate a unique code');
+      throw RoomError(
+        RoomErrorCode.codeGenerationFailed,
+        'could not generate a unique code',
+      );
     });
   }
 
   Future<void> joinRoom({required String code, required String name}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty || trimmed.length > 24) {
-      throw RoomError('name must be 1–24 characters');
+      throw RoomError(RoomErrorCode.nameInvalid, 'name must be 1–24 characters');
     }
     return _mutex.protect(() async {
       final room = _rooms[code];
-      if (room == null) throw RoomError('room not found');
-      if (room.status != RoomStatus.open) throw RoomError('room is closed');
+      if (room == null) {
+        throw RoomError(RoomErrorCode.roomNotFound, 'room not found');
+      }
+      if (room.status != RoomStatus.open) {
+        throw RoomError(RoomErrorCode.roomClosed, 'room is closed');
+      }
       final lower = trimmed.toLowerCase();
       if (room.players.any((p) => p.name.toLowerCase() == lower)) {
-        throw RoomError('name taken');
+        throw RoomError(RoomErrorCode.nameTaken, 'name taken');
       }
       room.players.add(Player(name: trimmed, joinedAt: DateTime.now()));
     });
@@ -78,16 +100,30 @@ class RoomRepository {
     required int buyInCount,
     required int remainingChips,
   }) async {
-    if (buyInCount < 1) throw RoomError('buy-in count must be ≥1');
-    if (remainingChips < 0) throw RoomError('remaining chips must be ≥0');
+    if (buyInCount < 1) {
+      throw RoomError(RoomErrorCode.buyInCountInvalid, 'buy-in count must be ≥1');
+    }
+    if (remainingChips < 0) {
+      throw RoomError(
+        RoomErrorCode.remainingChipsInvalid,
+        'remaining chips must be ≥0',
+      );
+    }
     return _mutex.protect(() async {
       final room = _rooms[code];
-      if (room == null) throw RoomError('room not found');
-      if (room.status != RoomStatus.open) throw RoomError('room is closed');
+      if (room == null) {
+        throw RoomError(RoomErrorCode.roomNotFound, 'room not found');
+      }
+      if (room.status != RoomStatus.open) {
+        throw RoomError(RoomErrorCode.roomClosed, 'room is closed');
+      }
       final lower = name.toLowerCase();
       final player = room.players.firstWhere(
         (p) => p.name.toLowerCase() == lower,
-        orElse: () => throw RoomError('player not in room'),
+        orElse: () => throw RoomError(
+          RoomErrorCode.playerNotInRoom,
+          'player not in room',
+        ),
       );
       player.submission = PlayerSubmission(
         buyInCount: buyInCount,
@@ -100,12 +136,19 @@ class RoomRepository {
   Future<void> markAbsent({required String code, required String name}) async {
     return _mutex.protect(() async {
       final room = _rooms[code];
-      if (room == null) throw RoomError('room not found');
-      if (room.status != RoomStatus.open) throw RoomError('room is closed');
+      if (room == null) {
+        throw RoomError(RoomErrorCode.roomNotFound, 'room not found');
+      }
+      if (room.status != RoomStatus.open) {
+        throw RoomError(RoomErrorCode.roomClosed, 'room is closed');
+      }
       final lower = name.toLowerCase();
       final player = room.players.firstWhere(
         (p) => p.name.toLowerCase() == lower,
-        orElse: () => throw RoomError('player not in room'),
+        orElse: () => throw RoomError(
+          RoomErrorCode.playerNotInRoom,
+          'player not in room',
+        ),
       );
       player.submission = PlayerSubmission(
         buyInCount: 0,
@@ -119,15 +162,27 @@ class RoomRepository {
   Future<SettlementResult> settleRoom({required String code, bool override = false}) async {
     return _mutex.protect(() async {
       final room = _rooms[code];
-      if (room == null) throw RoomError('room not found');
-      if (room.status != RoomStatus.open) throw RoomError('room already settled');
+      if (room == null) {
+        throw RoomError(RoomErrorCode.roomNotFound, 'room not found');
+      }
+      if (room.status != RoomStatus.open) {
+        throw RoomError(RoomErrorCode.roomAlreadySettled, 'room already settled');
+      }
 
       final result = computeSettlement(room, override: override);
       if (result is SettlementErrorConservation) {
-        throw RoomError('off by ${result.delta.abs()} chips');
+        final absDelta = result.delta.abs();
+        throw RoomError(
+          RoomErrorCode.conservationFailed,
+          'off by $absDelta chips',
+          extras: {'delta': absDelta},
+        );
       }
       if (result is SettlementErrorNotEnoughPlayers) {
-        throw RoomError('need at least 2 active players');
+        throw RoomError(
+          RoomErrorCode.notEnoughActivePlayers,
+          'need at least 2 active players',
+        );
       }
       final ok = result as SettlementOk;
       room.settlement = Settlement(

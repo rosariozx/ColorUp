@@ -54,19 +54,20 @@ class _HostScreenState extends ConsumerState<HostScreen> {
       if (mounted) context.go('/result');
     } on RoomError catch (e) {
       if (!mounted) return;
-      if (e.message.startsWith('off by')) {
-        _showOverridePrompt(e.message);
+      if (e.code == RoomErrorCode.conservationFailed) {
+        final delta = e.extras?['delta'] as int? ?? 0;
+        _showOverridePrompt(delta);
       } else {
         setState(() => error = e.message);
       }
     }
   }
 
-  void _showOverridePrompt(String message) {
+  void _showOverridePrompt(int delta) {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(message),
+        title: Text('Off by $delta chips'),
         content: const Text('Usually means a small recount error. Override and proceed? (Only works if off by <5 chips.)'),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),

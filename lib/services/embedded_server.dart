@@ -110,7 +110,7 @@ class ColorUpServer {
       final body = jsonDecode(await req.readAsString()) as Map<String, dynamic>;
       return _json(await fn(body));
     } on RoomError catch (e) {
-      return _json({'ok': false, 'error': e.message}, 400);
+      return _json({'ok': false, 'code': e.code.name, 'error': e.message}, 400);
     } catch (e) {
       return _json({'ok': false, 'error': 'bad request'}, 400);
     }

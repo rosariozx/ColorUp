@@ -50,11 +50,13 @@ void main() {
         currencySymbol: CurrencySymbol.dollar,
       );
       await repo.joinRoom(code: code, name: 'Alice');
-      expect(() => repo.joinRoom(code: code, name: 'ALICE'), throwsA(isA<RoomError>()));
+      expect(() => repo.joinRoom(code: code, name: 'ALICE'),
+          throwsA(isA<RoomError>().having((e) => e.code, 'code', RoomErrorCode.nameTaken)));
     });
 
     test('rejects unknown room', () async {
-      expect(() => repo.joinRoom(code: '9999', name: 'Alice'), throwsA(isA<RoomError>()));
+      expect(() => repo.joinRoom(code: '9999', name: 'Alice'),
+          throwsA(isA<RoomError>().having((e) => e.code, 'code', RoomErrorCode.roomNotFound)));
     });
 
     test('rejects too-long name', () async {
@@ -63,7 +65,8 @@ void main() {
         chipsPerUnit: 50,
         currencySymbol: CurrencySymbol.dollar,
       );
-      expect(() => repo.joinRoom(code: code, name: 'a' * 50), throwsA(isA<RoomError>()));
+      expect(() => repo.joinRoom(code: code, name: 'a' * 50),
+          throwsA(isA<RoomError>().having((e) => e.code, 'code', RoomErrorCode.nameInvalid)));
     });
   });
 
@@ -127,7 +130,8 @@ void main() {
       await repo.joinRoom(code: code, name: 'B');
       await repo.submitPlayer(code: code, name: 'A', buyInCount: 1, remainingChips: 1500);
       await repo.submitPlayer(code: code, name: 'B', buyInCount: 1, remainingChips: 400);
-      expect(() => repo.settleRoom(code: code), throwsA(isA<RoomError>()));
+      expect(() => repo.settleRoom(code: code),
+          throwsA(isA<RoomError>().having((e) => e.code, 'code', RoomErrorCode.conservationFailed)));
       expect(repo.snapshot(code)!.status, RoomStatus.open);
     });
   });
