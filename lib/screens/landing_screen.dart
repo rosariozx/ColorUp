@@ -17,7 +17,7 @@ class LandingScreen extends ConsumerStatefulWidget {
 class _LandingScreenState extends ConsumerState<LandingScreen> {
   final startingAmount = TextEditingController(text: '1000');
   final chipsPerUnit = TextEditingController(text: '50');
-  CurrencySymbol currency = CurrencySymbol.dollar;
+  static const _currency = CurrencySymbol.dollar;
   String? error;
   bool creating = false;
 
@@ -38,7 +38,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
       final code = await repo.createRoom(
         startingAmount: int.parse(startingAmount.text),
         chipsPerUnit: int.parse(chipsPerUnit.text),
-        currencySymbol: currency,
+        currencySymbol: _currency,
       );
 
       final server = ref.read(embeddedServerProvider);
@@ -76,20 +76,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
               const SizedBox(height: 12),
               LabeledField(label: t.fieldChipsPerBuyIn, controller: startingAmount, numeric: true),
               LabeledField(label: t.fieldChipsPerUnit, controller: chipsPerUnit, numeric: true),
-              Text(t.fieldCurrency, style: const TextStyle(fontSize: 12, color: Colors.white54)),
-              const SizedBox(height: 4),
-              DropdownButtonFormField<CurrencySymbol>(
-                initialValue: currency,
-                items: CurrencySymbol.values
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c.glyph)))
-                    .toList(),
-                onChanged: (v) => setState(() => currency = v!),
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                ),
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
               PrimaryButton(
                 label: creating ? t.buttonCreating : t.buttonCreateRoom,
                 onPressed: creating ? null : _create,
