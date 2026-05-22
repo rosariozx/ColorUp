@@ -49,6 +49,7 @@ class HostScreen extends ConsumerStatefulWidget {
 class _HostScreenState extends ConsumerState<HostScreen> {
   String? joinUrl;
   String? error;
+  bool _leaving = false;
 
   @override
   void initState() {
@@ -122,31 +123,37 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   }
 
   Future<void> _leaveRoom() async {
-    final t = AppLocalizations.of(context);
-    final room = ref.read(currentRoomProvider);
-    final hasPlayers = (room?.players.isNotEmpty ?? false);
-    var confirmed = !hasPlayers;
-    if (hasPlayers) {
-      final result = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(t.dialogDiscardTitle),
-          content: Text(t.dialogDiscardBody),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t.buttonCancel)),
-            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t.buttonDiscard)),
-          ],
-        ),
-      );
-      confirmed = result == true;
+    if (_leaving) return;
+    setState(() => _leaving = true);
+    try {
+      final t = AppLocalizations.of(context);
+      final room = ref.read(currentRoomProvider);
+      final hasPlayers = (room?.players.isNotEmpty ?? false);
+      var confirmed = !hasPlayers;
+      if (hasPlayers) {
+        final result = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(t.dialogDiscardTitle),
+            content: Text(t.dialogDiscardBody),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t.buttonCancel)),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t.buttonDiscard)),
+            ],
+          ),
+        );
+        confirmed = result == true;
+      }
+      if (!confirmed || !mounted) return;
+      final code = ref.read(hostSessionProvider).code;
+      if (code != null) {
+        await ref.read(roomRepositoryProvider).removeRoom(code);
+      }
+      ref.read(hostSessionProvider.notifier).clear();
+      if (mounted) context.go('/');
+    } finally {
+      if (mounted) setState(() => _leaving = false);
     }
-    if (!confirmed || !mounted) return;
-    final code = ref.read(hostSessionProvider).code;
-    if (code != null) {
-      await ref.read(roomRepositoryProvider).removeRoom(code);
-    }
-    ref.read(hostSessionProvider.notifier).clear();
-    if (mounted) context.go('/');
   }
 
   @override
@@ -165,7 +172,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         title: Text(t.appTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: _leaveRoom,
+          onPressed: _leaving ? null : _leaveRoom,
         ),
         actions: const [LanguagePickerButton()],
       ),
