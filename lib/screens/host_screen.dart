@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,19 +49,27 @@ class HostScreen extends ConsumerStatefulWidget {
 }
 
 class _HostScreenState extends ConsumerState<HostScreen> {
+  static const _rosterPollInterval = Duration(seconds: 3);
+
   String? joinUrl;
   String? error;
   bool _leaving = false;
+  Timer? _rosterPoll;
 
   @override
   void initState() {
     super.initState();
     WakelockPlus.enable();
     Future.microtask(_resolveJoinUrl);
+    _rosterPoll = Timer.periodic(_rosterPollInterval, (_) {
+      if (!mounted) return;
+      ref.read(hostSessionProvider.notifier).bump();
+    });
   }
 
   @override
   void dispose() {
+    _rosterPoll?.cancel();
     WakelockPlus.disable();
     super.dispose();
   }
