@@ -8,6 +8,8 @@
   "fieldCurrency": "Currency",
   "buttonCreateRoom": "Create room",
   "buttonCreating": "Creating…",
+  "toggleEnforceHostLocale": "Players see my language",
+  "toggleEnforceHostLocaleSubtitle": "When off, each player's browser decides.",
   "labelRoomCode": "ROOM CODE",
   "buttonCopyJoinLink": "Copy join link",
   "labelConfig": "CONFIG",

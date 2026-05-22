@@ -8,6 +8,8 @@
   "fieldCurrency": "货币",
   "buttonCreateRoom": "创建房间",
   "buttonCreating": "创建中…",
+  "toggleEnforceHostLocale": "玩家使用我的语言",
+  "toggleEnforceHostLocaleSubtitle": "关闭时,每位玩家由各自的浏览器决定。",
   "labelRoomCode": "房间号",
   "buttonCopyJoinLink": "复制加入链接",
   "labelConfig": "配置",

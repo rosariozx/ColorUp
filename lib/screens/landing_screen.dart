@@ -20,6 +20,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
   static const _currency = CurrencySymbol.dollar;
   String? error;
   bool creating = false;
+  bool _enforceHostLocale = false;
 
   @override
   void dispose() {
@@ -39,7 +40,8 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
         startingAmount: int.parse(startingAmount.text),
         chipsPerUnit: int.parse(chipsPerUnit.text),
         currencySymbol: _currency,
-        hostLocale: Localizations.localeOf(context).languageCode,
+        hostLocale:
+            _enforceHostLocale ? Localizations.localeOf(context).languageCode : null,
       );
 
       final server = ref.read(embeddedServerProvider);
@@ -77,6 +79,16 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
               const SizedBox(height: 12),
               LabeledField(label: t.fieldChipsPerBuyIn, controller: startingAmount, numeric: true),
               LabeledField(label: t.fieldChipsPerUnit, controller: chipsPerUnit, numeric: true),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(t.toggleEnforceHostLocale),
+                subtitle: Text(
+                  t.toggleEnforceHostLocaleSubtitle,
+                  style: const TextStyle(fontSize: 12, color: Colors.white54),
+                ),
+                value: _enforceHostLocale,
+                onChanged: (v) => setState(() => _enforceHostLocale = v),
+              ),
               const SizedBox(height: 8),
               PrimaryButton(
                 label: creating ? t.buttonCreating : t.buttonCreateRoom,

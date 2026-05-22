@@ -33,6 +33,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get buttonCreating => '创建中…';
 
   @override
+  String get toggleEnforceHostLocale => '玩家使用我的语言';
+
+  @override
+  String get toggleEnforceHostLocaleSubtitle => '关闭时,每位玩家由各自的浏览器决定。';
+
+  @override
   String get labelRoomCode => '房间号';
 
   @override

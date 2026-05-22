@@ -146,6 +146,18 @@ abstract class AppLocalizations {
   /// **'Creating…'**
   String get buttonCreating;
 
+  /// No description provided for @toggleEnforceHostLocale.
+  ///
+  /// In en, this message translates to:
+  /// **'Players see my language'**
+  String get toggleEnforceHostLocale;
+
+  /// No description provided for @toggleEnforceHostLocaleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, each player\'s browser decides.'**
+  String get toggleEnforceHostLocaleSubtitle;
+
   /// No description provided for @labelRoomCode.
   ///
   /// In en, this message translates to:

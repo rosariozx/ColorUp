@@ -33,6 +33,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buttonCreating => 'Creating…';
 
   @override
+  String get toggleEnforceHostLocale => 'Players see my language';
+
+  @override
+  String get toggleEnforceHostLocaleSubtitle =>
+      'When off, each player\'s browser decides.';
+
+  @override
   String get labelRoomCode => 'ROOM CODE';
 
   @override
