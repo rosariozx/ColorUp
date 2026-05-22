@@ -338,14 +338,101 @@ function fmt(s, vars) {
 }
 ```
 
-#### Server-error messages
+#### Server-error messages — refactored to error codes
 
-Server-side `RoomError` messages (`'room not found'`, `'name taken'`, etc.) stay English in v1. Players rarely see them; localizing them would require either:
+Server-side `RoomError` is refactored to carry a structured error code so both the host UI and the player UI can render localized messages.
 
-- Refactoring `RoomError` to carry an enum code (breaking the existing `startsWith('off by')` pattern-match in `host_screen.dart`), or
-- Translating English substrings on the way out (ugly).
+**New error-code enum** in `lib/services/room_repository.dart`:
 
-Tracked as Phase 2 tech debt.
+```dart
+enum RoomErrorCode {
+  roomNotFound,
+  roomClosed,
+  roomAlreadySettled,
+  nameInvalid,           // empty, too-long, etc.
+  nameTaken,
+  playerNotInRoom,
+  buyInCountInvalid,
+  remainingChipsInvalid,
+  codeGenerationFailed,
+  notEnoughActivePlayers,
+  conservationFailed,    // carries `delta` in extras
+}
+```
+
+**Refactored exception:**
+
+```dart
+class RoomError implements Exception {
+  final RoomErrorCode code;
+  final String message;              // English default, used for logs and fallback
+  final Map<String, Object>? extras; // e.g. {'delta': 12} for conservationFailed
+
+  RoomError(this.code, this.message, {this.extras});
+
+  @override
+  String toString() => 'RoomError(${code.name}): $message';
+}
+```
+
+Constructors stay simple: every existing `throw RoomError('room not found')` becomes `throw RoomError(RoomErrorCode.roomNotFound, 'room not found')`. The English `message` is preserved as a fallback / log string — never user-facing in the localized flow.
+
+**Conservation case carries the delta:**
+
+```dart
+throw RoomError(
+  RoomErrorCode.conservationFailed,
+  'off by ${result.delta.abs()} chips',
+  extras: {'delta': result.delta.abs()},
+);
+```
+
+**Host UI** (`host_screen.dart`) replaces the string-prefix check with a typed dispatch:
+
+```dart
+} on RoomError catch (e) {
+  if (!mounted) return;
+  if (e.code == RoomErrorCode.conservationFailed) {
+    _showOverridePrompt(e.extras?['delta'] as int? ?? 0);
+  } else {
+    setState(() => error = _localizedRoomError(context, e));
+  }
+}
+```
+
+`_localizedRoomError(context, e)` is a small helper that maps each `RoomErrorCode` to its `AppLocalizations` string. Parameterized strings (conservation delta) take the value from `e.extras`.
+
+**Server** (`embedded_server.dart`) localizes per-request before responding:
+
+```dart
+} on RoomError catch (e) {
+  final locale = _pickLocale(req);
+  final localized = _localizeServerError(locale, e);
+  return _json({
+    'ok': false,
+    'code': e.code.name,
+    'error': localized,
+  }, 400);
+}
+```
+
+`_localizeServerError(locale, e)` looks up the string by code in `web_i18n.dart`. `player.js` simply renders `r.error` (already localized) in the existing `showError(...)` call. The `code` field is sent for any future client-side dispatch but is not required for the v1 player UI.
+
+**ARB additions** (host UI) — one key per error code:
+
+- `roomErrorRoomNotFound` → "Room not found"
+- `roomErrorRoomClosed` → "Room is closed"
+- `roomErrorRoomAlreadySettled` → "Room already settled"
+- `roomErrorNameInvalid` → "Name must be 1–24 characters"
+- `roomErrorNameTaken` → "Name taken"
+- `roomErrorPlayerNotInRoom` → "Player not in room"
+- `roomErrorBuyInCountInvalid` → "Buy-in count must be at least 1"
+- `roomErrorRemainingChipsInvalid` → "Remaining chips can't be negative"
+- `roomErrorCodeGenerationFailed` → "Could not generate a room code, please try again"
+- `roomErrorNotEnoughActivePlayers` → "Need at least 2 active players"
+- `roomErrorConservationFailed(delta)` → "Off by {delta} chips"
+
+**web_i18n additions** (player UI) — same keys in both en and zh, with parameter substitution for `roomErrorConservationFailed`.
 
 ### Adjustment-note refactor
 
@@ -386,22 +473,21 @@ This removes one English string from the service layer and aligns the adjustment
 - `lib/main.dart` — async, SharedPreferences bootstrap, provider override
 - `lib/app.dart` — wire localizations + locale provider
 - `lib/screens/landing_screen.dart` — AppBar with picker, replace strings
-- `lib/screens/host_screen.dart` — back button + leave flow, picker, replace strings
+- `lib/screens/host_screen.dart` — back button + leave flow, picker, replace strings; dispatch errors on `RoomErrorCode` instead of message prefix
 - `lib/screens/host_result_screen.dart` — replace strings, format adjustment note from int
 - `lib/services/settlement.dart` — return `adjustmentChips: int?` instead of `adjustmentNote: String?`
-- `lib/services/room_repository.dart` — add `removeRoom`; update settle to pass through the new field
-- `lib/services/embedded_server.dart` — Accept-Language detection, inject `{{translations}}`, format config / adjustment from `web_i18n` + int
+- `lib/services/room_repository.dart` — add `removeRoom`; update settle to pass through the new field; refactor `RoomError` to carry `code: RoomErrorCode` + `extras: Map<String, Object>?`, update every throw site
+- `lib/services/embedded_server.dart` — Accept-Language detection, inject `{{translations}}`, format config / adjustment from `web_i18n` + int; localize `RoomError.code` → response `error` string and include `code` field
 - `lib/models/transfer.dart` — `Settlement.adjustmentNote` → `adjustmentChips: int?`
 - `assets/web/player.html` — add `<script>window.T = {{translations}};</script>`
 - `assets/web/player.js` — read from `window.T`, add `fmt()` helper
 - `assets/web/result.html` — add `<script>window.T = {{translations}};</script>`, read from `T` in inline JS
 - `test/settlement_test.dart` — update `adjustmentNote` assertion to `adjustmentChips`
-- `test/room_repository_test.dart` — add `removeRoom` test(s)
-- `test/http_handlers_test.dart` — add 1-2 tests covering Accept-Language → `T` injection (using `fakeAsset` returning a template with `{{translations}}`)
+- `test/room_repository_test.dart` — add `removeRoom` test(s); update existing assertions to check `RoomError.code` (e.g. `expect(e.code, RoomErrorCode.nameTaken)`) instead of pattern-matching the message
+- `test/http_handlers_test.dart` — add 1-2 tests covering Accept-Language → `T` injection (using `fakeAsset` returning a template with `{{translations}}`); add 1 test confirming `RoomError` flowing back from `/api/join` is localized per Accept-Language and that the response payload includes `code` matching the enum name
 
 ### Out of scope (Phase 2)
 
-- Localizing server-side `RoomError` messages (requires error-code refactor).
 - "Host ended the session" message in `player.js` on 404 mid-poll.
 - Additional locales (ja, ko, etc.).
 - Localizing `app_en.arb` source strings into a third party translation pipeline.
