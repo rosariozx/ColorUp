@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../models/room.dart';
 import '../services/embedded_server.dart';
 import '../services/network_info.dart';
 import '../services/room_repository.dart';
@@ -33,10 +32,3 @@ class HostSessionNotifier extends StateNotifier<HostSession> {
 
 final hostSessionProvider =
     StateNotifierProvider<HostSessionNotifier, HostSession>((ref) => HostSessionNotifier());
-
-/// Convenience: the currently-active room (or null).
-final currentRoomProvider = Provider<Room?>((ref) {
-  final session = ref.watch(hostSessionProvider);
-  if (session.code == null) return null;
-  return ref.watch(roomRepositoryProvider).snapshot(session.code!);
-});

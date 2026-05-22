@@ -15,7 +15,9 @@ class HostResultScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final room = ref.watch(currentRoomProvider);
+    final session = ref.watch(hostSessionProvider);
+    final code = session.code;
+    final room = code == null ? null : ref.read(roomRepositoryProvider).snapshot(code);
     if (room == null || room.settlement == null) {
       return Scaffold(body: Center(child: Text(t.errorNoActiveRoom)));
     }

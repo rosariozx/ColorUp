@@ -127,7 +127,8 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     setState(() => _leaving = true);
     try {
       final t = AppLocalizations.of(context);
-      final room = ref.read(currentRoomProvider);
+      final code = ref.read(hostSessionProvider).code;
+      final room = code == null ? null : ref.read(roomRepositoryProvider).snapshot(code);
       final hasPlayers = (room?.players.isNotEmpty ?? false);
       var confirmed = !hasPlayers;
       if (hasPlayers) {
@@ -145,7 +146,6 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         confirmed = result == true;
       }
       if (!confirmed || !mounted) return;
-      final code = ref.read(hostSessionProvider).code;
       if (code != null) {
         await ref.read(roomRepositoryProvider).removeRoom(code);
       }
@@ -159,7 +159,9 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final room = ref.watch(currentRoomProvider);
+    final session = ref.watch(hostSessionProvider);
+    final code = session.code;
+    final room = code == null ? null : ref.read(roomRepositoryProvider).snapshot(code);
     if (room == null) return Scaffold(body: Center(child: Text(t.errorNoActiveRoom)));
 
     final activeSubmissions = room.players
