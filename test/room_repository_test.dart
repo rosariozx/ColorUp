@@ -135,4 +135,33 @@ void main() {
       expect(repo.snapshot(code)!.status, RoomStatus.open);
     });
   });
+
+  group('removeRoom', () {
+    test('removes a known room', () async {
+      final code = await repo.createRoom(
+        startingAmount: 1000,
+        chipsPerUnit: 50,
+        currencySymbol: CurrencySymbol.dollar,
+      );
+      expect(repo.snapshot(code), isNotNull);
+      await repo.removeRoom(code);
+      expect(repo.snapshot(code), isNull);
+    });
+
+    test('is a no-op for unknown code', () async {
+      await repo.removeRoom('9999'); // must not throw
+      expect(repo.snapshot('9999'), isNull);
+    });
+
+    test('removes a room even when it has players', () async {
+      final code = await repo.createRoom(
+        startingAmount: 1000,
+        chipsPerUnit: 50,
+        currencySymbol: CurrencySymbol.dollar,
+      );
+      await repo.joinRoom(code: code, name: 'Alice');
+      await repo.removeRoom(code);
+      expect(repo.snapshot(code), isNull);
+    });
+  });
 }

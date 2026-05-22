@@ -193,4 +193,10 @@ class RoomRepository {
       return result;
     });
   }
+
+  Future<void> removeRoom(String code) async {
+    return _mutex.protect(() async {
+      _rooms.remove(code);
+    });
+  }
 }
