@@ -24,11 +24,11 @@ class Transfer {
 
 class Settlement {
   final List<Transfer> transfers;
-  final String? adjustmentNote;
-  const Settlement({required this.transfers, this.adjustmentNote});
+  final int? adjustmentChips;
+  const Settlement({required this.transfers, this.adjustmentChips});
 
   Map<String, dynamic> toJson() => {
         'transfers': transfers.map((t) => t.toJson()).toList(),
-        if (adjustmentNote != null) 'adjustmentNote': adjustmentNote,
+        if (adjustmentChips != null) 'adjustmentChips': adjustmentChips,
       };
 }

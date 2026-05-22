@@ -33,7 +33,9 @@ class HostResultScreen extends ConsumerWidget {
       ..sort((a, b) => b.netMoney.compareTo(a.netMoney));
 
     final textBuf = StringBuffer('ColorUp · room ${room.code}\n');
-    if (room.settlement!.adjustmentNote != null) textBuf.writeln(room.settlement!.adjustmentNote);
+    if (room.settlement!.adjustmentChips != null) {
+      textBuf.writeln('Settled with a ${room.settlement!.adjustmentChips}-chip recount adjustment');
+    }
     textBuf.writeln();
     for (final c in cards) {
       textBuf.writeln('${c.name}: ${formatSigned(c.netMoney, symbol)}');
@@ -57,9 +59,12 @@ class HostResultScreen extends ConsumerWidget {
               '${room.config.startingAmount} chips per buy-in · ${room.config.chipsPerUnit} chips = 1${symbol.glyph}',
               style: const TextStyle(color: Colors.white54, fontSize: 12),
             ),
-            if (room.settlement!.adjustmentNote != null) ...[
+            if (room.settlement!.adjustmentChips != null) ...[
               const SizedBox(height: 4),
-              Text(room.settlement!.adjustmentNote!, style: const TextStyle(fontStyle: FontStyle.italic, color: Colors.white60, fontSize: 12)),
+              Text(
+                'Settled with a ${room.settlement!.adjustmentChips}-chip recount adjustment',
+                style: const TextStyle(fontStyle: FontStyle.italic, color: Colors.white60, fontSize: 12),
+              ),
             ],
             const SizedBox(height: 16),
             ...cards.map((c) => PlayerCard(

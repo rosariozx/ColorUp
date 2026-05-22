@@ -187,7 +187,7 @@ class RoomRepository {
       final ok = result as SettlementOk;
       room.settlement = Settlement(
         transfers: ok.transfers,
-        adjustmentNote: ok.adjustmentNote,
+        adjustmentChips: ok.adjustmentChips,
       );
       room.status = RoomStatus.settled;
       return result;

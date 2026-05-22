@@ -10,8 +10,8 @@ sealed class SettlementResult {}
 
 class SettlementOk extends SettlementResult {
   final List<Transfer> transfers;
-  final String? adjustmentNote;
-  SettlementOk(this.transfers, [this.adjustmentNote]);
+  final int? adjustmentChips;
+  SettlementOk(this.transfers, [this.adjustmentChips]);
 }
 
 class SettlementErrorConservation extends SettlementResult {
@@ -40,7 +40,7 @@ SettlementResult computeSettlement(Room room, {bool override = false}) {
   final totalOut = active.fold<int>(0, (s, p) => s + p.submission!.remainingChips);
   final delta = totalOut - totalIn;
 
-  String? adjustmentNote;
+  int? adjustmentChips;
   final remaining = {for (final p in active) p.name: p.submission!.remainingChips.toDouble()};
 
   if (delta != 0) {
@@ -51,7 +51,7 @@ SettlementResult computeSettlement(Room room, {bool override = false}) {
     for (final p in active) {
       remaining[p.name] = p.submission!.remainingChips - perPlayer;
     }
-    adjustmentNote = 'Settled with a ${delta.abs()}-chip recount adjustment';
+    adjustmentChips = delta.abs();
   }
 
   final nets = active.map((p) {
@@ -97,7 +97,7 @@ SettlementResult computeSettlement(Room room, {bool override = false}) {
     if (winners.isNotEmpty && winners.first.amount == 0) winners.removeAt(0);
   }
 
-  return SettlementOk(transfers, adjustmentNote);
+  return SettlementOk(transfers, adjustmentChips);
 }
 
 class _Net {

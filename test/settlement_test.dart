@@ -113,7 +113,7 @@ void main() {
         (name: 'B', buyIns: 1, remaining: 497, absent: false), // off by 3
       ]);
       final result = computeSettlement(r, override: true) as SettlementOk;
-      expect(result.adjustmentNote, contains('3-chip'));
+      expect(result.adjustmentChips, 3);
     });
 
     test('produces deterministic order for ties', () {

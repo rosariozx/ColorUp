@@ -162,7 +162,7 @@ class ColorUpServer {
       'symbol': room.config.currencySymbol.glyph,
       'startingAmount': room.config.startingAmount,
       'chipsPerUnit': room.config.chipsPerUnit,
-      'adjustmentNote': room.settlement?.adjustmentNote,
+      'adjustmentChips': room.settlement?.adjustmentChips,
       'cards': cards,
     };
   }
