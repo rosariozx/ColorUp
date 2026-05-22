@@ -28,12 +28,14 @@ class RoomConfig {
   final int chipsPerUnit;
   final CurrencySymbol currencySymbol;
   final List<ChipDenomination>? chipDenominations;
+  final String? hostLocale;
 
   const RoomConfig({
     required this.startingAmount,
     required this.chipsPerUnit,
     required this.currencySymbol,
     this.chipDenominations,
+    this.hostLocale,
   });
 
   Map<String, dynamic> toJson() => {
@@ -42,6 +44,7 @@ class RoomConfig {
         'currencySymbol': currencySymbol.glyph,
         if (chipDenominations != null)
           'chipDenominations': chipDenominations!.map((c) => c.toJson()).toList(),
+        if (hostLocale != null) 'hostLocale': hostLocale,
       };
 }
 

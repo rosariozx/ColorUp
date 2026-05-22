@@ -123,6 +123,37 @@ void main() {
     expect(body, contains('"loading":"加载中…"'));
   });
 
+  test('host locale wins over Accept-Language for player UI', () async {
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+      hostLocale: 'zh',
+    );
+    final res = await hit('GET', '/r/$code', headers: {'accept-language': 'en-US'});
+    final body = await res.readAsString();
+    expect(body, contains('"loading":"加载中…"'));
+  });
+
+  test('host locale wins over Accept-Language for server errors', () async {
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+      hostLocale: 'zh',
+    );
+    await repo.joinRoom(code: code, name: 'Alice');
+    // Second join with same name from an English-locale browser still gets
+    // the Chinese error because the room's hostLocale is zh.
+    final res = await hit('POST', '/api/join',
+        body: {'code': code, 'name': 'alice'},
+        headers: {'accept-language': 'en-US'});
+    expect(res.statusCode, 400);
+    final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
+    expect(body['code'], 'nameTaken');
+    expect(body['error'], '名字已被占用');
+  });
+
   test('player.html falls back to English when Accept-Language missing', () async {
     final code = await repo.createRoom(
       startingAmount: 1000,

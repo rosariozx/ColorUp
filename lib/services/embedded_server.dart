@@ -37,7 +37,7 @@ class ColorUpServer {
 
     router.get('/r/<code>', (Request req, String code) async {
       final html = await _loadAsset('assets/web/player.html');
-      final locale = _pickLocale(req);
+      final locale = _pickLocaleForRoom(repo.snapshot(code), req);
       return Response.ok(
         _inject(html, {
           'code': code,
@@ -51,7 +51,7 @@ class ColorUpServer {
       final html = await _loadAsset('assets/web/result.html');
       final room = repo.snapshot(code);
       if (room == null) return Response.notFound('room not found');
-      final locale = _pickLocale(req);
+      final locale = _pickLocaleForRoom(room, req);
       return Response.ok(
         _inject(html, {
           'code': code,
@@ -136,6 +136,17 @@ class ColorUpServer {
     return 'en';
   }
 
+  /// Players see the room's host locale. Falls back to the request's
+  /// Accept-Language only when no room is available (e.g. join with a stale
+  /// code) or when the room was created without a captured locale.
+  String _pickLocaleForRoom(Room? room, Request req) {
+    final hostLocale = room?.config.hostLocale?.toLowerCase();
+    if (hostLocale != null) {
+      return hostLocale.startsWith('zh') ? 'zh' : 'en';
+    }
+    return _pickLocale(req);
+  }
+
   String _localizeRoomError(String locale, RoomError e) {
     final key = roomErrorWebKey[e.code.name];
     if (key == null) return e.message;
@@ -152,11 +163,14 @@ class ColorUpServer {
     Request req,
     Future<Map<String, dynamic>> Function(Map<String, dynamic>) fn,
   ) async {
+    Map<String, dynamic>? body;
     try {
-      final body = jsonDecode(await req.readAsString()) as Map<String, dynamic>;
+      body = jsonDecode(await req.readAsString()) as Map<String, dynamic>;
       return _json(await fn(body));
     } on RoomError catch (e) {
-      final locale = _pickLocale(req);
+      final code = body?['code'] as String?;
+      final room = code == null ? null : repo.snapshot(code);
+      final locale = _pickLocaleForRoom(room, req);
       return _json({
         'ok': false,
         'code': e.code.name,

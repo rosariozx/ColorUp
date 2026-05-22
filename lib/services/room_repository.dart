@@ -45,6 +45,7 @@ class RoomRepository {
     required int chipsPerUnit,
     required CurrencySymbol currencySymbol,
     List<dynamic>? chipDenominations,
+    String? hostLocale,
   }) async {
     if (startingAmount < 1) throw ArgumentError('startingAmount must be ≥1');
     if (chipsPerUnit < 1) throw ArgumentError('chipsPerUnit must be ≥1');
@@ -61,6 +62,7 @@ class RoomRepository {
             startingAmount: startingAmount,
             chipsPerUnit: chipsPerUnit,
             currencySymbol: currencySymbol,
+            hostLocale: hostLocale,
           ),
           players: [],
         );

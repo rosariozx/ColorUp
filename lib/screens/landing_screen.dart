@@ -39,6 +39,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
         startingAmount: int.parse(startingAmount.text),
         chipsPerUnit: int.parse(chipsPerUnit.text),
         currencySymbol: _currency,
+        hostLocale: Localizations.localeOf(context).languageCode,
       );
 
       final server = ref.read(embeddedServerProvider);
