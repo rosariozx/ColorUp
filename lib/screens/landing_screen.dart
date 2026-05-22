@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
-import '../widgets/primary_button.dart';
 import '../widgets/labeled_field.dart';
+import '../widgets/language_picker_button.dart';
+import '../widgets/primary_button.dart';
 
 class LandingScreen extends ConsumerStatefulWidget {
   const LandingScreen({super.key});
@@ -53,22 +55,28 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
     return Scaffold(
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        actions: const [LanguagePickerButton()],
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: ListView(
             children: [
               const SizedBox(height: 12),
-              const Text('ColorUp', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600)),
+              Text(t.appTitle, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
-              const Text('Settle a poker session in seconds.', style: TextStyle(color: Colors.white54)),
+              Text(t.landingSubtitle, style: const TextStyle(color: Colors.white54)),
               const SizedBox(height: 28),
-              const Text('Create a room', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
+              Text(t.createRoomHeader, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
               const SizedBox(height: 12),
-              LabeledField(label: 'Chips per buy-in', controller: startingAmount, numeric: true),
-              LabeledField(label: 'Chips per 1 unit of money', controller: chipsPerUnit, numeric: true),
-              const Text('Currency', style: TextStyle(fontSize: 12, color: Colors.white54)),
+              LabeledField(label: t.fieldChipsPerBuyIn, controller: startingAmount, numeric: true),
+              LabeledField(label: t.fieldChipsPerUnit, controller: chipsPerUnit, numeric: true),
+              Text(t.fieldCurrency, style: const TextStyle(fontSize: 12, color: Colors.white54)),
               const SizedBox(height: 4),
               DropdownButtonFormField<CurrencySymbol>(
                 initialValue: currency,
@@ -82,7 +90,10 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              PrimaryButton(label: creating ? 'Creating…' : 'Create room', onPressed: creating ? null : _create),
+              PrimaryButton(
+                label: creating ? t.buttonCreating : t.buttonCreateRoom,
+                onPressed: creating ? null : _create,
+              ),
               if (error != null) ...[
                 const SizedBox(height: 8),
                 Text(error!, style: const TextStyle(color: Colors.redAccent, fontSize: 13)),
