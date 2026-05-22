@@ -1,0 +1,193 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get appTitle => 'ColorUp';
+
+  @override
+  String get landingSubtitle => '几秒钟搞定扑克结算。';
+
+  @override
+  String get createRoomHeader => '创建房间';
+
+  @override
+  String get fieldChipsPerBuyIn => '每次买入筹码';
+
+  @override
+  String get fieldChipsPerUnit => '每 1 元货币对应筹码';
+
+  @override
+  String get fieldCurrency => '货币';
+
+  @override
+  String get buttonCreateRoom => '创建房间';
+
+  @override
+  String get buttonCreating => '创建中…';
+
+  @override
+  String get labelRoomCode => '房间号';
+
+  @override
+  String get buttonCopyJoinLink => '复制加入链接';
+
+  @override
+  String get labelConfig => '配置';
+
+  @override
+  String rosterTitle(int count) {
+    return '玩家 ($count)';
+  }
+
+  @override
+  String get buttonRefresh => '刷新';
+
+  @override
+  String get rosterEmpty => '还没有玩家加入。分享房间号吧。';
+
+  @override
+  String get playerStatusWaiting => '等待提交';
+
+  @override
+  String get playerStatusAbsent => '已标记缺席';
+
+  @override
+  String playerStatusSubmitted(int buyIns, int chips) {
+    return '$buyIns 次买入 · $chips 筹码';
+  }
+
+  @override
+  String get buttonAbsent => '缺席';
+
+  @override
+  String get buttonSettle => '结算';
+
+  @override
+  String get settleHelpReady => '核对筹码总数,然后计算转账方案。';
+
+  @override
+  String get settleHelpWaiting => '等待 ≥2 名玩家提交。';
+
+  @override
+  String get errorNoActiveRoom => '没有活跃房间';
+
+  @override
+  String get errorNoWifi => '请连接 WiFi 后再开房。';
+
+  @override
+  String get dialogOverrideBody => '通常是因为复盘时算错了。是否忽略并继续?(仅在偏差小于 5 筹码时生效。)';
+
+  @override
+  String get buttonCancel => '取消';
+
+  @override
+  String get buttonOverride => '忽略并继续';
+
+  @override
+  String get dialogDiscardTitle => '放弃此房间?';
+
+  @override
+  String get dialogDiscardBody => '玩家将无法访问。';
+
+  @override
+  String get buttonDiscard => '放弃';
+
+  @override
+  String configSummary(int chips, int ratio, String symbol) {
+    return '每次买入 $chips 筹码 · $ratio 筹码 = 1$symbol';
+  }
+
+  @override
+  String get resultAppBar => '结算结果';
+
+  @override
+  String resultRoomLabel(String code) {
+    return '房间 $code';
+  }
+
+  @override
+  String adjustmentNote(int chips) {
+    return '已按 $chips 筹码差额调整结算';
+  }
+
+  @override
+  String get labelReceives => '收到';
+
+  @override
+  String get labelPays => '支付';
+
+  @override
+  String get labelEven => '持平。';
+
+  @override
+  String get buttonCopyAsText => '复制为文本';
+
+  @override
+  String clipboardHeader(String code) {
+    return 'ColorUp · 房间 $code';
+  }
+
+  @override
+  String clipboardReceivesLine(String amount, String from) {
+    return '  收到 $amount,来自 $from';
+  }
+
+  @override
+  String clipboardPaysLine(String amount, String to) {
+    return '  支付 $amount,给 $to';
+  }
+
+  @override
+  String get languagePickerTitle => '语言';
+
+  @override
+  String get languageSystem => '跟随系统';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageChinese => '中文';
+
+  @override
+  String get roomErrorRoomNotFound => '找不到房间';
+
+  @override
+  String get roomErrorRoomClosed => '房间已关闭';
+
+  @override
+  String get roomErrorRoomAlreadySettled => '房间已结算';
+
+  @override
+  String get roomErrorNameInvalid => '名字需为 1–24 个字符';
+
+  @override
+  String get roomErrorNameTaken => '名字已被占用';
+
+  @override
+  String get roomErrorPlayerNotInRoom => '玩家不在房间中';
+
+  @override
+  String get roomErrorBuyInCountInvalid => '买入次数至少为 1';
+
+  @override
+  String get roomErrorRemainingChipsInvalid => '剩余筹码不能为负';
+
+  @override
+  String get roomErrorCodeGenerationFailed => '无法生成房间号,请重试';
+
+  @override
+  String get roomErrorNotEnoughActivePlayers => '至少需要 2 名活跃玩家';
+
+  @override
+  String roomErrorConservationFailed(int delta) {
+    return '相差 $delta 筹码';
+  }
+}

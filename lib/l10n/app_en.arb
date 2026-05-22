@@ -1,0 +1,108 @@
+{
+  "@@locale": "en",
+  "appTitle": "ColorUp",
+  "landingSubtitle": "Settle a poker session in seconds.",
+  "createRoomHeader": "Create a room",
+  "fieldChipsPerBuyIn": "Chips per buy-in",
+  "fieldChipsPerUnit": "Chips per 1 unit of money",
+  "fieldCurrency": "Currency",
+  "buttonCreateRoom": "Create room",
+  "buttonCreating": "Creating…",
+  "labelRoomCode": "ROOM CODE",
+  "buttonCopyJoinLink": "Copy join link",
+  "labelConfig": "CONFIG",
+  "rosterTitle": "Roster ({count})",
+  "@rosterTitle": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "buttonRefresh": "Refresh",
+  "rosterEmpty": "No players yet. Share the code.",
+  "playerStatusWaiting": "waiting on submission",
+  "playerStatusAbsent": "marked absent",
+  "playerStatusSubmitted": "{buyIns} buy-ins · {chips} chips",
+  "@playerStatusSubmitted": {
+    "placeholders": {
+      "buyIns": {"type": "int"},
+      "chips": {"type": "int"}
+    }
+  },
+  "buttonAbsent": "Absent",
+  "buttonSettle": "Settle",
+  "settleHelpReady": "Verifies chip totals, then computes who pays whom.",
+  "settleHelpWaiting": "Waiting for ≥2 submissions.",
+  "errorNoActiveRoom": "No active room",
+  "errorNoWifi": "Connect to WiFi to host a room.",
+  "dialogOverrideBody": "Usually means a small recount error. Override and proceed? (Only works if off by <5 chips.)",
+  "buttonCancel": "Cancel",
+  "buttonOverride": "Override",
+  "dialogDiscardTitle": "Discard this room?",
+  "dialogDiscardBody": "Players will lose access.",
+  "buttonDiscard": "Discard",
+  "configSummary": "{chips} chips per buy-in · {ratio} chips = 1{symbol}",
+  "@configSummary": {
+    "placeholders": {
+      "chips": {"type": "int"},
+      "ratio": {"type": "int"},
+      "symbol": {"type": "String"}
+    }
+  },
+  "resultAppBar": "Settlement",
+  "resultRoomLabel": "Room {code}",
+  "@resultRoomLabel": {
+    "placeholders": {
+      "code": {"type": "String"}
+    }
+  },
+  "adjustmentNote": "Settled with a {chips}-chip recount adjustment",
+  "@adjustmentNote": {
+    "placeholders": {
+      "chips": {"type": "int"}
+    }
+  },
+  "labelReceives": "RECEIVES",
+  "labelPays": "PAYS",
+  "labelEven": "Even.",
+  "buttonCopyAsText": "Copy as text",
+  "clipboardHeader": "ColorUp · room {code}",
+  "@clipboardHeader": {
+    "placeholders": {
+      "code": {"type": "String"}
+    }
+  },
+  "clipboardReceivesLine": "  receives {amount} from {from}",
+  "@clipboardReceivesLine": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "from": {"type": "String"}
+    }
+  },
+  "clipboardPaysLine": "  pays {amount} to {to}",
+  "@clipboardPaysLine": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "languagePickerTitle": "Language",
+  "languageSystem": "System",
+  "languageEnglish": "English",
+  "languageChinese": "中文",
+  "roomErrorRoomNotFound": "Room not found",
+  "roomErrorRoomClosed": "Room is closed",
+  "roomErrorRoomAlreadySettled": "Room already settled",
+  "roomErrorNameInvalid": "Name must be 1–24 characters",
+  "roomErrorNameTaken": "Name taken",
+  "roomErrorPlayerNotInRoom": "Player not in room",
+  "roomErrorBuyInCountInvalid": "Buy-in count must be at least 1",
+  "roomErrorRemainingChipsInvalid": "Remaining chips can't be negative",
+  "roomErrorCodeGenerationFailed": "Could not generate a room code, please try again",
+  "roomErrorNotEnoughActivePlayers": "Need at least 2 active players",
+  "roomErrorConservationFailed": "Off by {delta} chips",
+  "@roomErrorConservationFailed": {
+    "placeholders": {
+      "delta": {"type": "int"}
+    }
+  }
+}

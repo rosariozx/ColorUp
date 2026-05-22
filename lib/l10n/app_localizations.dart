@@ -1,0 +1,463 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('zh')
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ColorUp'**
+  String get appTitle;
+
+  /// No description provided for @landingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle a poker session in seconds.'**
+  String get landingSubtitle;
+
+  /// No description provided for @createRoomHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a room'**
+  String get createRoomHeader;
+
+  /// No description provided for @fieldChipsPerBuyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Chips per buy-in'**
+  String get fieldChipsPerBuyIn;
+
+  /// No description provided for @fieldChipsPerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Chips per 1 unit of money'**
+  String get fieldChipsPerUnit;
+
+  /// No description provided for @fieldCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get fieldCurrency;
+
+  /// No description provided for @buttonCreateRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Create room'**
+  String get buttonCreateRoom;
+
+  /// No description provided for @buttonCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating…'**
+  String get buttonCreating;
+
+  /// No description provided for @labelRoomCode.
+  ///
+  /// In en, this message translates to:
+  /// **'ROOM CODE'**
+  String get labelRoomCode;
+
+  /// No description provided for @buttonCopyJoinLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy join link'**
+  String get buttonCopyJoinLink;
+
+  /// No description provided for @labelConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'CONFIG'**
+  String get labelConfig;
+
+  /// No description provided for @rosterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Roster ({count})'**
+  String rosterTitle(int count);
+
+  /// No description provided for @buttonRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get buttonRefresh;
+
+  /// No description provided for @rosterEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No players yet. Share the code.'**
+  String get rosterEmpty;
+
+  /// No description provided for @playerStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'waiting on submission'**
+  String get playerStatusWaiting;
+
+  /// No description provided for @playerStatusAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'marked absent'**
+  String get playerStatusAbsent;
+
+  /// No description provided for @playerStatusSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'{buyIns} buy-ins · {chips} chips'**
+  String playerStatusSubmitted(int buyIns, int chips);
+
+  /// No description provided for @buttonAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get buttonAbsent;
+
+  /// No description provided for @buttonSettle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle'**
+  String get buttonSettle;
+
+  /// No description provided for @settleHelpReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifies chip totals, then computes who pays whom.'**
+  String get settleHelpReady;
+
+  /// No description provided for @settleHelpWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for ≥2 submissions.'**
+  String get settleHelpWaiting;
+
+  /// No description provided for @errorNoActiveRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'No active room'**
+  String get errorNoActiveRoom;
+
+  /// No description provided for @errorNoWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to WiFi to host a room.'**
+  String get errorNoWifi;
+
+  /// No description provided for @dialogOverrideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually means a small recount error. Override and proceed? (Only works if off by <5 chips.)'**
+  String get dialogOverrideBody;
+
+  /// No description provided for @buttonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get buttonCancel;
+
+  /// No description provided for @buttonOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Override'**
+  String get buttonOverride;
+
+  /// No description provided for @dialogDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this room?'**
+  String get dialogDiscardTitle;
+
+  /// No description provided for @dialogDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Players will lose access.'**
+  String get dialogDiscardBody;
+
+  /// No description provided for @buttonDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get buttonDiscard;
+
+  /// No description provided for @configSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{chips} chips per buy-in · {ratio} chips = 1{symbol}'**
+  String configSummary(int chips, int ratio, String symbol);
+
+  /// No description provided for @resultAppBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Settlement'**
+  String get resultAppBar;
+
+  /// No description provided for @resultRoomLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Room {code}'**
+  String resultRoomLabel(String code);
+
+  /// No description provided for @adjustmentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled with a {chips}-chip recount adjustment'**
+  String adjustmentNote(int chips);
+
+  /// No description provided for @labelReceives.
+  ///
+  /// In en, this message translates to:
+  /// **'RECEIVES'**
+  String get labelReceives;
+
+  /// No description provided for @labelPays.
+  ///
+  /// In en, this message translates to:
+  /// **'PAYS'**
+  String get labelPays;
+
+  /// No description provided for @labelEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Even.'**
+  String get labelEven;
+
+  /// No description provided for @buttonCopyAsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as text'**
+  String get buttonCopyAsText;
+
+  /// No description provided for @clipboardHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'ColorUp · room {code}'**
+  String clipboardHeader(String code);
+
+  /// No description provided for @clipboardReceivesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'  receives {amount} from {from}'**
+  String clipboardReceivesLine(String amount, String from);
+
+  /// No description provided for @clipboardPaysLine.
+  ///
+  /// In en, this message translates to:
+  /// **'  pays {amount} to {to}'**
+  String clipboardPaysLine(String amount, String to);
+
+  /// No description provided for @languagePickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languagePickerTitle;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get languageSystem;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageChinese.
+  ///
+  /// In en, this message translates to:
+  /// **'中文'**
+  String get languageChinese;
+
+  /// No description provided for @roomErrorRoomNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Room not found'**
+  String get roomErrorRoomNotFound;
+
+  /// No description provided for @roomErrorRoomClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Room is closed'**
+  String get roomErrorRoomClosed;
+
+  /// No description provided for @roomErrorRoomAlreadySettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Room already settled'**
+  String get roomErrorRoomAlreadySettled;
+
+  /// No description provided for @roomErrorNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Name must be 1–24 characters'**
+  String get roomErrorNameInvalid;
+
+  /// No description provided for @roomErrorNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Name taken'**
+  String get roomErrorNameTaken;
+
+  /// No description provided for @roomErrorPlayerNotInRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Player not in room'**
+  String get roomErrorPlayerNotInRoom;
+
+  /// No description provided for @roomErrorBuyInCountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy-in count must be at least 1'**
+  String get roomErrorBuyInCountInvalid;
+
+  /// No description provided for @roomErrorRemainingChipsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining chips can\'t be negative'**
+  String get roomErrorRemainingChipsInvalid;
+
+  /// No description provided for @roomErrorCodeGenerationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not generate a room code, please try again'**
+  String get roomErrorCodeGenerationFailed;
+
+  /// No description provided for @roomErrorNotEnoughActivePlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Need at least 2 active players'**
+  String get roomErrorNotEnoughActivePlayers;
+
+  /// No description provided for @roomErrorConservationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by {delta} chips'**
+  String roomErrorConservationFailed(int delta);
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'zh'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'zh':
+      return AppLocalizationsZh();
+  }
+
+  throw FlutterError(
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
+}
