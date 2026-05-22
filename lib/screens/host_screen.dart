@@ -1,14 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../format.dart';
-import '../models/room.dart';
 import '../models/player.dart';
+import '../models/room.dart';
 import '../providers/app_providers.dart';
 import '../services/room_repository.dart';
+import '../widgets/language_picker_button.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/room_code_display.dart';
+
+String _localizedRoomError(AppLocalizations t, RoomError e) {
+  switch (e.code) {
+    case RoomErrorCode.roomNotFound:
+      return t.roomErrorRoomNotFound;
+    case RoomErrorCode.roomClosed:
+      return t.roomErrorRoomClosed;
+    case RoomErrorCode.roomAlreadySettled:
+      return t.roomErrorRoomAlreadySettled;
+    case RoomErrorCode.nameInvalid:
+      return t.roomErrorNameInvalid;
+    case RoomErrorCode.nameTaken:
+      return t.roomErrorNameTaken;
+    case RoomErrorCode.playerNotInRoom:
+      return t.roomErrorPlayerNotInRoom;
+    case RoomErrorCode.buyInCountInvalid:
+      return t.roomErrorBuyInCountInvalid;
+    case RoomErrorCode.remainingChipsInvalid:
+      return t.roomErrorRemainingChipsInvalid;
+    case RoomErrorCode.codeGenerationFailed:
+      return t.roomErrorCodeGenerationFailed;
+    case RoomErrorCode.notEnoughActivePlayers:
+      return t.roomErrorNotEnoughActivePlayers;
+    case RoomErrorCode.conservationFailed:
+      final delta = e.extras?['delta'] as int? ?? 0;
+      return t.roomErrorConservationFailed(delta);
+  }
+}
 
 class HostScreen extends ConsumerStatefulWidget {
   const HostScreen({super.key});
@@ -38,8 +68,9 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     final port = ref.read(embeddedServerProvider).port;
     if (code == null || port == null) return;
     final ip = await ref.read(networkInfoProvider).getLanIp();
+    if (!mounted) return;
     if (ip == null) {
-      setState(() => error = 'Connect to WiFi to host a room.');
+      setState(() => error = AppLocalizations.of(context).errorNoWifi);
       return;
     }
     setState(() => joinUrl = 'http://$ip:$port/r/$code');
@@ -58,25 +89,26 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         final delta = e.extras?['delta'] as int? ?? 0;
         _showOverridePrompt(delta);
       } else {
-        setState(() => error = e.message);
+        setState(() => error = _localizedRoomError(AppLocalizations.of(context), e));
       }
     }
   }
 
   void _showOverridePrompt(int delta) {
+    final t = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Off by $delta chips'),
-        content: const Text('Usually means a small recount error. Override and proceed? (Only works if off by <5 chips.)'),
+        title: Text(t.roomErrorConservationFailed(delta)),
+        content: Text(t.dialogOverrideBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(t.buttonCancel)),
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
               _settle(override: true);
             },
-            child: const Text('Override'),
+            child: Text(t.buttonOverride),
           ),
         ],
       ),
@@ -89,16 +121,54 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     ref.read(hostSessionProvider.notifier).bump();
   }
 
+  Future<void> _leaveRoom() async {
+    final t = AppLocalizations.of(context);
+    final room = ref.read(currentRoomProvider);
+    final hasPlayers = (room?.players.isNotEmpty ?? false);
+    var confirmed = !hasPlayers;
+    if (hasPlayers) {
+      final result = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t.dialogDiscardTitle),
+          content: Text(t.dialogDiscardBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t.buttonCancel)),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t.buttonDiscard)),
+          ],
+        ),
+      );
+      confirmed = result == true;
+    }
+    if (!confirmed || !mounted) return;
+    final code = ref.read(hostSessionProvider).code;
+    if (code != null) {
+      await ref.read(roomRepositoryProvider).removeRoom(code);
+    }
+    ref.read(hostSessionProvider.notifier).clear();
+    if (mounted) context.go('/');
+  }
+
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
     final room = ref.watch(currentRoomProvider);
-    if (room == null) return const Scaffold(body: Center(child: Text('No active room')));
+    if (room == null) return Scaffold(body: Center(child: Text(t.errorNoActiveRoom)));
 
-    final activeSubmissions = room.players.where((p) => p.submission != null && !p.submission!.markedAbsent).length;
+    final activeSubmissions = room.players
+        .where((p) => p.submission != null && !p.submission!.markedAbsent)
+        .length;
     final canSettle = activeSubmissions >= 2;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('ColorUp')),
+      appBar: AppBar(
+        title: Text(t.appTitle),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _leaveRoom,
+        ),
+        actions: const [LanguagePickerButton()],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -114,19 +184,32 @@ class _HostScreenState extends ConsumerState<HostScreen> {
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(child: Text('Roster (${room.players.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
-                TextButton(onPressed: () => ref.read(hostSessionProvider.notifier).bump(), child: const Text('Refresh')),
+                Expanded(
+                  child: Text(t.rosterTitle(room.players.length),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                ),
+                TextButton(
+                  onPressed: () => ref.read(hostSessionProvider.notifier).bump(),
+                  child: Text(t.buttonRefresh),
+                ),
               ],
             ),
             if (room.players.isEmpty)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('No players yet. Share the code.', style: TextStyle(color: Colors.white54)))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(t.rosterEmpty, style: const TextStyle(color: Colors.white54)),
+              )
             else
-              ...room.players.map((p) => _PlayerRow(player: p, room: room, onMarkAbsent: () => _markAbsent(p.name))),
+              ...room.players.map((p) => _PlayerRow(
+                    player: p,
+                    room: room,
+                    onMarkAbsent: () => _markAbsent(p.name),
+                  )),
             const SizedBox(height: 16),
-            PrimaryButton(label: 'Settle', onPressed: canSettle ? _settle : null),
+            PrimaryButton(label: t.buttonSettle, onPressed: canSettle ? _settle : null),
             const SizedBox(height: 4),
             Text(
-              canSettle ? 'Verifies chip totals, then computes who pays whom.' : 'Waiting for ≥2 submissions.',
+              canSettle ? t.settleHelpReady : t.settleHelpWaiting,
               style: const TextStyle(color: Colors.white54, fontSize: 12),
               textAlign: TextAlign.center,
             ),
@@ -142,15 +225,24 @@ class _ConfigSummary extends StatelessWidget {
   const _ConfigSummary({required this.room});
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(border: Border.all(color: Colors.white12), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.white12),
+        borderRadius: BorderRadius.circular(10),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('CONFIG', style: TextStyle(fontSize: 11, color: Colors.white54, letterSpacing: 1.2)),
+          Text(t.labelConfig,
+              style: const TextStyle(fontSize: 11, color: Colors.white54, letterSpacing: 1.2)),
           const SizedBox(height: 4),
-          Text('${room.config.startingAmount} chips per buy-in · ${room.config.chipsPerUnit} chips = 1${room.config.currencySymbol.glyph}'),
+          Text(t.configSummary(
+            room.config.startingAmount,
+            room.config.chipsPerUnit,
+            room.config.currencySymbol.glyph,
+          )),
         ],
       ),
     );
@@ -165,22 +257,26 @@ class _PlayerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
     final s = player.submission;
     String status;
     double? net;
     if (s == null) {
-      status = 'waiting on submission';
+      status = t.playerStatusWaiting;
     } else if (s.markedAbsent) {
-      status = 'marked absent';
+      status = t.playerStatusAbsent;
     } else {
-      status = '${s.buyInCount} buy-ins · ${s.remainingChips} chips';
+      status = t.playerStatusSubmitted(s.buyInCount, s.remainingChips);
       final chipsIn = s.buyInCount * room.config.startingAmount;
       net = (s.remainingChips - chipsIn) / room.config.chipsPerUnit;
     }
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Row(
         children: [
           Expanded(
@@ -193,10 +289,14 @@ class _PlayerRow extends StatelessWidget {
             ),
           ),
           if (net != null)
-            Text(formatSigned(net, room.config.currencySymbol), style: const TextStyle(fontFamily: 'Menlo')),
+            Text(formatSigned(net, room.config.currencySymbol),
+                style: const TextStyle(fontFamily: 'Menlo')),
           if (s == null) ...[
             const SizedBox(width: 8),
-            TextButton(onPressed: onMarkAbsent, child: const Text('Absent', style: TextStyle(fontSize: 12))),
+            TextButton(
+              onPressed: onMarkAbsent,
+              child: Text(t.buttonAbsent, style: const TextStyle(fontSize: 12)),
+            ),
           ],
         ],
       ),
