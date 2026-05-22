@@ -133,4 +133,22 @@ void main() {
     final body = await res.readAsString();
     expect(body, contains('"loading":"Loading…"'));
   });
+
+  test('result.html injects translations for zh locale', () async {
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+    await repo.joinRoom(code: code, name: 'A');
+    await repo.joinRoom(code: code, name: 'B');
+    await repo.submitPlayer(code: code, name: 'A', buyInCount: 1, remainingChips: 1500);
+    await repo.submitPlayer(code: code, name: 'B', buyInCount: 1, remainingChips: 500);
+    await repo.settleRoom(code: code);
+
+    final res = await hit('GET', '/r/$code/result', headers: {'accept-language': 'zh'});
+    expect(res.statusCode, 200);
+    final body = await res.readAsString();
+    expect(body, contains('"settlement":"结算"'));
+  });
 }

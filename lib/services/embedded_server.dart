@@ -41,7 +41,7 @@ class ColorUpServer {
       return Response.ok(
         _inject(html, {
           'code': code,
-          'translations': jsonEncode(webStrings[locale]),
+          'translations': jsonEncode(webStrings[locale]).replaceAll('</', r'<\/'),
         }),
         headers: {'content-type': 'text/html; charset=utf-8'},
       );
@@ -55,8 +55,8 @@ class ColorUpServer {
       return Response.ok(
         _inject(html, {
           'code': code,
-          'data': jsonEncode(_resultViewModel(room)),
-          'translations': jsonEncode(webStrings[locale]),
+          'data': jsonEncode(_resultViewModel(room)).replaceAll('</', r'<\/'),
+          'translations': jsonEncode(webStrings[locale]).replaceAll('</', r'<\/'),
         }),
         headers: {'content-type': 'text/html; charset=utf-8'},
       );
