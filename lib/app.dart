@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'providers/locale_provider.dart';
 import 'router.dart';
 
 class ColorUpApp extends ConsumerWidget {
@@ -8,9 +10,13 @@ class ColorUpApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    final locale = ref.watch(localeProvider);
     return MaterialApp.router(
       title: 'ColorUp',
       debugShowCheckedModeBanner: false,
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: ThemeData(
         brightness: Brightness.dark,
         useMaterial3: true,
