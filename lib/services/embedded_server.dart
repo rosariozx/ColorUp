@@ -7,6 +7,7 @@ import 'package:shelf/shelf_io.dart' as io;
 import 'package:shelf_router/shelf_router.dart';
 import '../models/room.dart';
 import 'room_repository.dart';
+import 'web_i18n.dart';
 
 class ColorUpServer {
   final RoomRepository repo;
@@ -34,18 +35,29 @@ class ColorUpServer {
   Handler get handler {
     final router = Router();
 
-    // Static asset routes for the player UI
     router.get('/r/<code>', (Request req, String code) async {
       final html = await _loadAsset('assets/web/player.html');
-      return Response.ok(_inject(html, {'code': code}), headers: {'content-type': 'text/html; charset=utf-8'});
+      final locale = _pickLocale(req);
+      return Response.ok(
+        _inject(html, {
+          'code': code,
+          'translations': jsonEncode(webStrings[locale]),
+        }),
+        headers: {'content-type': 'text/html; charset=utf-8'},
+      );
     });
 
     router.get('/r/<code>/result', (Request req, String code) async {
       final html = await _loadAsset('assets/web/result.html');
       final room = repo.snapshot(code);
       if (room == null) return Response.notFound('room not found');
+      final locale = _pickLocale(req);
       return Response.ok(
-        _inject(html, {'code': code, 'data': jsonEncode(_resultViewModel(room))}),
+        _inject(html, {
+          'code': code,
+          'data': jsonEncode(_resultViewModel(room)),
+          'translations': jsonEncode(webStrings[locale]),
+        }),
         headers: {'content-type': 'text/html; charset=utf-8'},
       );
     });
@@ -67,11 +79,17 @@ class ColorUpServer {
     router.get('/r/<code>/status', (Request _, String code) async {
       final room = repo.snapshot(code);
       if (room == null) return _json({'ok': false, 'error': 'room not found'}, 404);
-      return _json({'ok': true, 'status': room.status.name, 'players': room.players.map((p) => {
-            'name': p.name,
-            'submitted': p.submission != null,
-            'absent': p.submission?.markedAbsent ?? false,
-          }).toList()});
+      return _json({
+        'ok': true,
+        'status': room.status.name,
+        'players': room.players
+            .map((p) => {
+                  'name': p.name,
+                  'submitted': p.submission != null,
+                  'absent': p.submission?.markedAbsent ?? false,
+                })
+            .toList(),
+      });
     });
 
     router.post('/api/join', (Request req) => _handleJson(req, (body) async {
@@ -90,12 +108,18 @@ class ColorUpServer {
         }));
 
     router.post('/api/mark-absent', (Request req) => _handleJson(req, (body) async {
-          await repo.markAbsent(code: body['code'] as String, name: body['name'] as String);
+          await repo.markAbsent(
+            code: body['code'] as String,
+            name: body['name'] as String,
+          );
           return {'ok': true};
         }));
 
     router.post('/api/settle', (Request req) => _handleJson(req, (body) async {
-          await repo.settleRoom(code: body['code'] as String, override: body['override'] == true);
+          await repo.settleRoom(
+            code: body['code'] as String,
+            override: body['override'] == true,
+          );
           return {'ok': true};
         }));
 
@@ -105,19 +129,50 @@ class ColorUpServer {
         .addHandler(router.call);
   }
 
-  Future<Response> _handleJson(Request req, Future<Map<String, dynamic>> Function(Map<String, dynamic>) fn) async {
+  String _pickLocale(Request req) {
+    final header = req.headers['accept-language'] ?? '';
+    final first = header.split(',').first.trim().toLowerCase();
+    if (first.startsWith('zh')) return 'zh';
+    return 'en';
+  }
+
+  String _localizeRoomError(String locale, RoomError e) {
+    final key = roomErrorWebKey[e.code.name];
+    if (key == null) return e.message;
+    var template = webStrings[locale]?[key] ?? webStrings['en']![key] ?? e.message;
+    if (e.extras != null) {
+      e.extras!.forEach((k, v) {
+        template = template.replaceAll('{$k}', '$v');
+      });
+    }
+    return template;
+  }
+
+  Future<Response> _handleJson(
+    Request req,
+    Future<Map<String, dynamic>> Function(Map<String, dynamic>) fn,
+  ) async {
     try {
       final body = jsonDecode(await req.readAsString()) as Map<String, dynamic>;
       return _json(await fn(body));
     } on RoomError catch (e) {
-      return _json({'ok': false, 'code': e.code.name, 'error': e.message}, 400);
+      final locale = _pickLocale(req);
+      return _json({
+        'ok': false,
+        'code': e.code.name,
+        'error': _localizeRoomError(locale, e),
+      }, 400);
     } catch (e) {
       return _json({'ok': false, 'code': 'badRequest', 'error': 'bad request'}, 400);
     }
   }
 
   Response _json(Map<String, dynamic> body, [int status = 200]) {
-    return Response(status, body: jsonEncode(body), headers: {'content-type': 'application/json; charset=utf-8'});
+    return Response(
+      status,
+      body: jsonEncode(body),
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
   }
 
   Middleware get _corsMiddleware => (handler) {
@@ -144,15 +199,24 @@ class ColorUpServer {
 
   Map<String, dynamic> _resultViewModel(Room room) {
     final transfers = room.settlement?.transfers ?? [];
-    final active = room.players.where((p) => p.submission != null && !p.submission!.markedAbsent).toList();
+    final active = room.players
+        .where((p) => p.submission != null && !p.submission!.markedAbsent)
+        .toList();
     final cards = active.map((p) {
       final chipsIn = p.submission!.buyInCount * room.config.startingAmount;
-      final netMoney = ((p.submission!.remainingChips - chipsIn) / room.config.chipsPerUnit * 100).round() / 100;
+      final netMoney =
+          ((p.submission!.remainingChips - chipsIn) / room.config.chipsPerUnit * 100).round() / 100;
       return {
         'name': p.name,
         'netMoney': netMoney,
-        'paying': transfers.where((t) => t.from == p.name).map((t) => {'to': t.to, 'amount': t.amount}).toList(),
-        'receiving': transfers.where((t) => t.to == p.name).map((t) => {'from': t.from, 'amount': t.amount}).toList(),
+        'paying': transfers
+            .where((t) => t.from == p.name)
+            .map((t) => {'to': t.to, 'amount': t.amount})
+            .toList(),
+        'receiving': transfers
+            .where((t) => t.to == p.name)
+            .map((t) => {'from': t.from, 'amount': t.amount})
+            .toList(),
       };
     }).toList()
       ..sort((a, b) => (b['netMoney'] as num).compareTo(a['netMoney'] as num));

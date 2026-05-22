@@ -6,8 +6,12 @@ import 'package:colorup/services/embedded_server.dart';
 import 'package:colorup/services/room_repository.dart';
 
 Future<String> fakeAsset(String path) async {
-  // Minimal stubs that satisfy the server without bundling real Flutter assets in tests
-  if (path.endsWith('.html')) return '<html>{{code}}</html>';
+  if (path.endsWith('player.html')) {
+    return '<html data-code="{{code}}"><script>window.T={{translations}};</script></html>';
+  }
+  if (path.endsWith('result.html')) {
+    return '<html data-payload=\'{{data}}\'><script>window.T={{translations}};</script></html>';
+  }
   return '';
 }
 
@@ -20,12 +24,16 @@ void main() {
     server = ColorUpServer(repo, loadAsset: fakeAsset);
   });
 
-  Future<Response> hit(String method, String path, {Object? body}) async {
+  Future<Response> hit(String method, String path,
+      {Object? body, Map<String, String>? headers}) async {
     final req = Request(
       method,
       Uri.parse('http://localhost$path'),
       body: body == null ? null : jsonEncode(body),
-      headers: body == null ? null : {'content-type': 'application/json'},
+      headers: {
+        if (body != null) 'content-type': 'application/json',
+        ...?headers,
+      },
     );
     return server.handler(req);
   }
@@ -54,12 +62,40 @@ void main() {
     expect(room.status, RoomStatus.settled);
   });
 
-  test('rejects join on missing room with 400', () async {
+  test('rejects join on missing room with 400 and includes code', () async {
     final res = await hit('POST', '/api/join', body: {'code': '9999', 'name': 'X'});
     expect(res.statusCode, 400);
     final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
-    expect(body['error'], contains('room not found'));
     expect(body['code'], 'roomNotFound');
+    expect(body['error'], 'Room not found'); // default English
+  });
+
+  test('localizes RoomError per Accept-Language', () async {
+    final res = await hit('POST', '/api/join',
+        body: {'code': '9999', 'name': 'X'},
+        headers: {'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8'});
+    final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
+    expect(body['code'], 'roomNotFound');
+    expect(body['error'], '找不到房间');
+  });
+
+  test('conservationFailed error substitutes delta in localized template', () async {
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+    await repo.joinRoom(code: code, name: 'A');
+    await repo.joinRoom(code: code, name: 'B');
+    await repo.submitPlayer(code: code, name: 'A', buyInCount: 1, remainingChips: 1500);
+    await repo.submitPlayer(code: code, name: 'B', buyInCount: 1, remainingChips: 400);
+
+    final res = await hit('POST', '/api/settle',
+        body: {'code': code}, headers: {'accept-language': 'zh'});
+    expect(res.statusCode, 400);
+    final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
+    expect(body['code'], 'conservationFailed');
+    expect(body['error'], '相差 100 筹码');
   });
 
   test('status endpoint returns roster', () async {
@@ -74,5 +110,27 @@ void main() {
     final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
     expect(body['status'], 'open');
     expect(body['players'], hasLength(1));
+  });
+
+  test('player.html injects translations script', () async {
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+    final res = await hit('GET', '/r/$code', headers: {'accept-language': 'zh'});
+    final body = await res.readAsString();
+    expect(body, contains('"loading":"加载中…"'));
+  });
+
+  test('player.html falls back to English when Accept-Language missing', () async {
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+    final res = await hit('GET', '/r/$code');
+    final body = await res.readAsString();
+    expect(body, contains('"loading":"Loading…"'));
   });
 }
