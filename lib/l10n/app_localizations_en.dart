@@ -70,6 +70,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buttonSettle => 'Settle';
 
   @override
+  String get hostCardTitle => 'Your numbers';
+
+  @override
+  String get hostCardName => 'Your name';
+
+  @override
+  String get hostCardBuyIns => 'Number of buy-ins';
+
+  @override
+  String get hostCardChips => 'Remaining chips';
+
+  @override
+  String get buttonSubmit => 'Submit';
+
+  @override
+  String get buttonEdit => 'Edit';
+
+  @override
   String get settleHelpReady =>
       'Verifies chip totals, then computes who pays whom.';
 

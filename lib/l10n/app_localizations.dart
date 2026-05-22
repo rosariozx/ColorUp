@@ -212,6 +212,42 @@ abstract class AppLocalizations {
   /// **'Settle'**
   String get buttonSettle;
 
+  /// No description provided for @hostCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your numbers'**
+  String get hostCardTitle;
+
+  /// No description provided for @hostCardName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get hostCardName;
+
+  /// No description provided for @hostCardBuyIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of buy-ins'**
+  String get hostCardBuyIns;
+
+  /// No description provided for @hostCardChips.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining chips'**
+  String get hostCardChips;
+
+  /// No description provided for @buttonSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get buttonSubmit;
+
+  /// No description provided for @buttonEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get buttonEdit;
+
   /// No description provided for @settleHelpReady.
   ///
   /// In en, this message translates to:

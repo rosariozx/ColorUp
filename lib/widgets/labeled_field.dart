@@ -5,11 +5,13 @@ class LabeledField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final bool numeric;
+  final bool enabled;
   const LabeledField({
     super.key,
     required this.label,
     required this.controller,
     this.numeric = false,
+    this.enabled = true,
   });
 
   @override
@@ -23,6 +25,7 @@ class LabeledField extends StatelessWidget {
           const SizedBox(height: 4),
           TextField(
             controller: controller,
+            enabled: enabled,
             keyboardType: numeric ? TextInputType.number : TextInputType.text,
             inputFormatters: numeric ? [FilteringTextInputFormatter.digitsOnly] : null,
             decoration: InputDecoration(

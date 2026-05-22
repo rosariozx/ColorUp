@@ -70,6 +70,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get buttonSettle => '结算';
 
   @override
+  String get hostCardTitle => '你的数据';
+
+  @override
+  String get hostCardName => '你的名字';
+
+  @override
+  String get hostCardBuyIns => '买入次数';
+
+  @override
+  String get hostCardChips => '剩余筹码';
+
+  @override
+  String get buttonSubmit => '提交';
+
+  @override
+  String get buttonEdit => '编辑';
+
+  @override
   String get settleHelpReady => '核对筹码总数,然后计算转账方案。';
 
   @override
