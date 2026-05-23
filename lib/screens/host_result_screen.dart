@@ -34,7 +34,8 @@ class HostResultScreen extends ConsumerWidget {
         [XFile(file.path)],
         text: t.shareCardCaption(room.code),
       );
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('share result image failed: $e\n$st');
       messenger.showSnackBar(SnackBar(content: Text(t.shareFailed)));
     }
   }
