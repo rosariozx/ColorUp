@@ -121,6 +121,14 @@ List<List<_Net>> _maxZeroSumPartition(List<_Net> nonZero) {
   if (nonZero.isEmpty) return const [];
   final n = nonZero.length;
   final cents = [for (final net in nonZero) (net.netMoney * 100).round()];
+  // Callers must pass a zero-sum set (guaranteed by residual absorption +
+  // dropping zero nets). This makes the `bestGroup!`/`bestRest!` asserts below
+  // safe — the full set is always a valid fallback group. Fail fast in debug
+  // if a future change ever breaks that invariant.
+  assert(
+    cents.fold<int>(0, (s, c) => s + c) == 0,
+    'partition input must sum to zero',
+  );
   final full = (1 << n) - 1;
 
   List<_Net>? bestGroup;
