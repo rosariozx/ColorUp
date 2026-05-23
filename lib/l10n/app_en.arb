@@ -73,6 +73,15 @@
   "labelPays": "PAYS",
   "labelEven": "Even.",
   "buttonCopyAsText": "Copy as text",
+  "buttonShareResult": "Share result",
+  "shareCardFooter": "Settled with ColorUp",
+  "shareCardCaption": "ColorUp settlement · room {code}",
+  "@shareCardCaption": {
+    "placeholders": {
+      "code": {"type": "String"}
+    }
+  },
+  "shareFailed": "Couldn't create the image. Try again.",
   "clipboardHeader": "ColorUp · room {code}",
   "@clipboardHeader": {
     "placeholders": {

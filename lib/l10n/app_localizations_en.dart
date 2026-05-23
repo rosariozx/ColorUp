@@ -157,6 +157,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buttonCopyAsText => 'Copy as text';
 
   @override
+  String get buttonShareResult => 'Share result';
+
+  @override
+  String get shareCardFooter => 'Settled with ColorUp';
+
+  @override
+  String shareCardCaption(String code) {
+    return 'ColorUp settlement · room $code';
+  }
+
+  @override
+  String get shareFailed => 'Couldn\'t create the image. Try again.';
+
+  @override
   String clipboardHeader(String code) {
     return 'ColorUp · room $code';
   }
