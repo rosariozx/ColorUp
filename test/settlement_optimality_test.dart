@@ -118,7 +118,7 @@ void main() {
   test('exact solver matches brute-force optimum, conserves, never beaten by greedy', () {
     final rng = Random(42);
     for (var iter = 0; iter < 100; iter++) {
-      final count = 2 + rng.nextInt(8); // 2..9 players
+      final count = 2 + rng.nextInt(9); // 2..10 players
       final nets = <int>[];
       for (var i = 0; i < count - 1; i++) {
         nets.add(rng.nextInt(41) - 20); // -20..20
@@ -135,5 +135,39 @@ void main() {
       expect(result.transfers.length <= greedyTransferCount(nets), isTrue,
           reason: 'exact worse than greedy for nets=$nets');
     }
+  });
+
+  test('override miscount is absorbed before partitioning', () {
+    // Off by 4 chips (delta < threshold). With override the per-player
+    // absorption (+1 each) runs BEFORE the partition; resulting nets must
+    // still conserve through the minimized transfers.
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    Player p(String name, int remaining) => Player(
+          name: name,
+          joinedAt: epoch,
+          submission: PlayerSubmission(
+            buyInCount: 1,
+            remainingChips: remaining,
+            submittedAt: epoch,
+          ),
+        );
+    // startingAmount 100, chipsPerUnit 1, buyIns 1 → chipsIn 100.
+    // remaining sums to 396 (totalIn 400 → delta -4). After +1 each, nets:
+    // A +31, B +21, C -19, D -33.
+    final room = Room(
+      code: '0000',
+      createdAt: epoch,
+      status: RoomStatus.open,
+      config: const RoomConfig(
+        startingAmount: 100,
+        chipsPerUnit: 1,
+        currencySymbol: CurrencySymbol.dollar,
+      ),
+      players: [p('A', 130), p('B', 120), p('C', 80), p('D', 66)],
+    );
+
+    final result = computeSettlement(room, override: true) as SettlementOk;
+    expect(result.adjustmentChips, 4);
+    expectConserves(result.transfers, {'A': 31, 'B': 21, 'C': -19, 'D': -33});
   });
 }
