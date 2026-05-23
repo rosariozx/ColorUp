@@ -74,5 +74,30 @@ void main() {
       expect(b.paying, [const Transfer(from: 'B', to: 'A', amount: 10.0)]);
       expect(b.receiving, isEmpty);
     });
+
+    test('rounds net money to 2 decimals', () {
+      final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+      final room = Room(
+        code: '1234',
+        createdAt: epoch,
+        status: RoomStatus.settled,
+        config: const RoomConfig(
+          startingAmount: 1000,
+          chipsPerUnit: 3,
+          currencySymbol: CurrencySymbol.dollar,
+        ),
+        players: [
+          Player(
+            name: 'A',
+            joinedAt: epoch,
+            submission: PlayerSubmission(
+                buyInCount: 1, remainingChips: 1037, submittedAt: epoch),
+          ),
+        ],
+      );
+      // (1037 - 1000) / 3 = 12.3333... -> rounds to 12.33
+      final cards = buildResultCards(room);
+      expect(cards.single.netMoney, 12.33);
+    });
   });
 }
