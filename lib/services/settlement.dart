@@ -69,7 +69,15 @@ SettlementResult computeSettlement(Room room, {bool override = false}) {
     nets[0] = _Net(nets[0].name, _round2(nets[0].netMoney - residual));
   }
 
-  final losers = nets
+  final transfers = _greedyTransfers(nets);
+  return SettlementOk(transfers, adjustmentChips);
+}
+
+/// Settles one group of nets using the greedy largest-creditor ↔ largest-debtor
+/// match. Returns the transfers; for an atomic zero-sum group of size m this is
+/// exactly m-1 transfers. Deterministic (amount desc, then name asc).
+List<Transfer> _greedyTransfers(List<_Net> groupNets) {
+  final losers = groupNets
       .where((n) => n.netMoney < 0)
       .map((n) => _Balance(n.name, _round2(-n.netMoney)))
       .toList()
@@ -77,7 +85,7 @@ SettlementResult computeSettlement(Room room, {bool override = false}) {
         ? b.amount.compareTo(a.amount)
         : a.name.compareTo(b.name));
 
-  final winners = nets
+  final winners = groupNets
       .where((n) => n.netMoney > 0)
       .map((n) => _Balance(n.name, n.netMoney))
       .toList()
@@ -96,8 +104,7 @@ SettlementResult computeSettlement(Room room, {bool override = false}) {
     if (losers.first.amount == 0) losers.removeAt(0);
     if (winners.isNotEmpty && winners.first.amount == 0) winners.removeAt(0);
   }
-
-  return SettlementOk(transfers, adjustmentChips);
+  return transfers;
 }
 
 class _Net {
