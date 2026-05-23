@@ -4,8 +4,8 @@ import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../format.dart';
 import '../models/room.dart';
-import '../models/transfer.dart';
 import '../providers/app_providers.dart';
+import '../services/result_view.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/player_card.dart';
 
@@ -23,22 +23,7 @@ class HostResultScreen extends ConsumerWidget {
     }
 
     final symbol = room.config.currencySymbol;
-    final transfers = room.settlement!.transfers;
-    final active = room.players
-        .where((p) => p.submission != null && !p.submission!.markedAbsent)
-        .toList();
-    final cards = active.map((p) {
-      final chipsIn = p.submission!.buyInCount * room.config.startingAmount;
-      final net = ((p.submission!.remainingChips - chipsIn) / room.config.chipsPerUnit * 100).round() / 100;
-      return _CardData(
-        name: p.name,
-        netMoney: net,
-        paying: transfers.where((tx) => tx.from == p.name).toList(),
-        receiving: transfers.where((tx) => tx.to == p.name).toList(),
-      );
-    }).toList()
-      ..sort((a, b) => b.netMoney.compareTo(a.netMoney));
-
+    final cards = buildResultCards(room);
     final adjustmentChips = room.settlement!.adjustmentChips;
 
     final textBuf = StringBuffer('${t.clipboardHeader(room.code)}\n');
@@ -100,17 +85,4 @@ class HostResultScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _CardData {
-  final String name;
-  final double netMoney;
-  final List<Transfer> paying;
-  final List<Transfer> receiving;
-  _CardData({
-    required this.name,
-    required this.netMoney,
-    required this.paying,
-    required this.receiving,
-  });
 }
