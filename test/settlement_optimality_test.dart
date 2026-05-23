@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:colorup/models/player.dart';
 import 'package:colorup/models/room.dart';
@@ -46,6 +48,54 @@ void expectConserves(List<Transfer> transfers, Map<String, int> nets) {
   }
 }
 
+/// Independent brute-force minimum: n - (max zero-sum groups). Separate
+/// implementation from production, so it's a real cross-check.
+int bruteForceMinTransfers(List<int> nets) {
+  final nz = [for (final x in nets) if (x != 0) x];
+  if (nz.isEmpty) return 0;
+  return nz.length - _maxGroups(nz);
+}
+
+int _maxGroups(List<int> vals) {
+  if (vals.isEmpty) return 0;
+  final n = vals.length;
+  final full = (1 << n) - 1;
+  var best = 0;
+  for (var mask = 1; mask <= full; mask++) {
+    if ((mask & 1) == 0) continue;
+    var sum = 0;
+    for (var i = 0; i < n; i++) {
+      if ((mask >> i) & 1 == 1) sum += vals[i];
+    }
+    if (sum != 0) continue;
+    final rest = <int>[];
+    for (var i = 0; i < n; i++) {
+      if ((mask >> i) & 1 == 0) rest.add(vals[i]);
+    }
+    final groups = 1 + _maxGroups(rest);
+    if (groups > best) best = groups;
+  }
+  return best;
+}
+
+/// A plain greedy count (largest debtor vs largest creditor) used only as an
+/// upper-bound sanity check (exact must never exceed it).
+int greedyTransferCount(List<int> nets) {
+  final losers = [for (final x in nets) if (x < 0) -x]..sort((a, b) => b - a);
+  final winners = [for (final x in nets) if (x > 0) x]..sort((a, b) => b - a);
+  var count = 0;
+  var i = 0, j = 0;
+  while (i < losers.length && j < winners.length) {
+    final pay = losers[i] < winners[j] ? losers[i] : winners[j];
+    losers[i] -= pay;
+    winners[j] -= pay;
+    count++;
+    if (losers[i] == 0) i++;
+    if (winners[j] == 0) j++;
+  }
+  return count;
+}
+
 void main() {
   test('settles room 8067 in the minimum 7 transfers (greedy gave 9)', () {
     const nets = {
@@ -63,5 +113,27 @@ void main() {
     final result = computeSettlement(makeRoomFromNets(nets)) as SettlementOk;
     expect(result.transfers.length, 7);
     expectConserves(result.transfers, nets);
+  });
+
+  test('exact solver matches brute-force optimum, conserves, never beaten by greedy', () {
+    final rng = Random(42);
+    for (var iter = 0; iter < 100; iter++) {
+      final count = 2 + rng.nextInt(8); // 2..9 players
+      final nets = <int>[];
+      for (var i = 0; i < count - 1; i++) {
+        nets.add(rng.nextInt(41) - 20); // -20..20
+      }
+      nets.add(-nets.fold<int>(0, (s, x) => s + x)); // force sum to zero
+      if (nets.every((x) => x == 0)) continue; // skip the all-even case
+
+      final netMap = {for (var i = 0; i < nets.length; i++) 'P$i': nets[i]};
+      final result = computeSettlement(makeRoomFromNets(netMap)) as SettlementOk;
+
+      expectConserves(result.transfers, netMap);
+      expect(result.transfers.length, bruteForceMinTransfers(nets),
+          reason: 'not optimal for nets=$nets');
+      expect(result.transfers.length <= greedyTransferCount(nets), isTrue,
+          reason: 'exact worse than greedy for nets=$nets');
+    }
   });
 }
