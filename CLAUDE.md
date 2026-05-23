@@ -5,6 +5,7 @@
 - **Executing implementation plans:** default to **subagent-driven-development** (fresh subagent per task + spec review + code-quality review between tasks). Do NOT ask which execution mode to use — just proceed with subagent-driven.
 - **Commits:** direct to `main` is authorized for this project.
 - **Quality gate every task:** `flutter analyze` must be 0 errors / 0 warnings, and `flutter test` must be fully green, before a task is considered done.
+- **On-device builds: the USER drives Xcode builds.** Do NOT run `flutter build ios` / `flutter install` / `flutter run` on a device — those collide with the user's Xcode build over the shared `Runner` DerivedData `build.db` and fail with "database is locked." Just write + commit code and tell the user when to rebuild in Xcode. (`flutter analyze` / `flutter test` are fine — they don't touch iOS DerivedData.)
 
 ## Project shape
 
