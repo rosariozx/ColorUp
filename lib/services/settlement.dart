@@ -69,7 +69,12 @@ SettlementResult computeSettlement(Room room, {bool override = false}) {
     nets[0] = _Net(nets[0].name, _round2(nets[0].netMoney - residual));
   }
 
-  final transfers = _greedyTransfers(nets);
+  final nonZero = nets.where((n) => n.netMoney != 0).toList()
+    ..sort((a, b) => a.name.compareTo(b.name));
+  final groups = _maxZeroSumPartition(nonZero);
+  final transfers = <Transfer>[
+    for (final group in groups) ..._greedyTransfers(group),
+  ];
   return SettlementOk(transfers, adjustmentChips);
 }
 
@@ -105,6 +110,56 @@ List<Transfer> _greedyTransfers(List<_Net> groupNets) {
     if (winners.isNotEmpty && winners.first.amount == 0) winners.removeAt(0);
   }
   return transfers;
+}
+
+/// Partitions [nonZero] nets into the maximum number of disjoint subgroups
+/// whose balances each sum to zero. Works in integer cents so the zero-sum
+/// test is exact. Deterministic for a fixed input order: player 0 (the lowest
+/// in canonical order) is placed first and subsets are enumerated by ascending
+/// bitmask. Exponential worst case, instant for realistic table sizes.
+List<List<_Net>> _maxZeroSumPartition(List<_Net> nonZero) {
+  if (nonZero.isEmpty) return const [];
+  final n = nonZero.length;
+  final cents = [for (final net in nonZero) (net.netMoney * 100).round()];
+  final full = (1 << n) - 1;
+
+  List<_Net>? bestGroup;
+  List<List<_Net>>? bestRest;
+  var bestLen = 0;
+
+  // Player 0 must belong to exactly one zero-sum group. Enumerate every subset
+  // that contains it and sums to zero, recurse on the remainder, keep the most
+  // groups (first found wins ties → deterministic).
+  for (var mask = 1; mask <= full; mask++) {
+    if ((mask & 1) == 0) continue; // must contain player 0
+    var sum = 0;
+    var bits = 0;
+    for (var i = 0; i < n; i++) {
+      if ((mask >> i) & 1 == 1) {
+        sum += cents[i];
+        bits++;
+      }
+    }
+    if (sum != 0) continue;
+    // Upper bound: this group plus at most (n - bits) singletons can't beat
+    // the best already found — prune.
+    if (1 + (n - bits) <= bestLen) continue;
+
+    final group = <_Net>[];
+    final rest = <_Net>[];
+    for (var i = 0; i < n; i++) {
+      ((mask >> i) & 1 == 1 ? group : rest).add(nonZero[i]);
+    }
+    final restPartition = _maxZeroSumPartition(rest);
+    if (1 + restPartition.length > bestLen) {
+      bestLen = 1 + restPartition.length;
+      bestGroup = group;
+      bestRest = restPartition;
+    }
+  }
+
+  // The full set always sums to zero, so a partition is always found.
+  return [bestGroup!, ...bestRest!];
 }
 
 class _Net {
