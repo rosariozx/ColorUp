@@ -83,9 +83,13 @@ class ResultShareCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(c.name,
-                  style: const TextStyle(
-                      color: _fg, fontSize: 16, fontWeight: FontWeight.w500)),
+              Expanded(
+                child: Text(c.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        color: _fg, fontSize: 16, fontWeight: FontWeight.w500)),
+              ),
+              const SizedBox(width: 8),
               Text(formatSigned(c.netMoney, symbol),
                   style: TextStyle(fontFamily: 'Menlo', color: color, fontSize: 14)),
             ],
