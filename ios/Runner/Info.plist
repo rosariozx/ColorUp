@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>ColorUp uses your local network so other players' phones can connect to this game session.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>ColorUp saves the settlement image to your photo library when you choose Save Image.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
