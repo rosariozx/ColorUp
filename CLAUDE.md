@@ -1,0 +1,14 @@
+# ColorUp — working notes for Claude
+
+## Workflow preferences
+
+- **Executing implementation plans:** default to **subagent-driven-development** (fresh subagent per task + spec review + code-quality review between tasks). Do NOT ask which execution mode to use — just proceed with subagent-driven.
+- **Commits:** direct to `main` is authorized for this project.
+- **Quality gate every task:** `flutter analyze` must be 0 errors / 0 warnings, and `flutter test` must be fully green, before a task is considered done.
+
+## Project shape
+
+- Flutter 3.44 / Dart 3.12 app. One phone hosts a poker session and runs an embedded `shelf` HTTP server bound to the LAN IP; other players join from any browser via QR over local WiFi. No cloud.
+- Specs live in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`.
+- i18n: host UI via `flutter_localizations` + ARB (`lib/l10n/`); player browser UI via `lib/services/web_i18n.dart` injected by the embedded server. English + Chinese Simplified.
+- Settlement math is pure (`lib/services/settlement.dart`); the only mutator of room state is `lib/services/room_repository.dart` (mutex-guarded).
