@@ -1,16 +1,43 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:screenshot/screenshot.dart';
+import 'package:share_plus/share_plus.dart';
 import '../format.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
 import '../services/result_view.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/player_card.dart';
+import '../widgets/result_share_card.dart';
 
 class HostResultScreen extends ConsumerWidget {
   const HostResultScreen({super.key});
+
+  Future<void> _shareImage(BuildContext context, Room room) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final t = AppLocalizations.of(context);
+    try {
+      final bytes = await ScreenshotController().captureFromWidget(
+        ResultShareCard(room: room),
+        context: context,
+        pixelRatio: 3.0,
+      );
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/colorup-${room.code}.png');
+      await file.writeAsBytes(bytes);
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: t.shareCardCaption(room.code),
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(t.shareFailed)));
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,6 +103,12 @@ class HostResultScreen extends ConsumerWidget {
                   receiving: c.receiving,
                 )),
             const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => _shareImage(context, room),
+              icon: const Icon(Icons.ios_share),
+              label: Text(t.buttonShareResult),
+            ),
+            const SizedBox(height: 8),
             OutlinedButton(
               onPressed: () => Clipboard.setData(ClipboardData(text: textBuf.toString())),
               child: Text(t.buttonCopyAsText),
