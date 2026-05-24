@@ -53,7 +53,10 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
   - **Standings:** compact ranked rows (rank · **initial-circle avatar** · name · net · signed net-bar); **tap → expands in place** to B-style detail (receives-from / pays-to). **Default: all collapsed.**
   - **Settle up:** consolidated flat transfer list ("Jake → William $16"). **Kept alongside** standings (per-person vs. actionable list — different questions).
   - **Footer:** **Share result** (primary) + **Done → Home** (no redundant "New room"). **Copy-as-text folded into Share's options** (Share opens an app action sheet: Share image / Copy as text) — no standalone button.
-  - **Motion & haptics (per X7):** reveal = ✓ pops, winner fades, stats + standings stagger-in, nets pop, one **success** haptic; row tap → expand (height+fade) + selection; Share → selection, saved → success; Done → fade-through Home.
+  - **Superlatives row:** under the winner banner — 💸 Rough night (biggest loss) · 🪙 Most buy-ins. (Biggest winner stays the banner.)
+  - **"All square" state:** when nobody owes (everyone even / 2-player wash), a calm "All square — nothing to settle ✓" replaces the winner banner + settle-up list (gallery `h3-improvements.html`).
+  - **Dropped:** tap-to-trace (#1) — redundant with the row-expand which already shows per-person pays/receives.
+  - **Motion & haptics (per X7):** reveal = ✓ pops, winner fades in with a brief **confetti burst**, superlatives + stats + standings stagger-in, nets pop, one **success** haptic; row tap → expand (height+fade) + selection; Share → selection, saved → success; Done → fade-through Home.
 
 ### In-between states & dialogs (Flutter)
 - ◐ **S1 · Empty roster** — "No one's joined yet — share the code" + Share CTA.
