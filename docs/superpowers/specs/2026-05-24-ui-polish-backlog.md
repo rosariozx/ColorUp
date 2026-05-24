@@ -30,7 +30,15 @@
 Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
 
 ### Host screens (Flutter)
-- ◐ **H1 · Home / Create** — identity hero (mark + wordmark + tagline), grouped create-room form, CTA.
+- ✅ **H1 · Home / Create** — identity hero (mark + wordmark + tagline), grouped create-room form, CTA. **Locked** (gallery: `home-detail.html`):
+  - **Input model:** host enters *chips per buy-in* + *buy-in price* (money); app derives & displays the rate read-only. Storage keeps `chipsPerUnit = chips ÷ price`.
+  - **Derived rate:** non-whole rates shown rounded ("≈ 33 chips = $1"), exact cents in math.
+  - **App bar:** 🌐 language + currency-glyph buttons (top-right, no back arrow — root).
+  - **Validation:** inline (option B) — red ring on bad field + message directly under it.
+  - **Remember last config:** prefill chips / buy-in price / language toggle from previous room (lightweight prefs, not full history).
+  - **Smart keypads + live currency prefix:** chips = integer pad, price = decimal pad; price field carries the active currency glyph as a prefix that follows the currency button.
+  - **Tagline:** "Settle a poker session in seconds."
+  - **Held (revisit during build):** hero-compress-on-keyboard (ship without).
 - ◐ **H2 · Host** — code/QR hero (always visible), config demoted to a pill, "Your numbers" row, scannable roster, Settle CTA + helper.
 - ◐ **H3 · Result** — ✓ "All settled" header, 🏆 winner banner, Pot(chips+$)/Players/Transfers stats, **Standings** (compact rows, tap → expand to B-style detail), **Settle up** consolidated list, footer **Share result** + **Done→Home**. Open: default expanded/collapsed on open.
 
@@ -57,6 +65,7 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
 - ◐ **X5 · App icon** — chip mark → iOS app icon.
 - ◐ **X6 · Launch screen** — branded splash (mark on Clean Slate bg), light + dark.
 - ◐ **X7 · Motion** — settle→result reveal (✓ pops, standings stagger), roster live slide-in, button press feedback, fade-through page transitions, QR fade-in. Subtle/professional.
+- ☐ **X8 · Join-a-room entry** — let a user type a room code to connect (today: QR/link only; no manual fallback). Placement TBD (host-app "join as player" mode vs. a code field on the browser join page). **Deferred — refine in its own pass later.**
 
 ### Out of scope (later phases)
 - History / "Recent sessions" (local persistence) — **Phase 2**, separate spec.
