@@ -38,6 +38,7 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
   - **Remember last config:** prefill chips / buy-in price / language toggle from previous room (lightweight prefs, not full history).
   - **Smart keypads + live currency prefix:** chips = integer pad, price = decimal pad; price field carries the active currency glyph as a prefix that follows the currency button.
   - **Tagline:** "Settle a poker session in seconds."
+  - **Motion & haptics (per X7):** keypad/toggle → selection; language/currency sheet open → light, pick → selection; invalid field → shake + warning; Create room → medium impact + fade-through to connecting.
   - **Held (revisit during build):** hero-compress-on-keyboard (ship without).
 - ◐ **H2 · Host** — code/QR hero (always visible), config demoted to a pill, "Your numbers" row, scannable roster, Settle CTA + helper.
 - ◐ **H3 · Result** — ✓ "All settled" header, 🏆 winner banner, Pot(chips+$)/Players/Transfers stats, **Standings** (compact rows, tap → expand to B-style detail), **Settle up** consolidated list, footer **Share result** + **Done→Home**. Open: default expanded/collapsed on open.
@@ -64,7 +65,7 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
 - ◐ **X4 · Share image restyle** — `ResultShareCard` PNG → Clean Slate (decide fixed light vs dark vs follow-theme).
 - ◐ **X5 · App icon** — chip mark → iOS app icon.
 - ◐ **X6 · Launch screen** — branded splash (mark on Clean Slate bg), light + dark.
-- ◐ **X7 · Motion** — settle→result reveal (✓ pops, standings stagger), roster live slide-in, button press feedback, fade-through page transitions, QR fade-in. Subtle/professional.
+- ◐ **X7 · Motion & haptics (CORE)** — elevated from polish to a core, app-wide system (user: "that's the core experience"). Defined in gallery `motion-haptics.html`: principles (purposeful, fast/subtle 120–320ms, paired with haptics, honor Reduce Motion), a motion vocabulary (press scale .95, value pop, list stagger-in, skeleton shimmer, fade-through page transitions, error shake), a haptic vocabulary (selection / light / medium impact via Flutter `HapticFeedback`; success / warning via `gaimon`/`haptic_feedback` pkg — not in core API), and a per-screen map (Home, Connecting, Host, Result, Player web via `navigator.vibrate`, dialogs). Wrap in `AppMotion`/`AppHaptics` helpers. Its own implementation stage; applied to every screen.
 - ☐ **X8 · Join-a-room entry** — let a user type a room code to connect (today: QR/link only; no manual fallback). Placement TBD (host-app "join as player" mode vs. a code field on the browser join page). **Deferred — refine in its own pass later.**
 
 ### Out of scope (later phases)
