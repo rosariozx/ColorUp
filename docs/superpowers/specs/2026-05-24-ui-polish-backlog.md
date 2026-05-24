@@ -40,7 +40,12 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
   - **Tagline:** "Settle a poker session in seconds."
   - **Motion & haptics (per X7):** keypad/toggle → selection; language/currency sheet open → light, pick → selection; invalid field → shake + warning; Create room → medium impact + fade-through to connecting.
   - **Held (revisit during build):** hero-compress-on-keyboard (ship without).
-- ◐ **H2 · Host** — code/QR hero (always visible), config demoted to a pill, "Your numbers" row, scannable roster, Settle CTA + helper.
+- ✅ **H2 · Host** — **Locked** (gallery: `h2-host-detail.html`, `host-decisions.html`):
+  - **Layout:** permanent full-size code+QR hero with **Copy link + Share** (system sheet) and a pulsing **connection chip** (green→red on Wi-Fi drop); short **config pill** ("1,000 chips · $20 buy-in"); dedicated accent **"Your numbers"** card (host plays too); scannable **roster**; **Settle** CTA gated on ≥2 active + helper, pinned bottom.
+  - **Improvements baked in:** (1) **chip reconciliation** line above Settle (amber "off by N + reason" → green ✓), pre-empts off-by-N dialog; (2) **submission progress** bar + "N of M in" with **waiting-first sort**; (3) **Copy link + Share**; (4) **connection chip**; (5) **live highlight/pulse** on new submissions.
+  - **Decisions:** 1B host gets the dedicated card and is **excluded from the roster** (no duplicate); 2A **short** config pill (rate omitted); 3A QR **always full-size**; 4A host does **not** edit guests — rows read-only; 5B **overflow ⋯ menu** for "Mark absent" (avoids mis-taps).
+  - **Correction path:** guests **edit their own submission from their web page until the host settles** (re-submit overwrites; locked after settle). Host edits own numbers via the "Your numbers" card. → drives Player UI P2/P3.
+  - **Motion & haptics (per X7):** roster row slide-in + pulse + light impact on join/submit; reconciliation flips green + ✓ pop + success; Settle → medium impact + fade-through; Copy/Share/Refresh/⋯ → selection; Wi-Fi drop / off-by → warning.
 - ◐ **H3 · Result** — ✓ "All settled" header, 🏆 winner banner, Pot(chips+$)/Players/Transfers stats, **Standings** (compact rows, tap → expand to B-style detail), **Settle up** consolidated list, footer **Share result** + **Done→Home**. Open: default expanded/collapsed on open.
 
 ### In-between states & dialogs (Flutter)
@@ -52,8 +57,8 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
 
 ### Player browser UI (assets/web)
 - ◐ **P1 · Join** — enter name.
-- ◐ **P2 · Submit** — buy-ins + remaining chips.
-- ◐ **P3 · Waiting** — "Submitted, waiting…" + **provisional net** ("+$10 so far · final after settle").
+- ◐ **P2 · Submit** — buy-ins + remaining chips. Doubles as the **edit** form (prefilled) when re-opened from P3.
+- ◐ **P3 · Waiting** — "Submitted, waiting…" + **provisional net** ("+$10 so far · final after settle") + **"Edit my numbers"** action → back to P2 prefilled, re-submit overwrites. Allowed **until the host settles**; locked (with a note) afterward. (Resolves the H2-4A correction path — guests self-correct; host never edits guests.)
 - ◐ **P4 · Player result** — player-centric ("You finished +$16", who pays you/you pay) + peek at everyone.
 - ◐ **P5 · Player errors** — name taken, room not found, room closed.
 - Notes: theme follows the phone's light/dark; language = host's room locale; must match Clean Slate.
