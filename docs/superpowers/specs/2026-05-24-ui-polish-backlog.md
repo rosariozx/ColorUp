@@ -46,7 +46,14 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
   - **Decisions:** 1B host gets the dedicated card and is **excluded from the roster** (no duplicate); 2A **short** config pill (rate omitted); 3A QR **always full-size**; **4B host CAN edit any player's submission (admin override)** — surfaced via the row **⋯ menu → "Edit numbers"**; 5B that same **⋯ menu** also holds **"Mark absent"** (deliberate two-step avoids mis-taps; room for "Remove" later).
   - **Correction path (two ways, until settle):** (a) guests **edit their own submission on the web** (re-submit overwrites); (b) **host edits any player's numbers** as an admin override via the row ⋯ menu. Host edits own numbers via the "Your numbers" card. Last-write-wins (repo is mutex-guarded). Locked after settle. → drives Player UI P2/P3.
   - **Motion & haptics (per X7):** roster row slide-in + pulse + light impact on join/submit; reconciliation flips green + ✓ pop + success; Settle → medium impact + fade-through; Copy/Share/Refresh/⋯ → selection; Wi-Fi drop / off-by → warning.
-- ◐ **H3 · Result** — ✓ "All settled" header, 🏆 winner banner, Pot(chips+$)/Players/Transfers stats, **Standings** (compact rows, tap → expand to B-style detail), **Settle up** consolidated list, footer **Share result** + **Done→Home**. Open: default expanded/collapsed on open.
+- ✅ **H3 · Result** — **Locked** (gallery: `h3-result-detail.html`):
+  - **Header:** ✓ "All settled" + room code + **timestamp** (kept) + config (chips · buy-in) in one quiet line; quiet italic **override note** if force-settled with missing chips.
+  - **🏆 Winner banner** (accent gradient) → biggest winner name + amount.
+  - **Stats:** Pot (chips + money, e.g. "7,000 · $140") · Players · Transfers ("min", from the exact solver).
+  - **Standings:** compact ranked rows (rank · **initial-circle avatar** · name · net · signed net-bar); **tap → expands in place** to B-style detail (receives-from / pays-to). **Default: all collapsed.**
+  - **Settle up:** consolidated flat transfer list ("Jake → William $16"). **Kept alongside** standings (per-person vs. actionable list — different questions).
+  - **Footer:** **Share result** (primary) + **Done → Home** (no redundant "New room"). **Copy-as-text folded into Share's options** (Share opens an app action sheet: Share image / Copy as text) — no standalone button.
+  - **Motion & haptics (per X7):** reveal = ✓ pops, winner fades, stats + standings stagger-in, nets pop, one **success** haptic; row tap → expand (height+fade) + selection; Share → selection, saved → success; Done → fade-through Home.
 
 ### In-between states & dialogs (Flutter)
 - ◐ **S1 · Empty roster** — "No one's joined yet — share the code" + Share CTA.
