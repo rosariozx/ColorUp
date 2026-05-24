@@ -32,6 +32,16 @@ class ColorUpApp extends ConsumerWidget {
         ),
       ),
       routerConfig: router,
+      // Tap any empty area to dismiss the keyboard. Translucent hit testing
+      // lets buttons, fields, and list scrolling keep working — only taps no
+      // interactive child claims fall through to unfocus.
+      builder: (context, child) {
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: child,
+        );
+      },
     );
   }
 }
