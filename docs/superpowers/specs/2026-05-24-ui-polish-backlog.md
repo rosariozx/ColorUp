@@ -20,7 +20,7 @@
   - muted `#64748B` / `#94A3B8`
   - win `#079669` / `#34D399`
   - loss `#E11D48` / `#FB7185`
-- **Type:** Space Grotesk (display/wordmark/titles), Inter (body/labels), monospace **tabular** for all money & codes.
+- **Type:** Plus Jakarta Sans (display/wordmark/titles), Inter (body/labels), **DM Mono** (tabular) for all money & codes. _(Chosen option C; superseded the initial Space Grotesk / Space Mono pick.)_
 - **Components:** primary button (accent), secondary/outline button, field, card, player row, app-bar icon buttons.
 
 ---

@@ -6,7 +6,9 @@
 
 **Architecture:** Tokens live as plain `Color` constants (`AppColors`); non-Material tokens (win/loss/muted/border/surfaceAlt) ride on a `ThemeExtension` (`AppPalette`) so screens read them via `Theme.of(context)`. `AppTheme` builds `lightTheme`/`darkTheme` `ThemeData` from those tokens + a `TextTheme` (`AppText`) backed by bundled fonts. `app.dart` wires both themes with `ThemeMode.system`. Reusable widgets (`ChipMark`, buttons, `AppCard`, `AppIconButton`, `AppField`) and helpers (`AppMotion`, `AppHaptics`) are added under `lib/theme/` and `lib/widgets/`.
 
-**Tech Stack:** Flutter 3.44 / Dart 3.12, Material 3, Riverpod, bundled OFL fonts (Space Grotesk, Inter, Space Mono), `HapticFeedback` (core, no new deps).
+**Tech Stack:** Flutter 3.44 / Dart 3.12, Material 3, Riverpod, bundled OFL fonts, `HapticFeedback` (core, no new deps).
+
+> **Post-implementation update (font choice):** the bundled fonts below were initially Space Grotesk / Inter / Space Mono; after review the user picked **Plus Jakarta Sans (display) + Inter (body) + DM Mono (mono)** (option C). The shipped code uses those family names (`PlusJakartaSans`, `Inter`, `DMMono`); Task 1 / Task 4 code blocks below show the original names for historical accuracy.
 
 **Conventions (enforced by `analysis_options.yaml`):** single quotes, explicit return types, no `print`. Quality gate per task: `flutter analyze` → 0 issues, `flutter test` → all green. The USER runs Xcode device builds — do NOT run `flutter run/build/install`.
 

@@ -6,6 +6,7 @@
 - **Commits:** direct to `main` is authorized for this project.
 - **Quality gate every task:** `flutter analyze` must be 0 errors / 0 warnings, and `flutter test` must be fully green, before a task is considered done.
 - **On-device builds: the USER drives Xcode builds.** Do NOT run `flutter build ios` / `flutter install` / `flutter run` on a device — those collide with the user's Xcode build over the shared `Runner` DerivedData `build.db` and fail with "database is locked." Just write + commit code and tell the user when to rebuild in Xcode. (`flutter analyze` / `flutter test` are fine — they don't touch iOS DerivedData.)
+- **Visualize concepts with HTML.** When explaining UI/UX ideas, layouts, or design options, build a self-contained HTML mockup (via the brainstorming visual companion) rather than describing in prose. The user prefers seeing concepts.
 
 ## Project shape
 

@@ -1,11 +1,12 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 import '../format.dart';
 import '../models/room.dart';
@@ -21,22 +22,58 @@ class HostResultScreen extends ConsumerWidget {
   Future<void> _shareImage(BuildContext context, Room room) async {
     final messenger = ScaffoldMessenger.of(context);
     final t = AppLocalizations.of(context);
+    final overlay = Overlay.of(context);
+    final boundaryKey = GlobalKey();
+
+    // iOS requires a non-zero popover anchor rect for the share sheet (mandatory
+    // on iPad, validated on iPhone). Capture the screen bounds now, before any
+    // await, so we don't read a possibly-deactivated context later.
+    final originBox = context.findRenderObject() as RenderBox?;
+    final sharePositionOrigin = (originBox != null && originBox.hasSize)
+        ? originBox.localToGlobal(Offset.zero) & originBox.size
+        : const Rect.fromLTWH(0, 0, 1, 1);
+
+    // Capture by mounting the card off-screen in the app's REAL overlay and
+    // reading back its RepaintBoundary. We can't use screenshot's
+    // captureFromWidget: it builds a second RenderView bound to the one live
+    // FlutterView, which Flutter rejects with "invalid reuse after
+    // initialization failure". Mounting in the overlay also means the card
+    // inherits Localizations / Directionality / Theme from the live tree.
+    final entry = OverlayEntry(
+      builder: (_) => Positioned(
+        left: -10000,
+        top: 0,
+        child: RepaintBoundary(
+          key: boundaryKey,
+          child: ResultShareCard(room: room),
+        ),
+      ),
+    );
+
     try {
-      final bytes = await ScreenshotController().captureFromWidget(
-        ResultShareCard(room: room),
-        context: context,
-        pixelRatio: 3.0,
-      );
+      overlay.insert(entry);
+      // Let the off-screen card build, lay out, and paint before capture.
+      await Future.delayed(const Duration(milliseconds: 100));
+      final boundary =
+          boundaryKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      final bytes = byteData!.buffer.asUint8List();
+
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/colorup-${room.code}.png');
       await file.writeAsBytes(bytes);
       await Share.shareXFiles(
         [XFile(file.path)],
         text: t.shareCardCaption(room.code),
+        sharePositionOrigin: sharePositionOrigin,
       );
     } catch (e, st) {
       debugPrint('share result image failed: $e\n$st');
-      messenger.showSnackBar(SnackBar(content: Text(t.shareFailed)));
+      messenger.showSnackBar(SnackBar(content: Text('${t.shareFailed}\n$e')));
+    } finally {
+      entry.remove();
     }
   }
 

@@ -5,11 +5,11 @@ import 'package:colorup/theme/app_text.dart';
 
 void main() {
   test('font families map to the bundled brand fonts', () {
-    expect(AppText.display.fontFamily, 'SpaceGrotesk');
-    expect(AppText.title.fontFamily, 'SpaceGrotesk');
+    expect(AppText.display.fontFamily, 'PlusJakartaSans');
+    expect(AppText.title.fontFamily, 'PlusJakartaSans');
     expect(AppText.body.fontFamily, 'Inter');
     expect(AppText.label.fontFamily, 'Inter');
-    expect(AppText.mono.fontFamily, 'SpaceMono');
+    expect(AppText.mono.fontFamily, 'DMMono');
   });
 
   test('mono uses tabular figures for aligned money/codes', () {

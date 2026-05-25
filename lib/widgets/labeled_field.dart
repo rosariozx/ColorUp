@@ -63,7 +63,7 @@ class AppField extends StatelessWidget {
             inputFormatters: numeric
                 ? <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly]
                 : null,
-            style: const TextStyle(fontFamily: 'SpaceMono'),
+            style: const TextStyle(fontFamily: 'DMMono'),
             decoration: InputDecoration(
               filled: true,
               fillColor: theme.colorScheme.surface,
