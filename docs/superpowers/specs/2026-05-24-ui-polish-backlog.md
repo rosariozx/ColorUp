@@ -61,7 +61,13 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
 ### In-between states & dialogs (Flutter)
 - ◐ **S1 · Empty roster** — "No one's joined yet — share the code" + Share CTA.
 - ◐ **S2 · Creating/connecting loader** — branded ("Starting your room… finding your Wi-Fi address").
-- ◐ **S3 · "Your numbers" input form** — name (locked after first) / buy-ins / remaining chips / Save.
+- ✅ **S3 · "Your numbers" form** — **Locked** (gallery: `s3-your-numbers.html`):
+  - **Fields:** Name (prefilled from last session — **host only**; editable first entry, **locked + 🔒** after join, inline-validated) · **Buy-ins stepper** (− / + , default 1, **capped 1–20**, tap-to-type beyond) · Remaining chips (integer keypad) with a **"Lost it all (0)"** quick-set · **Save/Update**.
+  - **Live net** — "Net +$16.00" recomputed as you type (green up / red down); no gross line.
+  - **Anti-troll guard** — soft amber warning when chips > total room chips (host); player web (P2) uses a generous fixed cap. Warns, never blocks. (Empty/invalid still blocks.)
+  - **Shared form** — same layout for host entry, **admin-edit-guest** (H2-4B; guest name read-only, title "Edit Jake's numbers"), and player web **P2**.
+  - **Future:** player-side remembered name = a future "profile" concept, explicitly **not** browser localStorage now.
+  - **Motion & haptics (per X7):** stepper/keypad → selection; Save → medium impact; invalid → shake + warning.
 - ◐ **S4 · Settle dialogs** — off-by-N override, not-enough-players, discard-room confirm.
 - ◐ **S5 · Wi-Fi error + share-fail toast.**
 
