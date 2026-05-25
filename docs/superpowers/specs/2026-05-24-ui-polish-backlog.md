@@ -72,12 +72,12 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
 - ✅ **S5 · Wi-Fi error + share-fail toast** — **Locked**: Wi-Fi-required full state ("No Wi-Fi connection — players join over local Wi-Fi; connect, then try again") + Retry. Share-fail snackbar now offers **Retry + Copy-as-text fallback** (a failed image share still gets the result out). 📳 warning. (No "Open Settings" deep link — declined.)
 
 ### Player browser UI (assets/web)
-- ◐ **P1 · Join** — enter name.
-- ◐ **P2 · Submit** — buy-ins + remaining chips. Doubles as the **edit** form (prefilled) when re-opened from P3.
-- ◐ **P3 · Waiting** — "Submitted, waiting…" + **provisional net** ("+$10 so far · final after settle") + **"Edit my numbers"** action → back to P2 prefilled, re-submit overwrites. Allowed **until the host settles**; locked (with a note) afterward. (Resolves the H2-4A correction path — guests self-correct; host never edits guests.)
-- ◐ **P4 · Player result** — player-centric ("You finished +$16", who pays you/you pay) + peek at everyone.
-- ◐ **P5 · Player errors** — name taken, room not found, room closed.
-- Notes: theme follows the phone's light/dark; language = host's room locale; must match Clean Slate.
+- ✅ **P1 · Join** — **Locked** (gallery: `p-series.html`): ColorUp mark + "Joining room 6586 · config", name field, Join. (No autofocus, per decision.)
+- ✅ **P2 · Submit** — **Locked**: reuses the **S3 form** (buy-ins stepper, "lost it all", live net), anti-troll guard with a **generous fixed cap** (browser can't read room total). Doubles as the **edit** form (prefilled) from P3. Chips field uses `inputmode="numeric"` (number pad).
+- ✅ **P3 · Waiting** — **Locked**: ✓ "You're in" + pulsing "Waiting for the host to settle…" + **provisional net** ("not final — confirmed after everyone settles") + **"Edit my numbers"** → reopens P2 prefilled, allowed **until the host settles**. **Waiting progress** "N of M players in". (Resolves the H2-4 correction path — guests self-correct; host can also admin-edit.)
+- ✅ **P4 · Player result** — **Locked**: player-centric — big "You finished +$16", a You-pay / You-receive card, and a **peek at everyone** (read-only standings). **"Share my result"** via `navigator.share`. "All square" mirror when even.
+- ✅ **P5 · Player errors** — **Locked**: name taken / room not found / room closed (Clean Slate error cards).
+- ✅ **P-cross** — **Reconnecting…** state (host phone = server; failed poll → reconnect, falls to "room closed" only if truly gone). **Auto-reveal** P3→P4 on settle (+ vibrate). Theme follows phone OS; language = host's room locale; haptics via `navigator.vibrate()` where supported (iOS Safari degrades gracefully).
 
 ### Cross-cutting / branding
 - ✅ **X1 · Language picker** — exists (system/en/zh), restyle to Clean Slate app-bar button.
