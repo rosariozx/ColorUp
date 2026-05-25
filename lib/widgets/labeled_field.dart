@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_palette.dart';
 
-/// Clean Slate text field: label, optional hint, optional suffix, optional
-/// inline error (red ring + message). Numeric mode shows a number keypad and
-/// digits-only input.
+/// Clean Slate text field: uppercase label, optional hint, optional suffix,
+/// optional inline error (red ring + message). Numeric mode shows a number
+/// keypad and digits-only input.
 class AppField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
@@ -38,7 +38,7 @@ class AppField extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            label,
+            label.toUpperCase(),
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 10,

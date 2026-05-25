@@ -20,7 +20,7 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('Buy-in price'), findsOneWidget);
+    expect(find.text('BUY-IN PRICE'), findsOneWidget);
     expect(find.text('What one buy-in costs'), findsOneWidget);
     expect(find.text('\$'), findsOneWidget);
     expect(find.text('Enter a value'), findsOneWidget);
@@ -33,6 +33,6 @@ void main() {
         body: LabeledField(label: 'Name', controller: TextEditingController()),
       ),
     ));
-    expect(find.text('Name'), findsOneWidget);
+    expect(find.text('NAME'), findsOneWidget);
   });
 }

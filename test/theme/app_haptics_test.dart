@@ -33,4 +33,16 @@ void main() {
     await AppHaptics.success();
     expect(calls.length, 2);
   });
+
+  test('warning() fires a medium then a light impact', () async {
+    await AppHaptics.warning();
+    expect(calls.length, 2);
+    expect(calls.first.arguments, 'HapticFeedbackType.mediumImpact');
+    expect(calls.last.arguments, 'HapticFeedbackType.lightImpact');
+  });
+
+  test('arrive() triggers a light impact', () async {
+    await AppHaptics.arrive();
+    expect(calls.single.arguments, 'HapticFeedbackType.lightImpact');
+  });
 }
