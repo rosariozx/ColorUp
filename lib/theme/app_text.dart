@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 
 /// Clean Slate type styles. Space Grotesk for display/titles, Inter for
