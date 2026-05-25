@@ -59,8 +59,8 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
   - **Motion & haptics (per X7):** reveal = ✓ pops, winner fades in with a brief **confetti burst**, superlatives + stats + standings stagger-in, nets pop, one **success** haptic; row tap → expand (height+fade) + selection; Share → selection, saved → success; Done → fade-through Home.
 
 ### In-between states & dialogs (Flutter)
-- ◐ **S1 · Empty roster** — "No one's joined yet — share the code" + Share CTA.
-- ◐ **S2 · Creating/connecting loader** — branded ("Starting your room… finding your Wi-Fi address").
+- ✅ **S1 · Empty roster** — **Locked** (gallery: `states-dialogs.html`): "No one's joined yet — share the code or QR" + Share invite CTA, in the roster slot under the QR hero. **Reassurance copy:** "Players appear here automatically — no need to refresh." First arrival → light impact + row slide-in.
+- ✅ **S2 · Creating/connecting loader** — **Locked**: branded (spinning chip mark + skeleton shimmer), **stepped status** "Starting server → Finding Wi-Fi → Ready", subtitle "Finding your Wi-Fi address…". **Timeout fallback:** if the LAN IP doesn't resolve in a few seconds, stop and show the S5 Wi-Fi error with Retry — never an endless spinner.
 - ✅ **S3 · "Your numbers" form** — **Locked** (gallery: `s3-your-numbers.html`):
   - **Fields:** Name (prefilled from last session — **host only**; editable first entry, **locked + 🔒** after join, inline-validated) · **Buy-ins stepper** (− / + , default 1, **capped 1–20**, tap-to-type beyond) · Remaining chips (integer keypad) with a **"Lost it all (0)"** quick-set · **Save/Update**.
   - **Live net** — "Net +$16.00" recomputed as you type (green up / red down); no gross line.
@@ -68,8 +68,8 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
   - **Shared form** — same layout for host entry, **admin-edit-guest** (H2-4B; guest name read-only, title "Edit Jake's numbers"), and player web **P2**.
   - **Future:** player-side remembered name = a future "profile" concept, explicitly **not** browser localStorage now.
   - **Motion & haptics (per X7):** stepper/keypad → selection; Save → medium impact; invalid → shake + warning.
-- ◐ **S4 · Settle dialogs** — off-by-N override, not-enough-players, discard-room confirm.
-- ◐ **S5 · Wi-Fi error + share-fail toast.**
+- ✅ **S4 · Settle dialogs** — **Locked** (gallery: `states-dialogs.html`): **two** modals — off-by-N override ("Chips are off by N — settle anyway? result adjusted to balance", Cancel / Settle anyway) and discard-room confirm (destructive, Cancel / Discard). **Dropped the not-enough-players dialog** — redundant with the disabled Settle button + helper (≥2 gate). Destructive dialogs fire 📳 warning on open; slide-up + scrim fade.
+- ✅ **S5 · Wi-Fi error + share-fail toast** — **Locked**: Wi-Fi-required full state ("No Wi-Fi connection — players join over local Wi-Fi; connect, then try again") + Retry. Share-fail snackbar now offers **Retry + Copy-as-text fallback** (a failed image share still gets the result out). 📳 warning. (No "Open Settings" deep link — declined.)
 
 ### Player browser UI (assets/web)
 - ◐ **P1 · Join** — enter name.
