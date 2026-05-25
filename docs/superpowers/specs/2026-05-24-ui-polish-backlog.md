@@ -82,10 +82,10 @@ Legend: ☐ not started · ◐ design drafted (in gallery) · ✅ design locked
 ### Cross-cutting / branding
 - ✅ **X1 · Language picker** — exists (system/en/zh), restyle to Clean Slate app-bar button.
 - ◐ **X2 · Currency** — auto-detect from region (CN→¥, GB→£, euro-zone→€, else $), small app-bar button (shows current glyph), 4 options (¥ $ € £), **changeable mid-session like language**, persists. Requires: room currency becomes updatable + repo method + live refresh + player re-fetch.
-- ◐ **X3 · Post-settle navigation** — Result → Done → Home; back-to-discard on Host. (Removed redundant "New room".)
-- ◐ **X4 · Share image restyle** — `ResultShareCard` PNG → Clean Slate (decide fixed light vs dark vs follow-theme).
-- ◐ **X5 · App icon** — chip mark → iOS app icon.
-- ◐ **X6 · Launch screen** — branded splash (mark on Clean Slate bg), light + dark.
+- ✅ **X3 · Post-settle navigation** — settled by the screen work: Result → **Done → Home**; Host back arrow → discard-confirm. No redundant "New room".
+- ◐ **X4 · Share image restyle** — **content locked** (gallery `x-series.html`): a **full settlement image** — header (room/date/config) + Pot/Players/Transfers stats + **full standings** (net bars) + **"Who pays who"** payment list. Purpose = clean settlement info to act on in chat (not bragging). **Pending:** fixed light / fixed **dark** (recommended) / follow-theme.
+- ✅ **X5 · App icon** — **Locked**: white background, accent chip (option B), chip sized to fill comfortably (not maxed). iOS masks corners; bg fills the square.
+- ✅ **X6 · Launch screen** — **Locked**: static OS splash = mark on Clean Slate (light/dark follows OS). Boot intro = **chip flip/spin** (option B) settling into the wordmark (~700–900ms), then Home.
 - ◐ **X7 · Motion & haptics (CORE)** — elevated from polish to a core, app-wide system (user: "that's the core experience"). **Full spec:** `docs/superpowers/specs/2026-05-24-motion-haptics-design.md`. Defined in gallery `motion-haptics.html`: principles (purposeful, fast/subtle 120–320ms, paired with haptics, honor Reduce Motion), a motion vocabulary (press scale .95, value pop, list stagger-in, skeleton shimmer, fade-through page transitions, error shake), a haptic vocabulary (selection / light / medium impact via Flutter `HapticFeedback`; success / warning via `gaimon`/`haptic_feedback` pkg — not in core API), and a per-screen map (Home, Connecting, Host, Result, Player web via `navigator.vibrate`, dialogs). Wrap in `AppMotion`/`AppHaptics` helpers. Its own implementation stage; applied to every screen.
 - ☐ **X8 · Join-a-room entry** — let a user type a room code to connect (today: QR/link only; no manual fallback). Placement TBD (host-app "join as player" mode vs. a code field on the browser join page). **Deferred — refine in its own pass later.**
 
