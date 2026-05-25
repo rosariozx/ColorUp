@@ -22,7 +22,6 @@ dependencies:
   network_info_plus: ^6.1.1
   qr_flutter: ^4.1.0
   wakelock_plus: ^1.2.10
-  screenshot: ^3.0.0
   share_plus: ^10.1.4
   path_provider: ^2.1.5
 
@@ -36,3 +35,15 @@ flutter:
   generate: true
   assets:
     - assets/web/
+  fonts:
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-wght.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-opsz-wght.ttf
+    - family: SpaceMono
+      fonts:
+        - asset: assets/fonts/SpaceMono-Regular.ttf
+        - asset: assets/fonts/SpaceMono-Bold.ttf
+          weight: 700
