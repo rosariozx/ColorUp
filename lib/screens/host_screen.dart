@@ -449,22 +449,15 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                 ),
               ),
             const SizedBox(height: 16),
-
-            // Reconciliation line
-            if (activeSubmissions > 0) _ReconciliationLine(rec: rec),
-            const SizedBox(height: 12),
-
-            PrimaryButton(
-                label: t.buttonSettle,
-                onPressed: canSettle ? _settle : null),
-            const SizedBox(height: 4),
-            Text(
-              canSettle ? t.settleHelpReady : t.settleHelpWaiting,
-              style: TextStyle(color: palette.muted, fontSize: 12),
-              textAlign: TextAlign.center,
-            ),
           ],
         ),
+      ),
+      bottomNavigationBar: _SettleBar(
+        rec: rec,
+        showRec: activeSubmissions > 0,
+        settleLabel: t.buttonSettle,
+        helper: canSettle ? t.settleHelpReady : t.settleHelpWaiting,
+        onSettle: canSettle ? () => _settle() : null,
       ),
     );
   }
@@ -517,6 +510,57 @@ class _ReconciliationLine extends StatelessWidget {
                 fontWeight: FontWeight.w600),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Pinned bottom action bar: reconciliation line + Settle + helper, so Settle
+/// stays reachable no matter how long the roster scrolls.
+class _SettleBar extends StatelessWidget {
+  final HostReconciliation rec;
+  final bool showRec;
+  final String settleLabel;
+  final String helper;
+  final VoidCallback? onSettle;
+  const _SettleBar({
+    required this.rec,
+    required this.showRec,
+    required this.settleLabel,
+    required this.helper,
+    required this.onSettle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = theme.extension<AppPalette>()!;
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(top: BorderSide(color: palette.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (showRec) ...<Widget>[
+                _ReconciliationLine(rec: rec),
+                const SizedBox(height: 12),
+              ],
+              PrimaryButton(label: settleLabel, onPressed: onSettle),
+              const SizedBox(height: 4),
+              Text(
+                helper,
+                style: TextStyle(color: palette.muted, fontSize: 12),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

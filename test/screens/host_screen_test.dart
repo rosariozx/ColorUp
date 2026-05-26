@@ -54,12 +54,7 @@ void main() {
     expect(find.text('Jake', skipOffstage: false), findsOneWidget);
     expect(find.text('Amy', skipOffstage: false), findsOneWidget);
 
-    // Scroll down to reveal Settle button (ListView is lazy)
-    await tester.scrollUntilVisible(
-      find.text('Settle'),
-      100,
-      scrollable: find.byType(Scrollable).first,
-    );
+    // Settle lives in the pinned bottom bar — always visible, no scrolling.
     expect(find.text('Settle'), findsWidgets);
   });
 }
