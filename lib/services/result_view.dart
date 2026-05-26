@@ -1,3 +1,4 @@
+import '../models/player.dart';
 import '../models/room.dart';
 import '../models/transfer.dart';
 
@@ -41,4 +42,65 @@ List<ResultCardData> buildResultCards(Room room) {
   }).toList()
     ..sort((a, b) => b.netMoney.compareTo(a.netMoney));
   return cards;
+}
+
+/// Top-line summary of a settled room for the Result header/banner/stats.
+class ResultSummary {
+  final ResultCardData? winner;
+  final ResultCardData? biggestLoss;
+  final String? mostBuyInsName;
+  final int mostBuyIns;
+  final int potChips;
+  final double potMoney;
+  final int playerCount;
+  final int transferCount;
+  final bool allSquare;
+
+  const ResultSummary({
+    required this.winner,
+    required this.biggestLoss,
+    required this.mostBuyInsName,
+    required this.mostBuyIns,
+    required this.potChips,
+    required this.potMoney,
+    required this.playerCount,
+    required this.transferCount,
+    required this.allSquare,
+  });
+}
+
+ResultSummary resultSummary(Room room) {
+  final List<ResultCardData> cards = buildResultCards(room);
+  final List<Player> active = room.players
+      .where((p) => p.submission != null && !p.submission!.markedAbsent)
+      .toList();
+
+  int potChips = 0;
+  int mostBuyIns = 0;
+  String? mostName;
+  for (final Player p in active) {
+    potChips += p.submission!.buyInCount * room.config.startingAmount;
+    if (p.submission!.buyInCount > mostBuyIns) {
+      mostBuyIns = p.submission!.buyInCount;
+      mostName = p.name;
+    }
+  }
+
+  final List<Transfer> transfers =
+      room.settlement?.transfers ?? const <Transfer>[];
+  final bool allSquare = transfers.isEmpty;
+
+  return ResultSummary(
+    winner: (cards.isNotEmpty && cards.first.netMoney > 0) ? cards.first : null,
+    biggestLoss:
+        (cards.isNotEmpty && cards.last.netMoney < 0) ? cards.last : null,
+    mostBuyInsName: mostName,
+    mostBuyIns: mostBuyIns,
+    potChips: potChips,
+    potMoney:
+        room.config.chipsPerUnit == 0 ? 0 : potChips / room.config.chipsPerUnit,
+    playerCount: active.length,
+    transferCount: transfers.length,
+    allSquare: allSquare,
+  );
 }
