@@ -168,7 +168,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                     child: Text(
                       rate == null
                           ? 'Enter chips and price to see the rate.' // TODO(i18n)
-                          : '🧮  Rate: ${formatRate(rate, _currency)}',
+                          : 'Rate · ${formatRate(rate, _currency)}',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
