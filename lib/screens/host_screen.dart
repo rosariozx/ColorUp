@@ -1,19 +1,25 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../format.dart';
 import '../models/player.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
+import '../services/host_view.dart';
 import '../services/room_repository.dart';
-import '../widgets/labeled_field.dart';
+import '../theme/app_palette.dart';
+import '../widgets/app_card.dart';
+import '../widgets/host_hero.dart';
 import '../widgets/language_picker_button.dart';
+import '../widgets/player_roster_row.dart';
 import '../widgets/primary_button.dart';
-import '../widgets/room_code_display.dart';
+import '../widgets/your_numbers_form.dart';
 
 String _localizedRoomError(AppLocalizations t, RoomError e) {
   switch (e.code) {
@@ -50,7 +56,7 @@ class HostScreen extends ConsumerStatefulWidget {
 }
 
 class _HostScreenState extends ConsumerState<HostScreen> {
-  static const _rosterPollInterval = Duration(seconds: 3);
+  static const Duration _rosterPollInterval = Duration(seconds: 3);
 
   String? joinUrl;
   String? error;
@@ -58,9 +64,6 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   Timer? _rosterPoll;
 
   // Host-as-player state.
-  final _myNameCtrl = TextEditingController();
-  final _myBuyInsCtrl = TextEditingController(text: '1');
-  final _myChipsCtrl = TextEditingController();
   String? _myName;
   bool _editingMyCard = true;
   String? _myCardError;
@@ -79,24 +82,29 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   @override
   void dispose() {
     _rosterPoll?.cancel();
-    _myNameCtrl.dispose();
-    _myBuyInsCtrl.dispose();
-    _myChipsCtrl.dispose();
     WakelockPlus.disable();
     super.dispose();
   }
 
-  Future<void> _submitMyCard() async {
-    final code = ref.read(hostSessionProvider).code;
-    if (code == null) return;
-    final name = _myNameCtrl.text.trim();
-    final buyIns = int.tryParse(_myBuyInsCtrl.text);
-    final chips = int.tryParse(_myChipsCtrl.text);
-    if (name.isEmpty || buyIns == null || chips == null) return;
+  Future<void> _resolveJoinUrl() async {
+    final String? code = ref.read(hostSessionProvider).code;
+    final int? port = ref.read(embeddedServerProvider).port;
+    if (code == null || port == null) return;
+    final String? ip = await ref.read(networkInfoProvider).getLanIp();
+    if (!mounted) return;
+    if (ip == null) {
+      setState(() => error = AppLocalizations.of(context).errorNoWifi);
+      return;
+    }
+    setState(() => joinUrl = 'http://$ip:$port/r/$code');
+  }
 
-    final t = AppLocalizations.of(context);
+  Future<void> _submitMyCard(String name, int buyIns, int chips) async {
+    final String? code = ref.read(hostSessionProvider).code;
+    if (code == null) return;
+    final AppLocalizations t = AppLocalizations.of(context);
     try {
-      final repo = ref.read(roomRepositoryProvider);
+      final RoomRepository repo = ref.read(roomRepositoryProvider);
       if (_myName == null) {
         await repo.joinRoom(code: code, name: name);
       }
@@ -119,46 +127,83 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     }
   }
 
-  Future<void> _resolveJoinUrl() async {
-    final code = ref.read(hostSessionProvider).code;
-    final port = ref.read(embeddedServerProvider).port;
-    if (code == null || port == null) return;
-    final ip = await ref.read(networkInfoProvider).getLanIp();
-    if (!mounted) return;
-    if (ip == null) {
-      setState(() => error = AppLocalizations.of(context).errorNoWifi);
-      return;
-    }
-    setState(() => joinUrl = 'http://$ip:$port/r/$code');
+  Future<void> _editGuest(Room room, Player p) async {
+    final String? code = ref.read(hostSessionProvider).code;
+    if (code == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: 18,
+          right: 18,
+          top: 18,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 18,
+        ),
+        child: YourNumbersForm(
+          initialName: p.name,
+          nameLocked: true,
+          initialBuyIns: p.submission?.buyInCount ?? 1,
+          initialChips: p.submission?.remainingChips,
+          config: room.config,
+          submitLabel: 'Update', // TODO(i18n)
+          onSubmit: (name, buyIns, chips) async {
+            await ref.read(roomRepositoryProvider).submitPlayer(
+                  code: code,
+                  name: p.name,
+                  buyInCount: buyIns,
+                  remainingChips: chips,
+                );
+            ref.read(hostSessionProvider.notifier).bump();
+            if (ctx.mounted) Navigator.of(ctx).pop();
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _markAbsent(String name) async {
+    final String code = ref.read(hostSessionProvider).code!;
+    await ref.read(roomRepositoryProvider).markAbsent(code: code, name: name);
+    ref.read(hostSessionProvider.notifier).bump();
   }
 
   Future<void> _settle({bool override = false}) async {
-    final code = ref.read(hostSessionProvider).code;
+    final String? code = ref.read(hostSessionProvider).code;
     if (code == null) return;
     try {
-      await ref.read(roomRepositoryProvider).settleRoom(code: code, override: override);
+      await ref
+          .read(roomRepositoryProvider)
+          .settleRoom(code: code, override: override);
       ref.read(hostSessionProvider.notifier).bump();
       if (mounted) context.go('/result');
     } on RoomError catch (e) {
       if (!mounted) return;
       if (e.code == RoomErrorCode.conservationFailed) {
-        final delta = e.extras?['delta'] as int? ?? 0;
+        final int delta = e.extras?['delta'] as int? ?? 0;
         _showOverridePrompt(delta);
       } else {
-        setState(() => error = _localizedRoomError(AppLocalizations.of(context), e));
+        setState(
+            () => error = _localizedRoomError(AppLocalizations.of(context), e));
       }
     }
   }
 
   void _showOverridePrompt(int delta) {
-    final t = AppLocalizations.of(context);
+    final AppLocalizations t = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t.roomErrorConservationFailed(delta)),
         content: Text(t.dialogOverrideBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(t.buttonCancel)),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(t.buttonCancel)),
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
@@ -171,30 +216,30 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     );
   }
 
-  Future<void> _markAbsent(String name) async {
-    final code = ref.read(hostSessionProvider).code!;
-    await ref.read(roomRepositoryProvider).markAbsent(code: code, name: name);
-    ref.read(hostSessionProvider.notifier).bump();
-  }
-
   Future<void> _leaveRoom() async {
     if (_leaving) return;
     setState(() => _leaving = true);
     try {
-      final t = AppLocalizations.of(context);
-      final code = ref.read(hostSessionProvider).code;
-      final room = code == null ? null : ref.read(roomRepositoryProvider).snapshot(code);
-      final hasPlayers = (room?.players.isNotEmpty ?? false);
-      var confirmed = !hasPlayers;
+      final AppLocalizations t = AppLocalizations.of(context);
+      final String? code = ref.read(hostSessionProvider).code;
+      final Room? room = code == null
+          ? null
+          : ref.read(roomRepositoryProvider).snapshot(code);
+      final bool hasPlayers = room?.players.isNotEmpty ?? false;
+      bool confirmed = !hasPlayers;
       if (hasPlayers) {
-        final result = await showDialog<bool>(
+        final bool? result = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
             title: Text(t.dialogDiscardTitle),
             content: Text(t.dialogDiscardBody),
-            actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t.buttonCancel)),
-              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t.buttonDiscard)),
+            actions: <Widget>[
+              TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: Text(t.buttonCancel)),
+              FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: Text(t.buttonDiscard)),
             ],
           ),
         );
@@ -211,18 +256,42 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     }
   }
 
+  void _copyLink() {
+    if (joinUrl != null) Clipboard.setData(ClipboardData(text: joinUrl!));
+  }
+
+  void _shareLink() {
+    if (joinUrl == null) return;
+    final RenderBox? box = context.findRenderObject() as RenderBox?;
+    final Rect origin = (box != null && box.hasSize)
+        ? box.localToGlobal(Offset.zero) & box.size
+        : const Rect.fromLTWH(0, 0, 1, 1);
+    Share.share(joinUrl!, sharePositionOrigin: origin);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
+    final AppLocalizations t = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = theme.extension<AppPalette>()!;
     final session = ref.watch(hostSessionProvider);
-    final code = session.code;
-    final room = code == null ? null : ref.read(roomRepositoryProvider).snapshot(code);
-    if (room == null) return Scaffold(body: Center(child: Text(t.errorNoActiveRoom)));
+    final String? code = session.code;
+    final Room? room =
+        code == null ? null : ref.read(roomRepositoryProvider).snapshot(code);
+    if (room == null) {
+      return Scaffold(body: Center(child: Text(t.errorNoActiveRoom)));
+    }
 
-    final activeSubmissions = room.players
+    final List<Player> roster = rosterForDisplay(room, hostName: _myName);
+    final SubmissionProgress prog =
+        submissionProgress(room, hostName: _myName);
+    final HostReconciliation rec = hostReconciliation(room);
+    final int activeSubmissions = room.players
         .where((p) => p.submission != null && !p.submission!.markedAbsent)
         .length;
-    final canSettle = activeSubmissions >= 2;
+    final bool canSettle = activeSubmissions >= 2;
+    final String configLabel =
+        '${room.config.startingAmount} chips · ${buyInPriceLabel(room.config)} buy-in'; // TODO(i18n)
 
     return Scaffold(
       appBar: AppBar(
@@ -231,67 +300,148 @@ class _HostScreenState extends ConsumerState<HostScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: _leaving ? null : _leaveRoom,
         ),
-        actions: const [LanguagePickerButton()],
+        actions: const <Widget>[LanguagePickerButton()],
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
-          children: [
+          children: <Widget>[
             if (joinUrl != null)
-              RoomCodeDisplay(code: room.code, joinUrl: joinUrl!)
+              HostHero(
+                code: room.code,
+                joinUrl: joinUrl!,
+                configLabel: configLabel,
+                onCopy: _copyLink,
+                onShare: _shareLink,
+              )
             else if (error != null)
-              Text(error!, style: const TextStyle(color: Colors.redAccent))
+              AppCard(child: Text(error!, style: TextStyle(color: palette.loss)))
             else
-              const Center(child: CircularProgressIndicator()),
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
             const SizedBox(height: 16),
-            _ConfigSummary(room: room),
-            const SizedBox(height: 16),
-            _MyCard(
-              editing: _editingMyCard,
-              myName: _myName,
-              room: room,
-              nameCtrl: _myNameCtrl,
-              buyInsCtrl: _myBuyInsCtrl,
-              chipsCtrl: _myChipsCtrl,
-              error: _myCardError,
-              onSubmit: _submitMyCard,
-              onEdit: () {
-                setState(() {
-                  _editingMyCard = true;
-                  _myCardError = null;
-                });
-              },
+
+            // Your numbers card
+            AppCard(
+              child: _editingMyCard
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'YOUR NUMBERS', // TODO(i18n)
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        YourNumbersForm(
+                          initialName: _myName,
+                          nameLocked: _myName != null,
+                          initialBuyIns: _mySubmission(room)?.buyInCount ?? 1,
+                          initialChips: _mySubmission(room)?.remainingChips,
+                          config: room.config,
+                          submitLabel:
+                              _myName == null ? 'Save' : 'Update', // TODO(i18n)
+                          errorText: _myCardError,
+                          onSubmit: _submitMyCard,
+                        ),
+                      ],
+                    )
+                  : _MySummary(
+                      room: room,
+                      myName: _myName!,
+                      onEdit: () => setState(() {
+                        _editingMyCard = true;
+                        _myCardError = null;
+                      }),
+                    ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
+
+            // Roster header + progress
             Row(
-              children: [
+              children: <Widget>[
                 Expanded(
-                  child: Text(t.rosterTitle(room.players.length),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                  child: Text(t.rosterTitle(roster.length),
+                      style: theme.textTheme.titleMedium),
                 ),
                 TextButton(
-                  onPressed: () => ref.read(hostSessionProvider.notifier).bump(),
+                  onPressed: () =>
+                      ref.read(hostSessionProvider.notifier).bump(),
                   child: Text(t.buttonRefresh),
                 ),
               ],
             ),
-            if (room.players.isEmpty)
+            if (prog.active > 0) ...<Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: prog.active == 0
+                            ? 0
+                            : prog.entered / prog.active,
+                        minHeight: 6,
+                        backgroundColor: palette.surfaceAlt,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(palette.win),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${prog.entered} of ${prog.active} in', // TODO(i18n)
+                    style: TextStyle(fontSize: 11, color: palette.muted),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+
+            // Roster list
+            if (roster.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(t.rosterEmpty, style: const TextStyle(color: Colors.white54)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child:
+                    Text(t.rosterEmpty, style: TextStyle(color: palette.muted)),
               )
             else
-              ...room.players.map((p) => _PlayerRow(
-                    player: p,
-                    room: room,
-                    onMarkAbsent: () => _markAbsent(p.name),
-                  )),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: <Widget>[
+                    for (int i = 0; i < roster.length; i++) ...<Widget>[
+                      if (i > 0) Divider(height: 1, color: palette.border),
+                      PlayerRosterRow(
+                        player: roster[i],
+                        config: room.config,
+                        onEdit: () => _editGuest(room, roster[i]),
+                        onAbsent: () => _markAbsent(roster[i].name),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             const SizedBox(height: 16),
-            PrimaryButton(label: t.buttonSettle, onPressed: canSettle ? _settle : null),
+
+            // Reconciliation line
+            if (activeSubmissions > 0) _ReconciliationLine(rec: rec),
+            const SizedBox(height: 12),
+
+            PrimaryButton(
+                label: t.buttonSettle,
+                onPressed: canSettle ? _settle : null),
             const SizedBox(height: 4),
             Text(
               canSettle ? t.settleHelpReady : t.settleHelpWaiting,
-              style: const TextStyle(color: Colors.white54, fontSize: 12),
+              style: TextStyle(color: palette.muted, fontSize: 12),
               textAlign: TextAlign.center,
             ),
           ],
@@ -299,201 +449,122 @@ class _HostScreenState extends ConsumerState<HostScreen> {
       ),
     );
   }
-}
 
-class _ConfigSummary extends StatelessWidget {
-  final Room room;
-  const _ConfigSummary({required this.room});
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.white12),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(t.labelConfig,
-              style: const TextStyle(fontSize: 11, color: Colors.white54, letterSpacing: 1.2)),
-          const SizedBox(height: 4),
-          Text(t.configSummary(
-            room.config.startingAmount,
-            room.config.chipsPerUnit.round(),
-            room.config.currencySymbol.glyph,
-          )),
-        ],
-      ),
-    );
+  PlayerSubmission? _mySubmission(Room room) {
+    if (_myName == null) return null;
+    for (final Player p in room.players) {
+      if (p.name == _myName) return p.submission;
+    }
+    return null;
   }
 }
 
-class _PlayerRow extends StatelessWidget {
-  final Player player;
-  final Room room;
-  final VoidCallback onMarkAbsent;
-  const _PlayerRow({required this.player, required this.room, required this.onMarkAbsent});
+class _ReconciliationLine extends StatelessWidget {
+  final HostReconciliation rec;
+  const _ReconciliationLine({required this.rec});
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    final s = player.submission;
-    String status;
-    double? net;
-    if (s == null) {
-      status = t.playerStatusWaiting;
-    } else if (s.markedAbsent) {
-      status = t.playerStatusAbsent;
-    } else {
-      status = t.playerStatusSubmitted(s.buyInCount, s.remainingChips);
-      final chipsIn = s.buyInCount * room.config.startingAmount;
-      net = (s.remainingChips - chipsIn) / room.config.chipsPerUnit;
-    }
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = theme.extension<AppPalette>()!;
+    final bool ok = rec.balanced;
+    final Color fg = ok ? palette.win : const Color(0xFFB45309);
+    final Color bg = ok
+        ? palette.win.withValues(alpha: 0.10)
+        : const Color(0xFFB45309).withValues(alpha: 0.10);
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(8),
+        color: bg,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: fg.withValues(alpha: 0.4)),
       ),
       child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(player.name, style: const TextStyle(fontWeight: FontWeight.w500)),
-                Text(status, style: const TextStyle(fontSize: 12, color: Colors.white54)),
-              ],
-            ),
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: <Widget>[
+          Text(
+            'Chips on table', // TODO(i18n)
+            style: TextStyle(
+                fontSize: 12.5, color: fg, fontWeight: FontWeight.w500),
           ),
-          if (net != null)
-            Text(formatSigned(net, room.config.currencySymbol),
-                style: const TextStyle(fontFamily: 'Menlo')),
-          if (s == null) ...[
-            const SizedBox(width: 8),
-            TextButton(
-              onPressed: onMarkAbsent,
-              child: Text(t.buttonAbsent, style: const TextStyle(fontSize: 12)),
-            ),
-          ],
+          Text(
+            ok
+                ? '${rec.enteredChips} / ${rec.expectedChips} ✓'
+                : '${rec.enteredChips} / ${rec.expectedChips} · off by ${rec.deltaChips.abs()}', // TODO(i18n)
+            style: TextStyle(
+                fontFamily: 'DMMono',
+                fontSize: 12.5,
+                color: fg,
+                fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
   }
 }
 
-class _MyCard extends StatelessWidget {
-  final bool editing;
-  final String? myName;
+class _MySummary extends StatelessWidget {
   final Room room;
-  final TextEditingController nameCtrl;
-  final TextEditingController buyInsCtrl;
-  final TextEditingController chipsCtrl;
-  final String? error;
-  final Future<void> Function() onSubmit;
+  final String myName;
   final VoidCallback onEdit;
-
-  const _MyCard({
-    required this.editing,
-    required this.myName,
-    required this.room,
-    required this.nameCtrl,
-    required this.buyInsCtrl,
-    required this.chipsCtrl,
-    required this.error,
-    required this.onSubmit,
-    required this.onEdit,
-  });
+  const _MySummary(
+      {required this.room, required this.myName, required this.onEdit});
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.white12),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: editing ? _buildForm(context, t) : _buildSummary(context, t),
-    );
-  }
-
-  Widget _buildForm(BuildContext context, AppLocalizations t) {
-    final nameFixed = myName != null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(t.hostCardTitle,
-            style: const TextStyle(fontSize: 11, color: Colors.white54, letterSpacing: 1.2)),
-        const SizedBox(height: 8),
-        LabeledField(
-          label: t.hostCardName,
-          controller: nameCtrl,
-          enabled: !nameFixed,
-        ),
-        LabeledField(
-          label: t.hostCardBuyIns,
-          controller: buyInsCtrl,
-          numeric: true,
-        ),
-        LabeledField(
-          label: t.hostCardChips,
-          controller: chipsCtrl,
-          numeric: true,
-        ),
-        const SizedBox(height: 4),
-        PrimaryButton(label: t.buttonSubmit, onPressed: onSubmit),
-        if (error != null) ...[
-          const SizedBox(height: 8),
-          Text(error!, style: const TextStyle(color: Colors.redAccent, fontSize: 13)),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildSummary(BuildContext context, AppLocalizations t) {
-    final player = room.players.firstWhere(
-      (p) => p.name == myName,
-      orElse: () => Player(name: myName ?? '', joinedAt: DateTime.now()),
-    );
-    final s = player.submission;
-    final symbol = room.config.currencySymbol;
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = theme.extension<AppPalette>()!;
+    Player? me;
+    for (final Player p in room.players) {
+      if (p.name == myName) me = p;
+    }
+    final PlayerSubmission? s = me?.submission;
     double? net;
-    String status;
-    if (s == null || s.markedAbsent) {
-      status = t.playerStatusWaiting;
-    } else {
-      status = t.playerStatusSubmitted(s.buyInCount, s.remainingChips);
-      final chipsIn = s.buyInCount * room.config.startingAmount;
-      net = (s.remainingChips - chipsIn) / room.config.chipsPerUnit;
+    String sub = 'Waiting'; // TODO(i18n)
+    if (s != null && !s.markedAbsent) {
+      sub = '${s.buyInCount} buy-in(s) · ${s.remainingChips} chips'; // TODO(i18n)
+      net = (s.remainingChips - s.buyInCount * room.config.startingAmount) /
+          room.config.chipsPerUnit;
     }
     return Row(
-      children: [
+      children: <Widget>[
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(t.hostCardTitle,
-                  style: const TextStyle(fontSize: 11, color: Colors.white54, letterSpacing: 1.2)),
+            children: <Widget>[
+              Text(
+                'YOUR NUMBERS', // TODO(i18n)
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(player.name, style: const TextStyle(fontWeight: FontWeight.w500)),
-              Text(status, style: const TextStyle(fontSize: 12, color: Colors.white54)),
+              Text(myName,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 15)),
+              Text(sub, style: TextStyle(fontSize: 11, color: palette.muted)),
             ],
           ),
         ),
         if (net != null)
           Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Text(formatSigned(net, symbol),
-                style: const TextStyle(fontFamily: 'Menlo')),
+            padding: const EdgeInsets.only(right: 4),
+            child: Text(
+              formatSigned(net, room.config.currencySymbol),
+              style: TextStyle(
+                fontFamily: 'DMMono',
+                fontWeight: FontWeight.w700,
+                color: net >= 0 ? palette.win : palette.loss,
+              ),
+            ),
           ),
         TextButton(
-          onPressed: onEdit,
-          child: Text(t.buttonEdit),
-        ),
+            onPressed: onEdit,
+            child: const Text('Edit')), // TODO(i18n)
       ],
     );
   }
