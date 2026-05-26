@@ -88,11 +88,12 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
     final double? net = _net;
     final bool isWin = (net ?? 0) >= 0;
 
-    InputDecoration deco({String? suffix}) => InputDecoration(
+    InputDecoration deco({String? suffix, bool locked = false, Widget? suffixIcon}) =>
+        InputDecoration(
           filled: true,
-          fillColor:
-              widget.nameLocked ? palette.surfaceAlt : theme.colorScheme.surface,
+          fillColor: locked ? palette.surfaceAlt : theme.colorScheme.surface,
           suffixText: suffix,
+          suffixIcon: suffixIcon,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           enabledBorder: OutlineInputBorder(
@@ -129,7 +130,12 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
           key: const Key('ynName'),
           controller: _name,
           enabled: !widget.nameLocked,
-          decoration: deco(),
+          decoration: deco(
+            locked: widget.nameLocked,
+            suffixIcon: widget.nameLocked
+                ? Icon(Icons.lock_outline, size: 16, color: palette.muted)
+                : null,
+          ),
         ),
         const SizedBox(height: 14),
         label('Buy-ins'),
@@ -147,8 +153,7 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
             InkWell(
               key: const Key('ynLostItAll'),
               onTap: () {
-                _chips.text = '0';
-                _refresh();
+                _chips.text = '0'; // listener fires _refresh automatically
               },
               child: Text(
                 'Lost it all (0)',
