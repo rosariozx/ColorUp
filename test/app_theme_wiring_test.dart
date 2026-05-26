@@ -4,17 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:colorup/app.dart';
 import 'package:colorup/theme/app_colors.dart';
+import 'package:colorup/providers/app_providers.dart';
 import 'package:colorup/providers/locale_provider.dart';
+import 'package:colorup/services/room_defaults.dart';
 
 void main() {
   testWidgets('app wires light+dark themes following the OS', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final localeOverride = localeProvider.overrideWith(
-      (ref) => LocaleNotifier(prefs),
-    );
     await tester.pumpWidget(
-      ProviderScope(overrides: [localeOverride], child: const ColorUpApp()),
+      ProviderScope(
+        overrides: [
+          localeProvider.overrideWith((ref) => LocaleNotifier(prefs)),
+          roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
+        ],
+        child: const ColorUpApp(),
+      ),
     );
     await tester.pump();
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
