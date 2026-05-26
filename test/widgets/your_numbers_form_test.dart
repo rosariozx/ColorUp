@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:colorup/models/room.dart';
+import 'package:colorup/theme/app_theme.dart';
+import 'package:colorup/widgets/your_numbers_form.dart';
+
+const _config = RoomConfig(
+  startingAmount: 1000,
+  chipsPerUnit: 50,
+  currencySymbol: CurrencySymbol.dollar,
+);
+
+Future<void> _pump(WidgetTester tester, void Function(String, int, int) onSubmit,
+    {bool nameLocked = false, String? initialName}) async {
+  await tester.pumpWidget(MaterialApp(
+    theme: AppTheme.light,
+    home: Scaffold(
+      body: YourNumbersForm(
+        initialName: initialName,
+        nameLocked: nameLocked,
+        initialBuyIns: 2,
+        initialChips: 2800,
+        config: _config,
+        onSubmit: onSubmit,
+      ),
+    ),
+  ));
+}
+
+void main() {
+  testWidgets('shows the live net for the initial values', (tester) async {
+    await _pump(tester, (_, __, ___) {});
+    expect(find.text(r'+$16.00'), findsOneWidget);
+  });
+
+  testWidgets('submits the entered name/buyIns/chips', (tester) async {
+    String? gotName;
+    int? gotBuyIns;
+    int? gotChips;
+    await _pump(tester, (n, b, c) {
+      gotName = n;
+      gotBuyIns = b;
+      gotChips = c;
+    });
+    await tester.enterText(find.byKey(const Key('ynName')), 'William');
+    await tester.tap(find.byKey(const Key('ynSubmit')));
+    await tester.pump();
+    expect(gotName, 'William');
+    expect(gotBuyIns, 2);
+    expect(gotChips, 2800);
+  });
+
+  testWidgets('locked name is read-only and prefilled', (tester) async {
+    await _pump(tester, (_, __, ___) {}, nameLocked: true, initialName: 'Jake');
+    expect(find.text('Jake'), findsOneWidget);
+    final TextField field = tester.widget(find.byKey(const Key('ynName')));
+    expect(field.enabled, isFalse);
+  });
+}
