@@ -26,3 +26,52 @@ HostReconciliation hostReconciliation(Room room) {
   }
   return HostReconciliation(enteredChips: entered, expectedChips: expected);
 }
+
+/// "$20" (whole) or "$22.50" (fractional) — the buy-in price implied by
+/// startingAmount / chipsPerUnit, for the Host config pill.
+String buyInPriceLabel(RoomConfig config) {
+  final double price = config.startingAmount / config.chipsPerUnit;
+  final bool whole = (price - price.roundToDouble()).abs() < 0.005;
+  final String body = whole ? price.toStringAsFixed(0) : price.toStringAsFixed(2);
+  return '${config.currencySymbol.glyph}$body';
+}
+
+/// Roster as shown on Host: the host is removed (they have their own card),
+/// players still waiting float to the top, then submitted, then absent; ties
+/// keep join order.
+List<Player> rosterForDisplay(Room room, {required String? hostName}) {
+  int rank(Player p) {
+    if (p.submission == null) return 0;
+    if (p.submission!.markedAbsent) return 2;
+    return 1;
+  }
+
+  final List<Player> list =
+      room.players.where((p) => hostName == null || p.name != hostName).toList();
+  list.sort((a, b) {
+    final int byRank = rank(a).compareTo(rank(b));
+    if (byRank != 0) return byRank;
+    return a.joinedAt.compareTo(b.joinedAt);
+  });
+  return list;
+}
+
+/// How many guests have entered, out of those still expected to (active =
+/// submitted-or-waiting, excluding absent and the host).
+class SubmissionProgress {
+  final int entered;
+  final int active;
+  const SubmissionProgress({required this.entered, required this.active});
+}
+
+SubmissionProgress submissionProgress(Room room, {required String? hostName}) {
+  int entered = 0;
+  int active = 0;
+  for (final p in room.players) {
+    if (hostName != null && p.name == hostName) continue;
+    if (p.submission != null && p.submission!.markedAbsent) continue;
+    active += 1;
+    if (p.submission != null) entered += 1;
+  }
+  return SubmissionProgress(entered: entered, active: active);
+}
