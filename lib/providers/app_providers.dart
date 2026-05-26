@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/embedded_server.dart';
 import '../services/network_info.dart';
+import '../services/room_defaults.dart';
 import '../services/room_repository.dart';
 
 final roomRepositoryProvider = Provider<RoomRepository>((ref) => RoomRepository());
@@ -32,3 +33,8 @@ class HostSessionNotifier extends StateNotifier<HostSession> {
 
 final hostSessionProvider =
     StateNotifierProvider<HostSessionNotifier, HostSession>((ref) => HostSessionNotifier());
+
+/// Overridden in main() with the real SharedPreferences-backed instance.
+final roomDefaultsProvider = Provider<RoomDefaults>((ref) {
+  throw UnimplementedError('roomDefaultsProvider must be overridden in main()');
+});
