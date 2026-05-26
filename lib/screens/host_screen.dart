@@ -127,9 +127,19 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     }
   }
 
-  Future<void> _editGuest(Room room, Player p) async {
+  Future<void> _editGuest(String playerName) async {
     final String? code = ref.read(hostSessionProvider).code;
     if (code == null) return;
+    // Re-read a fresh snapshot: the guest may have re-submitted from their
+    // browser since this row was last built, so prefill from current values.
+    final Room? room = ref.read(roomRepositoryProvider).snapshot(code);
+    if (room == null) return;
+    Player? fresh;
+    for (final Player p in room.players) {
+      if (p.name == playerName) fresh = p;
+    }
+    if (fresh == null) return;
+    final Player p = fresh;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -144,23 +154,34 @@ class _HostScreenState extends ConsumerState<HostScreen> {
           top: 18,
           bottom: MediaQuery.of(ctx).viewInsets.bottom + 18,
         ),
-        child: YourNumbersForm(
-          initialName: p.name,
-          nameLocked: true,
-          initialBuyIns: p.submission?.buyInCount ?? 1,
-          initialChips: p.submission?.remainingChips,
-          config: room.config,
-          submitLabel: 'Update', // TODO(i18n)
-          onSubmit: (name, buyIns, chips) async {
-            await ref.read(roomRepositoryProvider).submitPlayer(
-                  code: code,
-                  name: p.name,
-                  buyInCount: buyIns,
-                  remainingChips: chips,
-                );
-            ref.read(hostSessionProvider.notifier).bump();
-            if (ctx.mounted) Navigator.of(ctx).pop();
-          },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              "Edit ${p.name}'s numbers", // TODO(i18n)
+              style: Theme.of(ctx).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            YourNumbersForm(
+              initialName: p.name,
+              nameLocked: true,
+              initialBuyIns: p.submission?.buyInCount ?? 1,
+              initialChips: p.submission?.remainingChips,
+              config: room.config,
+              submitLabel: 'Update', // TODO(i18n)
+              onSubmit: (name, buyIns, chips) async {
+                await ref.read(roomRepositoryProvider).submitPlayer(
+                      code: code,
+                      name: p.name,
+                      buyInCount: buyIns,
+                      remainingChips: chips,
+                    );
+                ref.read(hostSessionProvider.notifier).bump();
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -385,9 +406,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
-                        value: prog.active == 0
-                            ? 0
-                            : prog.entered / prog.active,
+                        value: prog.entered / prog.active,
                         minHeight: 6,
                         backgroundColor: palette.surfaceAlt,
                         valueColor:
@@ -422,7 +441,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                       PlayerRosterRow(
                         player: roster[i],
                         config: room.config,
-                        onEdit: () => _editGuest(room, roster[i]),
+                        onEdit: () => _editGuest(roster[i].name),
                         onAbsent: () => _markAbsent(roster[i].name),
                       ),
                     ],
