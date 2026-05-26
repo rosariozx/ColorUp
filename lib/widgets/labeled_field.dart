@@ -9,9 +9,11 @@ class AppField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final bool numeric;
+  final bool decimal;
   final bool enabled;
   final String? hint;
   final String? suffix;
+  final String? prefix;
   final String? errorText;
 
   const AppField({
@@ -19,9 +21,11 @@ class AppField extends StatelessWidget {
     required this.label,
     required this.controller,
     this.numeric = false,
+    this.decimal = false,
     this.enabled = true,
     this.hint,
     this.suffix,
+    this.prefix,
     this.errorText,
   });
 
@@ -59,14 +63,21 @@ class AppField extends StatelessWidget {
           TextField(
             controller: controller,
             enabled: enabled,
-            keyboardType: numeric ? TextInputType.number : TextInputType.text,
-            inputFormatters: numeric
-                ? <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly]
-                : null,
+            keyboardType: decimal
+                ? const TextInputType.numberWithOptions(decimal: true)
+                : (numeric ? TextInputType.number : TextInputType.text),
+            inputFormatters: decimal
+                ? <TextInputFormatter>[
+                    FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                  ]
+                : (numeric
+                    ? <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly]
+                    : null),
             style: const TextStyle(fontFamily: 'DMMono'),
             decoration: InputDecoration(
               filled: true,
               fillColor: theme.colorScheme.surface,
+              prefixText: prefix,
               suffixText: suffix,
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
