@@ -6,15 +6,19 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../format.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
 import '../services/result_view.dart';
+import '../theme/app_palette.dart';
+import '../widgets/app_card.dart';
 import '../widgets/language_picker_button.dart';
-import '../widgets/player_card.dart';
+import '../widgets/primary_button.dart';
 import '../widgets/result_share_card.dart';
+import '../widgets/standing_row.dart';
 
 class HostResultScreen extends ConsumerWidget {
   const HostResultScreen({super.key});
@@ -77,82 +81,347 @@ class HostResultScreen extends ConsumerWidget {
     }
   }
 
+  String _resultText(AppLocalizations t, Room room) {
+    final symbol = room.config.currencySymbol;
+    final cards = buildResultCards(room);
+    final adj = room.settlement?.adjustmentChips;
+    final buf = StringBuffer('${t.clipboardHeader(room.code)}\n');
+    if (adj != null) buf.writeln(t.adjustmentNote(adj));
+    buf.writeln();
+    for (final c in cards) {
+      buf.writeln('${c.name}: ${formatSigned(c.netMoney, symbol)}');
+      for (final tx in c.receiving) {
+        buf.writeln(t.clipboardReceivesLine(formatMoney(tx.amount, symbol), tx.from));
+      }
+      for (final tx in c.paying) {
+        buf.writeln(t.clipboardPaysLine(formatMoney(tx.amount, symbol), tx.to));
+      }
+    }
+    return buf.toString();
+  }
+
+  void _openShareSheet(BuildContext context, WidgetRef ref, Room room) {
+    final AppLocalizations t = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.image_outlined),
+              title: Text(t.buttonShareResult),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _shareImage(context, room);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.copy_outlined),
+              title: Text(t.buttonCopyAsText),
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: _resultText(t, room)));
+                Navigator.of(ctx).pop();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _done(BuildContext context, WidgetRef ref) {
+    ref.read(hostSessionProvider.notifier).clear();
+    context.go('/');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = AppLocalizations.of(context);
+    final AppLocalizations t = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = theme.extension<AppPalette>()!;
     final session = ref.watch(hostSessionProvider);
-    final code = session.code;
-    final room = code == null ? null : ref.read(roomRepositoryProvider).snapshot(code);
+    final String? code = session.code;
+    final Room? room = code == null ? null : ref.read(roomRepositoryProvider).snapshot(code);
     if (room == null || room.settlement == null) {
       return Scaffold(body: Center(child: Text(t.errorNoActiveRoom)));
     }
 
     final symbol = room.config.currencySymbol;
     final cards = buildResultCards(room);
-    final adjustmentChips = room.settlement!.adjustmentChips;
-
-    final textBuf = StringBuffer('${t.clipboardHeader(room.code)}\n');
-    if (adjustmentChips != null) {
-      textBuf.writeln(t.adjustmentNote(adjustmentChips));
-    }
-    textBuf.writeln();
-    for (final c in cards) {
-      textBuf.writeln('${c.name}: ${formatSigned(c.netMoney, symbol)}');
-      for (final tx in c.receiving) {
-        textBuf.writeln(t.clipboardReceivesLine(formatMoney(tx.amount, symbol), tx.from));
-      }
-      for (final tx in c.paying) {
-        textBuf.writeln(t.clipboardPaysLine(formatMoney(tx.amount, symbol), tx.to));
-      }
-    }
+    final summary = resultSummary(room);
+    final transfers = room.settlement!.transfers;
+    final double maxAbs = cards.fold<double>(
+        0, (m, c) => c.netMoney.abs() > m ? c.netMoney.abs() : m);
+    final String dateLabel = _formatDate(room.createdAt);
+    final String configLabel =
+        '${room.config.startingAmount} chips · ${symbol.glyph}${(room.config.startingAmount / room.config.chipsPerUnit).toStringAsFixed(0)}'; // TODO(i18n)
 
     return Scaffold(
       appBar: AppBar(
         title: Text(t.resultAppBar),
-        actions: const [LanguagePickerButton()],
+        automaticallyImplyLeading: false,
+        actions: const <Widget>[LanguagePickerButton()],
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
-          children: [
-            Text(t.resultRoomLabel(room.code), style: const TextStyle(color: Colors.white54)),
-            const SizedBox(height: 6),
-            Text(
-              t.configSummary(room.config.startingAmount, room.config.chipsPerUnit.round(), symbol.glyph),
-              style: const TextStyle(color: Colors.white54, fontSize: 12),
+          children: <Widget>[
+            // ✓ header
+            Center(
+              child: Column(
+                children: <Widget>[
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: palette.win, shape: BoxShape.circle),
+                    child: const Icon(Icons.check, color: Colors.white),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('All settled', // TODO(i18n)
+                      style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: 2),
+                  Text('${t.resultRoomLabel(room.code)} · $dateLabel · $configLabel',
+                      style: TextStyle(fontSize: 11, color: palette.muted)),
+                ],
+              ),
             ),
-            if (adjustmentChips != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                t.adjustmentNote(adjustmentChips),
-                style: const TextStyle(
-                  fontStyle: FontStyle.italic,
-                  color: Colors.white60,
-                  fontSize: 12,
+            const SizedBox(height: 16),
+
+            if (summary.allSquare) ...<Widget>[
+              AppCard(
+                child: Column(
+                  children: <Widget>[
+                    Text('All square', style: theme.textTheme.titleMedium), // TODO(i18n)
+                    const SizedBox(height: 4),
+                    Text('Everyone broke even — nothing to settle.', // TODO(i18n)
+                        style: TextStyle(color: palette.muted), textAlign: TextAlign.center),
+                  ],
                 ),
               ),
+            ] else ...<Widget>[
+              // 🏆 winner banner
+              if (summary.winner != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                        colors: <Color>[theme.colorScheme.primary,
+                            Color.lerp(theme.colorScheme.primary, Colors.white, 0.25)!]),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      const Text('🏆', style: TextStyle(fontSize: 20)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Text('Biggest winner', // TODO(i18n)
+                                style: TextStyle(color: Colors.white70, fontSize: 10)),
+                            Text(summary.winner!.name,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontFamily: 'PlusJakartaSans',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15)),
+                          ],
+                        ),
+                      ),
+                      Text(formatSigned(summary.winner!.netMoney, symbol),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'DMMono',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15)),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 8),
+              // superlatives
+              Row(
+                children: <Widget>[
+                  if (summary.biggestLoss != null)
+                    Expanded(
+                      child: _Superlative(
+                        emoji: '💸',
+                        label: 'Rough night', // TODO(i18n)
+                        value: '${summary.biggestLoss!.name} ${formatSigned(summary.biggestLoss!.netMoney, symbol)}',
+                      ),
+                    ),
+                  if (summary.biggestLoss != null && summary.mostBuyInsName != null)
+                    const SizedBox(width: 8),
+                  if (summary.mostBuyInsName != null)
+                    Expanded(
+                      child: _Superlative(
+                        emoji: '🪙',
+                        label: 'Most buy-ins', // TODO(i18n)
+                        value: '${summary.mostBuyInsName} ×${summary.mostBuyIns}',
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // stats row
+              Row(
+                children: <Widget>[
+                  Expanded(child: _Stat(label: 'Pot', value: '${summary.potChips}', sub: formatMoney(summary.potMoney, symbol))), // TODO(i18n)
+                  const SizedBox(width: 8),
+                  Expanded(child: _Stat(label: 'Players', value: '${summary.playerCount}', sub: '')), // TODO(i18n)
+                  const SizedBox(width: 8),
+                  Expanded(child: _Stat(label: 'Transfers', value: '${summary.transferCount}', sub: 'min')), // TODO(i18n)
+                ],
+              ),
+              const SizedBox(height: 16),
+              // standings
+              Text('Standings', style: theme.textTheme.titleMedium), // TODO(i18n)
+              const SizedBox(height: 6),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: <Widget>[
+                    for (int i = 0; i < cards.length; i++) ...<Widget>[
+                      if (i > 0) Divider(height: 1, color: palette.border),
+                      StandingRow(
+                        rank: i + 1,
+                        card: cards[i],
+                        symbol: symbol,
+                        maxAbsNet: maxAbs,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              // settle up
+              Text('Settle up', style: theme.textTheme.titleMedium), // TODO(i18n)
+              const SizedBox(height: 6),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: <Widget>[
+                    for (int i = 0; i < transfers.length; i++) ...<Widget>[
+                      if (i > 0) Divider(height: 1, color: palette.border),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text('${transfers[i].from} → ${transfers[i].to}',
+                                  style: const TextStyle(fontWeight: FontWeight.w500)),
+                            ),
+                            Text(formatMoney(transfers[i].amount, symbol),
+                                style: const TextStyle(
+                                    fontFamily: 'DMMono', fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (room.settlement!.adjustmentChips != null) ...<Widget>[
+                const SizedBox(height: 10),
+                Text(t.adjustmentNote(room.settlement!.adjustmentChips!),
+                    style: TextStyle(
+                        fontStyle: FontStyle.italic, fontSize: 12, color: palette.muted),
+                    textAlign: TextAlign.center),
+              ],
             ],
-            const SizedBox(height: 16),
-            ...cards.map((c) => PlayerCard(
-                  name: c.name,
-                  netMoney: c.netMoney,
-                  symbol: symbol,
-                  paying: c.paying,
-                  receiving: c.receiving,
-                )),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => _shareImage(context, room),
-              icon: const Icon(Icons.ios_share),
-              label: Text(t.buttonShareResult),
+            const SizedBox(height: 20),
+            PrimaryButton(
+              label: t.buttonShareResult,
+              onPressed: () => _openShareSheet(context, ref, room),
             ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: () => Clipboard.setData(ClipboardData(text: textBuf.toString())),
-              child: Text(t.buttonCopyAsText),
+            const SizedBox(height: 10),
+            Center(
+              child: TextButton(
+                onPressed: () => _done(context, ref),
+                child: const Text('Done'), // TODO(i18n)
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  static String _formatDate(DateTime d) {
+    final String mm = d.month.toString().padLeft(2, '0');
+    final String dd = d.day.toString().padLeft(2, '0');
+    final String hh = d.hour.toString().padLeft(2, '0');
+    final String min = d.minute.toString().padLeft(2, '0');
+    return '$mm/$dd $hh:$min';
+  }
+}
+
+class _Superlative extends StatelessWidget {
+  final String emoji;
+  final String label;
+  final String value;
+  const _Superlative({required this.emoji, required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = theme.extension<AppPalette>()!;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: palette.border),
+      ),
+      child: Row(
+        children: <Widget>[
+          Text(emoji),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(label, style: TextStyle(fontSize: 9, color: palette.muted)),
+                Text(value,
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                    overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  final String label;
+  final String value;
+  final String sub;
+  const _Stat({required this.label, required this.value, required this.sub});
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = theme.extension<AppPalette>()!;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        children: <Widget>[
+          Text(label.toUpperCase(),
+              style: TextStyle(fontSize: 8, letterSpacing: 0.8, color: palette.muted)),
+          const SizedBox(height: 2),
+          Text(value,
+              style: const TextStyle(
+                  fontFamily: 'DMMono', fontWeight: FontWeight.w700, fontSize: 15)),
+          if (sub.isNotEmpty)
+            Text(sub, style: TextStyle(fontSize: 9, color: palette.muted)),
+        ],
       ),
     );
   }
