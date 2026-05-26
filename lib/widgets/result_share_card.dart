@@ -42,7 +42,7 @@ class ResultShareCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               t.configSummary(
-                  room.config.startingAmount, room.config.chipsPerUnit, symbol.glyph),
+                  room.config.startingAmount, room.config.chipsPerUnit.round(), symbol.glyph),
               style: const TextStyle(color: Colors.white54, fontSize: 11),
             ),
             if (adjustmentChips != null) ...[

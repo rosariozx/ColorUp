@@ -321,7 +321,7 @@ class _ConfigSummary extends StatelessWidget {
           const SizedBox(height: 4),
           Text(t.configSummary(
             room.config.startingAmount,
-            room.config.chipsPerUnit,
+            room.config.chipsPerUnit.round(),
             room.config.currencySymbol.glyph,
           )),
         ],

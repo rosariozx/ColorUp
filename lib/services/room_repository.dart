@@ -42,13 +42,13 @@ class RoomRepository {
 
   Future<String> createRoom({
     required int startingAmount,
-    required int chipsPerUnit,
+    required double chipsPerUnit,
     required CurrencySymbol currencySymbol,
     List<dynamic>? chipDenominations,
     String? hostLocale,
   }) async {
     if (startingAmount < 1) throw ArgumentError('startingAmount must be ≥1');
-    if (chipsPerUnit < 1) throw ArgumentError('chipsPerUnit must be ≥1');
+    if (chipsPerUnit <= 0) throw ArgumentError('chipsPerUnit must be > 0');
 
     return _mutex.protect(() async {
       for (var attempt = 0; attempt < 10; attempt++) {

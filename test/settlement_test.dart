@@ -14,7 +14,7 @@ Room makeRoom(
     status: RoomStatus.open,
     config: RoomConfig(
       startingAmount: startingAmount,
-      chipsPerUnit: chipsPerUnit,
+      chipsPerUnit: chipsPerUnit.toDouble(),
       currencySymbol: CurrencySymbol.dollar,
     ),
     players: players.map((p) {

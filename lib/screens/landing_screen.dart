@@ -38,7 +38,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
       final repo = ref.read(roomRepositoryProvider);
       final code = await repo.createRoom(
         startingAmount: int.parse(startingAmount.text),
-        chipsPerUnit: int.parse(chipsPerUnit.text),
+        chipsPerUnit: int.parse(chipsPerUnit.text).toDouble(),
         currencySymbol: _currency,
         hostLocale:
             _enforceHostLocale ? Localizations.localeOf(context).languageCode : null,

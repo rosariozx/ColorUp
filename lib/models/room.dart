@@ -25,7 +25,7 @@ extension CurrencySymbolX on CurrencySymbol {
 
 class RoomConfig {
   final int startingAmount;
-  final int chipsPerUnit;
+  final double chipsPerUnit;
   final CurrencySymbol currencySymbol;
   final List<ChipDenomination>? chipDenominations;
   final String? hostLocale;

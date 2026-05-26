@@ -118,7 +118,7 @@ class HostResultScreen extends ConsumerWidget {
             Text(t.resultRoomLabel(room.code), style: const TextStyle(color: Colors.white54)),
             const SizedBox(height: 6),
             Text(
-              t.configSummary(room.config.startingAmount, room.config.chipsPerUnit, symbol.glyph),
+              t.configSummary(room.config.startingAmount, room.config.chipsPerUnit.round(), symbol.glyph),
               style: const TextStyle(color: Colors.white54, fontSize: 12),
             ),
             if (adjustmentChips != null) ...[
