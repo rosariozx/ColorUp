@@ -289,15 +289,20 @@ class HostResultScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              // stats row
-              Row(
-                children: <Widget>[
-                  Expanded(child: _Stat(label: t.statPot, value: '${summary.potChips}', sub: formatMoney(summary.potMoney, symbol))),
-                  const SizedBox(width: 8),
-                  Expanded(child: _Stat(label: t.statPlayers, value: '${summary.playerCount}', sub: '')),
-                  const SizedBox(width: 8),
-                  Expanded(child: _Stat(label: t.statTransfers, value: '${summary.transferCount}', sub: t.statMin)),
-                ],
+              // stats row — IntrinsicHeight so all three boxes match the tallest;
+              // each _Stat centers its content vertically so columns with no sub
+              // (e.g. Players) don't look empty at the bottom.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(child: _Stat(label: t.statPot, value: '${summary.potChips}', sub: formatMoney(summary.potMoney, symbol))),
+                    const SizedBox(width: 8),
+                    Expanded(child: _Stat(label: t.statPlayers, value: '${summary.playerCount}', sub: '')),
+                    const SizedBox(width: 8),
+                    Expanded(child: _Stat(label: t.statTransfers, value: '${summary.transferCount}', sub: t.statMin)),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               // standings
@@ -433,9 +438,9 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final AppPalette palette = theme.extension<AppPalette>()!;
-    // sub falls back to a non-breaking space so all three stats keep the same
-    // height even when one of them has nothing to show under its value.
-    final String subText = sub.isEmpty ? ' ' : sub;
+    // The parent Row wraps us in IntrinsicHeight so every box matches the
+    // tallest; centering the column keeps a stat with no `sub` (Players)
+    // visually balanced in the middle of its box.
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
@@ -444,6 +449,7 @@ class _Stat extends StatelessWidget {
         border: Border.all(color: palette.border),
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           Text(label.toUpperCase(),
               style: TextStyle(
@@ -452,9 +458,10 @@ class _Stat extends StatelessWidget {
           Text(value,
               style: const TextStyle(
                   fontFamily: 'DMMono', fontWeight: FontWeight.w700, fontSize: 19)),
-          const SizedBox(height: 1),
-          Text(subText,
-              style: TextStyle(fontSize: 11, color: palette.muted)),
+          if (sub.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 1),
+            Text(sub, style: TextStyle(fontSize: 11, color: palette.muted)),
+          ],
         ],
       ),
     );
