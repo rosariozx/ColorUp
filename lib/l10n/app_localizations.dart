@@ -499,6 +499,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off by {delta} chips'**
   String roomErrorConservationFailed(int delta);
+
+  /// No description provided for @yourNumbersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'YOUR NUMBERS'**
+  String get yourNumbersTitle;
+
+  /// No description provided for @playersAppearAutomatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Players appear here automatically — no need to refresh.'**
+  String get playersAppearAutomatically;
+
+  /// No description provided for @buttonSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get buttonSave;
+
+  /// No description provided for @buttonUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get buttonUpdate;
+
+  /// No description provided for @chipsSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'chips'**
+  String get chipsSuffix;
+
+  /// No description provided for @yourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get yourName;
+
+  /// No description provided for @buyInsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy-ins'**
+  String get buyInsLabel;
+
+  /// No description provided for @remainingChipsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining chips'**
+  String get remainingChipsLabel;
+
+  /// No description provided for @lostItAllZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost it all (0)'**
+  String get lostItAllZero;
+
+  /// No description provided for @buyInsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many times you bought in (default 1).'**
+  String get buyInsHint;
+
+  /// No description provided for @yourNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your net'**
+  String get yourNet;
+
+  /// No description provided for @tooManyChipsWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'More chips than are in the game. Double-check.'**
+  String get tooManyChipsWarn;
+
+  /// No description provided for @scanToJoinRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'SCAN TO JOIN · ROOM'**
+  String get scanToJoinRoom;
+
+  /// No description provided for @copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyLink;
+
+  /// No description provided for @shareLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareLabel;
+
+  /// No description provided for @readyToScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to scan'**
+  String get readyToScan;
+
+  /// No description provided for @statusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get statusWaiting;
+
+  /// No description provided for @statusAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get statusAbsent;
+
+  /// No description provided for @menuEditNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit numbers'**
+  String get menuEditNumbers;
+
+  /// No description provided for @menuMarkAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark absent'**
+  String get menuMarkAbsent;
+
+  /// No description provided for @rosterRowStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} buy-in(s) · {chips} chips'**
+  String rosterRowStatus(int count, int chips);
+
+  /// No description provided for @editPlayerSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}\'s numbers'**
+  String editPlayerSheetTitle(String name);
+
+  /// No description provided for @loaderStartingRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting your room…'**
+  String get loaderStartingRoom;
+
+  /// No description provided for @loaderFindingWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your Wi-Fi address…'**
+  String get loaderFindingWifi;
+
+  /// No description provided for @buttonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get buttonRetry;
+
+  /// No description provided for @couldntCreateRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the room: {error}'**
+  String couldntCreateRoom(String error);
+
+  /// No description provided for @validationEnterPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value greater than 0.'**
+  String get validationEnterPositive;
+
+  /// No description provided for @enterChipsAndPriceToSeeRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter chips and price to see the rate.'**
+  String get enterChipsAndPriceToSeeRate;
+
+  /// No description provided for @rateLinePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate · '**
+  String get rateLinePrefix;
+
+  /// No description provided for @fieldBuyInPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy-in price'**
+  String get fieldBuyInPrice;
+
+  /// No description provided for @fieldBuyInPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What one buy-in costs.'**
+  String get fieldBuyInPriceHint;
+
+  /// No description provided for @fieldChipsPerBuyInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What each player starts with.'**
+  String get fieldChipsPerBuyInHint;
+
+  /// No description provided for @headerAllSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'All settled'**
+  String get headerAllSettled;
+
+  /// No description provided for @headerAllSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'All square'**
+  String get headerAllSquare;
+
+  /// No description provided for @allSquareSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone broke even — nothing to settle.'**
+  String get allSquareSubtitle;
+
+  /// No description provided for @labelBiggestWinner.
+  ///
+  /// In en, this message translates to:
+  /// **'Biggest winner'**
+  String get labelBiggestWinner;
+
+  /// No description provided for @labelRoughNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Rough night'**
+  String get labelRoughNight;
+
+  /// No description provided for @labelMostBuyIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Most buy-ins'**
+  String get labelMostBuyIns;
+
+  /// No description provided for @statPot.
+  ///
+  /// In en, this message translates to:
+  /// **'Pot'**
+  String get statPot;
+
+  /// No description provided for @statPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get statPlayers;
+
+  /// No description provided for @statTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers'**
+  String get statTransfers;
+
+  /// No description provided for @statMin.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get statMin;
+
+  /// No description provided for @sectionStandings.
+  ///
+  /// In en, this message translates to:
+  /// **'Standings'**
+  String get sectionStandings;
+
+  /// No description provided for @sectionSettleUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up'**
+  String get sectionSettleUp;
+
+  /// No description provided for @transferFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from {name}'**
+  String transferFrom(String name);
+
+  /// No description provided for @transferTo.
+  ///
+  /// In en, this message translates to:
+  /// **'to {name}'**
+  String transferTo(String name);
+
+  /// No description provided for @buttonDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get buttonDone;
+
+  /// No description provided for @chipsOnTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Chips on table'**
+  String get chipsOnTable;
+
+  /// No description provided for @offByN.
+  ///
+  /// In en, this message translates to:
+  /// **'off by {n}'**
+  String offByN(int n);
+
+  /// No description provided for @progressNOfM.
+  ///
+  /// In en, this message translates to:
+  /// **'{entered} of {active} in'**
+  String progressNOfM(int entered, int active);
+
+  /// No description provided for @configPillLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{chips} chips · {price} buy-in'**
+  String configPillLabel(int chips, String price);
+
+  /// No description provided for @currencySheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get currencySheetTitle;
+
+  /// No description provided for @currencyAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get currencyAuto;
+
+  /// No description provided for @currencyAutoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From your device region.'**
+  String get currencyAutoSubtitle;
+
+  /// No description provided for @currencyYuan.
+  ///
+  /// In en, this message translates to:
+  /// **'Yuan'**
+  String get currencyYuan;
+
+  /// No description provided for @currencyDollar.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollar'**
+  String get currencyDollar;
+
+  /// No description provided for @currencyEuro.
+  ///
+  /// In en, this message translates to:
+  /// **'Euro'**
+  String get currencyEuro;
+
+  /// No description provided for @currencyPound.
+  ///
+  /// In en, this message translates to:
+  /// **'Pound'**
+  String get currencyPound;
 }
 
 class _AppLocalizationsDelegate

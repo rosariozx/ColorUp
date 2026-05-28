@@ -228,4 +228,194 @@ class AppLocalizationsZh extends AppLocalizations {
   String roomErrorConservationFailed(int delta) {
     return '相差 $delta 筹码';
   }
+
+  @override
+  String get yourNumbersTitle => '你的数据';
+
+  @override
+  String get playersAppearAutomatically => '玩家加入后会自动出现 — 无需手动刷新。';
+
+  @override
+  String get buttonSave => '保存';
+
+  @override
+  String get buttonUpdate => '更新';
+
+  @override
+  String get chipsSuffix => '筹码';
+
+  @override
+  String get yourName => '你的姓名';
+
+  @override
+  String get buyInsLabel => '买入次数';
+
+  @override
+  String get remainingChipsLabel => '剩余筹码';
+
+  @override
+  String get lostItAllZero => '全输光 (0)';
+
+  @override
+  String get buyInsHint => '你买入了几次（默认 1 次）。';
+
+  @override
+  String get yourNet => '你的净盈亏';
+
+  @override
+  String get tooManyChipsWarn => '筹码数超过了游戏中的总数，请再次确认。';
+
+  @override
+  String get scanToJoinRoom => '扫码加入 · 房间';
+
+  @override
+  String get copyLink => '复制链接';
+
+  @override
+  String get shareLabel => '分享';
+
+  @override
+  String get readyToScan => '可以扫码加入';
+
+  @override
+  String get statusWaiting => '等待中';
+
+  @override
+  String get statusAbsent => '已离场';
+
+  @override
+  String get menuEditNumbers => '编辑数据';
+
+  @override
+  String get menuMarkAbsent => '标为离场';
+
+  @override
+  String rosterRowStatus(int count, int chips) {
+    return '$count 次买入 · $chips 筹码';
+  }
+
+  @override
+  String editPlayerSheetTitle(String name) {
+    return '编辑 $name 的数据';
+  }
+
+  @override
+  String get loaderStartingRoom => '正在创建房间…';
+
+  @override
+  String get loaderFindingWifi => '正在获取 Wi-Fi 地址…';
+
+  @override
+  String get buttonRetry => '重试';
+
+  @override
+  String couldntCreateRoom(String error) {
+    return '无法创建房间：$error';
+  }
+
+  @override
+  String get validationEnterPositive => '请输入大于 0 的数值。';
+
+  @override
+  String get enterChipsAndPriceToSeeRate => '请输入筹码与买入价以查看汇率。';
+
+  @override
+  String get rateLinePrefix => '汇率 · ';
+
+  @override
+  String get fieldBuyInPrice => '买入价';
+
+  @override
+  String get fieldBuyInPriceHint => '一次买入需要多少钱。';
+
+  @override
+  String get fieldChipsPerBuyInHint => '每位玩家的起始筹码。';
+
+  @override
+  String get headerAllSettled => '全部结清';
+
+  @override
+  String get headerAllSquare => '全部相抵';
+
+  @override
+  String get allSquareSubtitle => '大家都打平了 — 无需结算。';
+
+  @override
+  String get labelBiggestWinner => '最大赢家';
+
+  @override
+  String get labelRoughNight => '今夜艰难';
+
+  @override
+  String get labelMostBuyIns => '买入最多';
+
+  @override
+  String get statPot => '彩池';
+
+  @override
+  String get statPlayers => '玩家';
+
+  @override
+  String get statTransfers => '转账';
+
+  @override
+  String get statMin => '最少';
+
+  @override
+  String get sectionStandings => '排名';
+
+  @override
+  String get sectionSettleUp => '支付清单';
+
+  @override
+  String transferFrom(String name) {
+    return '来自 $name';
+  }
+
+  @override
+  String transferTo(String name) {
+    return '给 $name';
+  }
+
+  @override
+  String get buttonDone => '完成';
+
+  @override
+  String get chipsOnTable => '桌上筹码';
+
+  @override
+  String offByN(int n) {
+    return '差 $n';
+  }
+
+  @override
+  String progressNOfM(int entered, int active) {
+    return '$entered/$active 已提交';
+  }
+
+  @override
+  String configPillLabel(int chips, String price) {
+    return '$chips 筹码 · $price 一次买入';
+  }
+
+  @override
+  String get currencySheetTitle => '货币';
+
+  @override
+  String get currencyAuto => '自动';
+
+  @override
+  String get currencyAutoSubtitle => '根据你的设备区域。';
+
+  @override
+  String get currencyYuan => '人民币';
+
+  @override
+  String get currencyDollar => '美元';
+
+  @override
+  String get currencyEuro => '欧元';
+
+  @override
+  String get currencyPound => '英镑';
 }

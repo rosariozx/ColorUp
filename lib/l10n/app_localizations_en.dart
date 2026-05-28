@@ -234,4 +234,197 @@ class AppLocalizationsEn extends AppLocalizations {
   String roomErrorConservationFailed(int delta) {
     return 'Off by $delta chips';
   }
+
+  @override
+  String get yourNumbersTitle => 'YOUR NUMBERS';
+
+  @override
+  String get playersAppearAutomatically =>
+      'Players appear here automatically — no need to refresh.';
+
+  @override
+  String get buttonSave => 'Save';
+
+  @override
+  String get buttonUpdate => 'Update';
+
+  @override
+  String get chipsSuffix => 'chips';
+
+  @override
+  String get yourName => 'Your name';
+
+  @override
+  String get buyInsLabel => 'Buy-ins';
+
+  @override
+  String get remainingChipsLabel => 'Remaining chips';
+
+  @override
+  String get lostItAllZero => 'Lost it all (0)';
+
+  @override
+  String get buyInsHint => 'How many times you bought in (default 1).';
+
+  @override
+  String get yourNet => 'Your net';
+
+  @override
+  String get tooManyChipsWarn =>
+      'More chips than are in the game. Double-check.';
+
+  @override
+  String get scanToJoinRoom => 'SCAN TO JOIN · ROOM';
+
+  @override
+  String get copyLink => 'Copy link';
+
+  @override
+  String get shareLabel => 'Share';
+
+  @override
+  String get readyToScan => 'Ready to scan';
+
+  @override
+  String get statusWaiting => 'Waiting';
+
+  @override
+  String get statusAbsent => 'Absent';
+
+  @override
+  String get menuEditNumbers => 'Edit numbers';
+
+  @override
+  String get menuMarkAbsent => 'Mark absent';
+
+  @override
+  String rosterRowStatus(int count, int chips) {
+    return '$count buy-in(s) · $chips chips';
+  }
+
+  @override
+  String editPlayerSheetTitle(String name) {
+    return 'Edit $name\'s numbers';
+  }
+
+  @override
+  String get loaderStartingRoom => 'Starting your room…';
+
+  @override
+  String get loaderFindingWifi => 'Finding your Wi-Fi address…';
+
+  @override
+  String get buttonRetry => 'Retry';
+
+  @override
+  String couldntCreateRoom(String error) {
+    return 'Couldn\'t create the room: $error';
+  }
+
+  @override
+  String get validationEnterPositive => 'Enter a value greater than 0.';
+
+  @override
+  String get enterChipsAndPriceToSeeRate =>
+      'Enter chips and price to see the rate.';
+
+  @override
+  String get rateLinePrefix => 'Rate · ';
+
+  @override
+  String get fieldBuyInPrice => 'Buy-in price';
+
+  @override
+  String get fieldBuyInPriceHint => 'What one buy-in costs.';
+
+  @override
+  String get fieldChipsPerBuyInHint => 'What each player starts with.';
+
+  @override
+  String get headerAllSettled => 'All settled';
+
+  @override
+  String get headerAllSquare => 'All square';
+
+  @override
+  String get allSquareSubtitle => 'Everyone broke even — nothing to settle.';
+
+  @override
+  String get labelBiggestWinner => 'Biggest winner';
+
+  @override
+  String get labelRoughNight => 'Rough night';
+
+  @override
+  String get labelMostBuyIns => 'Most buy-ins';
+
+  @override
+  String get statPot => 'Pot';
+
+  @override
+  String get statPlayers => 'Players';
+
+  @override
+  String get statTransfers => 'Transfers';
+
+  @override
+  String get statMin => 'min';
+
+  @override
+  String get sectionStandings => 'Standings';
+
+  @override
+  String get sectionSettleUp => 'Settle up';
+
+  @override
+  String transferFrom(String name) {
+    return 'from $name';
+  }
+
+  @override
+  String transferTo(String name) {
+    return 'to $name';
+  }
+
+  @override
+  String get buttonDone => 'Done';
+
+  @override
+  String get chipsOnTable => 'Chips on table';
+
+  @override
+  String offByN(int n) {
+    return 'off by $n';
+  }
+
+  @override
+  String progressNOfM(int entered, int active) {
+    return '$entered of $active in';
+  }
+
+  @override
+  String configPillLabel(int chips, String price) {
+    return '$chips chips · $price buy-in';
+  }
+
+  @override
+  String get currencySheetTitle => 'Currency';
+
+  @override
+  String get currencyAuto => 'Auto';
+
+  @override
+  String get currencyAutoSubtitle => 'From your device region.';
+
+  @override
+  String get currencyYuan => 'Yuan';
+
+  @override
+  String get currencyDollar => 'Dollar';
+
+  @override
+  String get currencyEuro => 'Euro';
+
+  @override
+  String get currencyPound => 'Pound';
 }
