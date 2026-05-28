@@ -213,6 +213,8 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   Future<void> _settle({bool override = false}) async {
     final String? code = ref.read(hostSessionProvider).code;
     if (code == null) return;
+    final AppLocalizations t = AppLocalizations.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     try {
       await ref
           .read(roomRepositoryProvider)
@@ -225,8 +227,12 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         final int delta = e.extras?['delta'] as int? ?? 0;
         _showOverridePrompt(delta);
       } else {
-        setState(
-            () => error = _localizedRoomError(AppLocalizations.of(context), e));
+        // Surface as a snackbar — the screen's `error` field is for the
+        // Wi-Fi/connection panel; reusing it here would mis-render
+        // WifiErrorPanel with a misleading Retry.
+        messenger.showSnackBar(
+          SnackBar(content: Text(_localizedRoomError(t, e))),
+        );
       }
     }
   }
