@@ -110,6 +110,40 @@ void main() {
     final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
     expect(body['status'], 'open');
     expect(body['players'], hasLength(1));
+    expect(body['config'], isA<Map>());
+    expect(body['config']['startingAmount'], isA<int>());
+    expect(body['config']['chipsPerUnit'], anyOf(isA<int>(), isA<double>()));
+    expect(body['config']['currencySymbol'], isA<String>());
+  });
+
+  test('status endpoint includes submission details for submitted players', () async {
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+    await repo.joinRoom(code: code, name: 'Alice');
+    await repo.joinRoom(code: code, name: 'Bob');
+    await repo.submitPlayer(
+        code: code, name: 'Alice', buyInCount: 2, remainingChips: 1800);
+    final res = await hit('GET', '/r/$code/status');
+    expect(res.statusCode, 200);
+    final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
+    final players = body['players'] as List;
+    final submitter = players.cast<Map>().firstWhere(
+          (p) => p['submitted'] == true,
+          orElse: () => <String, dynamic>{},
+        );
+    expect(submitter, isNotEmpty);
+    expect(submitter['buyInCount'], isA<int>());
+    expect(submitter['remainingChips'], isA<int>());
+    // Non-submitted player must NOT expose submission fields.
+    final nonSubmitter = players.cast<Map>().firstWhere(
+          (p) => p['submitted'] == false,
+          orElse: () => <String, dynamic>{},
+        );
+    expect(nonSubmitter.containsKey('buyInCount'), isFalse);
+    expect(nonSubmitter.containsKey('remainingChips'), isFalse);
   });
 
   test('player.html injects translations script', () async {

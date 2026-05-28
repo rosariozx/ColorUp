@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as io;
 import 'package:shelf_router/shelf_router.dart';
+import '../models/player.dart';
 import '../models/room.dart';
 import 'room_repository.dart';
 import 'web_i18n.dart';
@@ -77,18 +78,28 @@ class ColorUpServer {
     });
 
     router.get('/r/<code>/status', (Request _, String code) async {
-      final room = repo.snapshot(code);
+      final Room? room = repo.snapshot(code);
       if (room == null) return _json({'ok': false, 'error': 'room not found'}, 404);
+      final List<Map<String, dynamic>> players =
+          room.players.map<Map<String, dynamic>>((p) {
+        final PlayerSubmission? s = p.submission;
+        return <String, dynamic>{
+          'name': p.name,
+          'submitted': s != null,
+          'absent': s?.markedAbsent ?? false,
+          if (s != null) 'buyInCount': s.buyInCount,
+          if (s != null) 'remainingChips': s.remainingChips,
+        };
+      }).toList();
       return _json({
         'ok': true,
         'status': room.status.name,
-        'players': room.players
-            .map((p) => {
-                  'name': p.name,
-                  'submitted': p.submission != null,
-                  'absent': p.submission?.markedAbsent ?? false,
-                })
-            .toList(),
+        'config': <String, dynamic>{
+          'startingAmount': room.config.startingAmount,
+          'chipsPerUnit': room.config.chipsPerUnit,
+          'currencySymbol': room.config.currencySymbol.glyph,
+        },
+        'players': players,
       });
     });
 
