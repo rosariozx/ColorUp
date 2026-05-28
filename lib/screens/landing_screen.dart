@@ -64,13 +64,14 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
   }
 
   Future<void> _create() async {
+    final AppLocalizations t = AppLocalizations.of(context);
     final CurrencySymbol currency = ref.read(effectiveCurrencyProvider);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final int? chips = int.tryParse(_chips.text);
     final double? price = double.tryParse(_price.text);
     setState(() {
-      _chipsError = (chips == null || chips <= 0) ? 'Enter a value greater than 0.' : null;
-      _priceError = (price == null || price <= 0) ? 'Enter a value greater than 0.' : null;
+      _chipsError = (chips == null || chips <= 0) ? t.validationEnterPositive : null;
+      _priceError = (price == null || price <= 0) ? t.validationEnterPositive : null;
     });
     if (_chipsError != null || _priceError != null) return;
 
@@ -99,7 +100,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
       if (!mounted) return;
       setState(() => _creating = false);
       messenger.showSnackBar(
-        SnackBar(content: Text('Couldn\'t create the room: $e')), // TODO(i18n)
+        SnackBar(content: Text(t.couldntCreateRoom(e.toString()))),
       );
     }
   }
@@ -154,16 +155,16 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                   AppField(
                     key: const Key('chipsPerBuyInField'),
                     label: t.fieldChipsPerBuyIn,
-                    hint: 'What each player starts with.', // TODO(i18n)
-                    suffix: 'chips',
+                    hint: t.fieldChipsPerBuyInHint,
+                    suffix: t.chipsSuffix,
                     controller: _chips,
                     numeric: true,
                     errorText: _chipsError,
                   ),
                   AppField(
                     key: const Key('buyInPriceField'),
-                    label: 'Buy-in price', // TODO(i18n)
-                    hint: 'What one buy-in costs.', // TODO(i18n)
+                    label: t.fieldBuyInPrice,
+                    hint: t.fieldBuyInPriceHint,
                     prefix: effective.glyph,
                     controller: _price,
                     decimal: true,
@@ -178,8 +179,8 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                     ),
                     child: Text(
                       rate == null
-                          ? 'Enter chips and price to see the rate.' // TODO(i18n)
-                          : 'Rate · ${formatRate(rate, effective)}',
+                          ? t.enterChipsAndPriceToSeeRate
+                          : '${t.rateLinePrefix}${formatRate(rate, effective)}',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
