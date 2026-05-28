@@ -196,6 +196,19 @@ class RoomRepository {
     });
   }
 
+  Future<void> updateRoomCurrency({
+    required String code,
+    required CurrencySymbol symbol,
+  }) async {
+    await _mutex.protect(() async {
+      final Room? room = _rooms[code];
+      if (room == null) {
+        throw RoomError(RoomErrorCode.roomNotFound, 'room not found');
+      }
+      room.config = room.config.copyWith(currencySymbol: symbol);
+    });
+  }
+
   Future<void> removeRoom(String code) async {
     return _mutex.protect(() async {
       _rooms.remove(code);

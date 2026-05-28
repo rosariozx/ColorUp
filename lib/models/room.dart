@@ -46,13 +46,27 @@ class RoomConfig {
           'chipDenominations': chipDenominations!.map((c) => c.toJson()).toList(),
         if (hostLocale != null) 'hostLocale': hostLocale,
       };
+
+  RoomConfig copyWith({
+    int? startingAmount,
+    double? chipsPerUnit,
+    CurrencySymbol? currencySymbol,
+    String? hostLocale,
+  }) {
+    return RoomConfig(
+      startingAmount: startingAmount ?? this.startingAmount,
+      chipsPerUnit: chipsPerUnit ?? this.chipsPerUnit,
+      currencySymbol: currencySymbol ?? this.currencySymbol,
+      hostLocale: hostLocale ?? this.hostLocale,
+    );
+  }
 }
 
 class Room {
   final String code;
   final DateTime createdAt;
   RoomStatus status;
-  final RoomConfig config;
+  RoomConfig config;
   final List<Player> players;
   Settlement? settlement;
 
