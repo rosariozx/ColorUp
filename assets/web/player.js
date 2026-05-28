@@ -1,11 +1,14 @@
 (function () {
   const T = window.T || {};
-  function t(key) { return T[key] || key; }
-  function fmt(tmpl, vars) {
+  function t(k) { return T[k] || k; }
+  function fmt(s, vars) {
     return Object.entries(vars).reduce(
       (acc, [k, v]) => acc.split('{' + k + '}').join(String(v)),
-      tmpl
+      s
     );
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
   const root = document.getElementById('root');
@@ -19,6 +22,10 @@
     const e = document.querySelector('.error');
     if (e) e.textContent = msg;
   }
+  function fmtMoney(symbol, n) {
+    const sign = n > 0 ? '+' : n < 0 ? '-' : '';
+    return `${sign}${symbol}${Math.abs(n).toFixed(2)}`;
+  }
 
   async function post(path, body) {
     const res = await fetch(path, {
@@ -31,26 +38,34 @@
 
   async function fetchStatus() {
     const res = await fetch(`/r/${code}/status`);
+    if (!res.ok) throw new Error('status ' + res.status);
     return res.json();
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
+  // ---------- Screens ----------
 
   function renderLoading() {
     clear();
-    root.appendChild(el(`<div class="muted">${escapeHtml(t('loading'))}</div>`));
+    root.appendChild(el(`<div class="spinner" aria-label="${escapeHtml(t('loading'))}"></div>`));
+  }
+
+  function renderReconnecting() {
+    clear();
+    root.appendChild(el(`<div style="text-align:center;padding:2rem 0">
+      <div class="spinner"></div>
+      <h1>${escapeHtml(t('reconnectingTitle'))}</h1>
+      <p class="muted">${escapeHtml(t('reconnectingBody'))}</p>
+    </div>`));
   }
 
   function renderJoin() {
     clear();
+    const sub = fmt(t('joiningRoom'), { code });
     root.appendChild(el(`<div>
-      <div class="label">${escapeHtml(t('room'))}</div>
-      <div class="code">${escapeHtml(code)}</div>
-      <h1 style="margin-top:1rem">${escapeHtml(t('yourName'))}</h1>
+      <div class="label">${escapeHtml(sub)}</div>
+      <h1 style="margin-top:0.4rem">${escapeHtml(t('yourName'))}</h1>
       <div class="field">
-        <input id="name" maxlength="24" autofocus placeholder="${escapeHtml(t('displayName'))}">
+        <input type="text" id="name" maxlength="24" inputmode="text" placeholder="${escapeHtml(t('displayName'))}">
       </div>
       <button class="primary" id="join">${escapeHtml(t('join'))}</button>
       <div class="error"></div>
@@ -61,65 +76,181 @@
       const r = await post('/api/join', { code, name });
       if (!r.ok) return showError(r.error);
       sessionStorage.setItem(nameKey, name);
-      renderSubmit(name);
+      // Pull config so the next screen can compute live net.
+      const s = await fetchStatus();
+      renderSubmit(name, s.config);
     });
   }
 
-  function renderSubmit(name) {
+  // Submit form — doubles as edit. Pre-fills from existing submission when present.
+  function renderSubmit(name, config, prefill) {
     clear();
+    const subTitle = fmt(t('roomDot'), { code, name });
+    const initialBuy = prefill ? prefill.buyInCount : 1;
+    const initialChips = prefill ? prefill.remainingChips : '';
+    const startingAmount = config.startingAmount;
+    const chipsPerUnit = config.chipsPerUnit;
+    const symbol = config.currencySymbol;
+    // Soft anti-troll cap: 50× a single buy-in is a generous ceiling.
+    const softMax = startingAmount * 50;
+
     root.appendChild(el(`<div>
-      <div class="label">${escapeHtml(code + ' · ' + name)}</div>
+      <div class="label">${escapeHtml(subTitle)}</div>
       <h1 style="margin-top:0.4rem">${escapeHtml(t('yourNumbers'))}</h1>
+
       <div class="field">
-        <div class="label">${escapeHtml(t('numberOfBuyIns'))}</div>
-        <input type="number" id="buyIns" min="1" value="1">
+        <div class="label">${escapeHtml(t('buyInsField'))}</div>
+        <div class="stepper" id="buyInsStepper">
+          <button type="button" id="bMinus">−</button>
+          <div class="value" id="bValue">${initialBuy}</div>
+          <button type="button" id="bPlus">+</button>
+        </div>
       </div>
+
       <div class="field">
-        <div class="label">${escapeHtml(t('remainingChips'))}</div>
-        <input type="number" id="remaining" min="0" placeholder="0">
+        <div class="field-row">
+          <div class="label">${escapeHtml(t('remainingChipsField'))}</div>
+          <button class="quick" type="button" id="lostItAll">${escapeHtml(t('lostItAll'))}</button>
+        </div>
+        <input type="number" id="remaining" inputmode="numeric" min="0" placeholder="0" value="${escapeHtml(String(initialChips))}">
+        <div class="warn" id="overMax" style="font-size:0.8rem;margin-top:0.3rem;display:none">${escapeHtml(t('tooManyChipsWarn'))}</div>
       </div>
-      <button class="primary" id="submit">${escapeHtml(t('submit'))}</button>
+
+      <div class="net" id="netCard">
+        <span class="label">${escapeHtml(t('yourNet'))}</span>
+        <span class="val" id="netVal">—</span>
+      </div>
+
+      <button class="primary" id="submit" style="margin-top:1rem">${escapeHtml(t('submit'))}</button>
       <div class="error"></div>
     </div>`));
+
+    let buyIns = initialBuy;
+    const bValue = document.getElementById('bValue');
+    const bMinus = document.getElementById('bMinus');
+    const bPlus = document.getElementById('bPlus');
+    const remaining = document.getElementById('remaining');
+    const netCard = document.getElementById('netCard');
+    const netVal = document.getElementById('netVal');
+    const overMax = document.getElementById('overMax');
+
+    function refreshNet() {
+      const v = remaining.value.trim();
+      if (v === '' || isNaN(Number(v))) {
+        netVal.textContent = '—';
+        netCard.classList.remove('pos', 'neg');
+        return;
+      }
+      const chips = Number(v);
+      const chipsIn = buyIns * startingAmount;
+      const net = (chips - chipsIn) / chipsPerUnit;
+      netVal.textContent = fmtMoney(symbol, net);
+      netCard.classList.toggle('pos', net >= 0);
+      netCard.classList.toggle('neg', net < 0);
+      overMax.style.display = chips > softMax ? 'block' : 'none';
+    }
+    function setBuy(n) {
+      buyIns = Math.max(1, Math.min(20, n));
+      bValue.textContent = String(buyIns);
+      bMinus.disabled = buyIns <= 1;
+      bPlus.disabled = buyIns >= 20;
+      refreshNet();
+    }
+    setBuy(buyIns);
+    bMinus.addEventListener('click', () => setBuy(buyIns - 1));
+    bPlus.addEventListener('click', () => setBuy(buyIns + 1));
+    remaining.addEventListener('input', refreshNet);
+    document.getElementById('lostItAll').addEventListener('click', () => {
+      remaining.value = '0';
+      refreshNet();
+    });
+    refreshNet();
+
     document.getElementById('submit').addEventListener('click', async () => {
-      const buyInCount = Number(document.getElementById('buyIns').value);
-      const remainingChips = Number(document.getElementById('remaining').value);
-      const r = await post('/api/submit', { code, name, buyInCount, remainingChips });
+      const v = remaining.value.trim();
+      if (v === '' || isNaN(Number(v))) return showError(t('enterAName')); // generic fallback
+      const remainingChips = Number(v);
+      const r = await post('/api/submit', { code, name, buyInCount: buyIns, remainingChips });
       if (!r.ok) return showError(r.error);
       renderWaiting(name);
     });
   }
 
+  // Waiting — provisional net + N-of-M progress + Edit my numbers + poll for settled / reconnect.
   function renderWaiting(name) {
     clear();
-    root.appendChild(el(`<div>
-      <div class="label">${escapeHtml(code + ' · ' + name)}</div>
-      <h1>${escapeHtml(t('submitted'))}</h1>
-      <p class="muted">${escapeHtml(t('waitingForHost'))}</p>
+    root.appendChild(el(`<div style="text-align:center">
+      <div class="tick" style="margin-top:0.5rem">✓</div>
+      <h1 style="margin-top:0.6rem">${escapeHtml(fmt(t('youreInName'), { name }))}</h1>
+      <p class="muted">${escapeHtml(t('waitingDot'))}</p>
+      <div class="progress"><span class="fill" id="progFill" style="width:0%"></span></div>
+      <div class="muted" id="progText" style="font-size:0.8rem">—</div>
+      <div class="card" id="provNetCard" style="margin-top:1rem">
+        <div class="label">${escapeHtml(t('provisionalNetLabel'))}</div>
+        <div id="provNetVal" class="mono" style="font-weight:700;font-size:1.5rem;margin-top:0.25rem">—</div>
+        <div class="muted" style="font-size:0.75rem;margin-top:0.25rem">${escapeHtml(t('provisionalNetHint'))}</div>
+      </div>
+      <button class="secondary" id="editMine" style="margin-top:0.85rem">${escapeHtml(t('editMyNumbers'))}</button>
     </div>`));
-    const poll = setInterval(async () => {
-      const s = await fetchStatus();
-      if (s.status === 'settled') {
-        clearInterval(poll);
-        window.location.href = `/r/${code}/result`;
+
+    let lastConfig = null;
+    let reconnecting = false;
+
+    async function tick() {
+      try {
+        const s = await fetchStatus();
+        if (reconnecting) { reconnecting = false; renderWaiting(name); return; }
+        if (s.status === 'settled') {
+          if (navigator.vibrate) navigator.vibrate(40);
+          clearInterval(poll);
+          window.location.href = `/r/${code}/result`;
+          return;
+        }
+        lastConfig = s.config;
+        const me = (s.players || []).find(p => p.name === name);
+        const active = (s.players || []).filter(p => !p.absent);
+        const entered = active.filter(p => p.submitted).length;
+        document.getElementById('progFill').style.width = active.length === 0 ? '0%' : `${Math.round(100 * entered / active.length)}%`;
+        document.getElementById('progText').textContent = fmt(t('progressNIn'), { entered, active: active.length });
+        if (me && me.submitted) {
+          const chipsIn = me.buyInCount * s.config.startingAmount;
+          const net = (me.remainingChips - chipsIn) / s.config.chipsPerUnit;
+          document.getElementById('provNetVal').textContent = fmtMoney(s.config.currencySymbol, net);
+          document.getElementById('provNetVal').className = `mono ${net >= 0 ? 'win' : 'loss'}`;
+        }
+      } catch (e) {
+        reconnecting = true;
+        renderReconnecting();
       }
-    }, 5000);
+    }
+
+    document.getElementById('editMine').addEventListener('click', async () => {
+      try {
+        const s = await fetchStatus();
+        const me = (s.players || []).find(p => p.name === name);
+        renderSubmit(name, s.config, me && me.submitted ? me : undefined);
+      } catch (_) {
+        reconnecting = true;
+        renderReconnecting();
+      }
+    });
+
+    const poll = setInterval(tick, 4000);
+    tick();
   }
 
-  // Bootstrap
+  // ---------- Bootstrap ----------
+
   renderLoading();
-  if (stored) {
-    fetchStatus().then(s => {
-      if (s.status === 'settled') {
-        window.location.href = `/r/${code}/result`;
-        return;
-      }
-      const me = (s.players || []).find(p => p.name.toLowerCase() === stored.toLowerCase());
-      if (me && me.submitted) renderWaiting(stored);
-      else if (me) renderSubmit(stored);
-      else renderJoin();
-    });
-  } else {
-    renderJoin();
-  }
+  fetchStatus().then(s => {
+    if (s.status === 'settled') {
+      window.location.href = `/r/${code}/result`;
+      return;
+    }
+    if (!stored) { renderJoin(); return; }
+    const me = (s.players || []).find(p => p.name.toLowerCase() === stored.toLowerCase());
+    if (me && me.submitted) renderWaiting(stored);
+    else if (me) renderSubmit(stored, s.config);
+    else renderJoin();
+  }).catch(() => renderReconnecting());
 })();
