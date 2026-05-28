@@ -15,10 +15,12 @@ import '../services/host_view.dart';
 import '../services/room_repository.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
+import '../widgets/branded_loader.dart';
 import '../widgets/host_hero.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/player_roster_row.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/wifi_error_panel.dart';
 import '../widgets/your_numbers_form.dart';
 
 String _localizedRoomError(AppLocalizations t, RoomError e) {
@@ -62,6 +64,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   String? error;
   bool _leaving = false;
   Timer? _rosterPoll;
+  Timer? _connectTimeout;
 
   // Host-as-player state.
   String? _myName;
@@ -82,6 +85,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   @override
   void dispose() {
     _rosterPoll?.cancel();
+    _connectTimeout?.cancel();
     WakelockPlus.disable();
     super.dispose();
   }
@@ -90,13 +94,26 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     final String? code = ref.read(hostSessionProvider).code;
     final int? port = ref.read(embeddedServerProvider).port;
     if (code == null || port == null) return;
+    _connectTimeout?.cancel();
+    _connectTimeout = Timer(const Duration(seconds: 5), () {
+      if (!mounted) return;
+      if (joinUrl == null && error == null) {
+        setState(() => error = AppLocalizations.of(context).errorNoWifi);
+      }
+    });
     final String? ip = await ref.read(networkInfoProvider).getLanIp();
     if (!mounted) return;
+    _connectTimeout?.cancel();
     if (ip == null) {
       setState(() => error = AppLocalizations.of(context).errorNoWifi);
       return;
     }
     setState(() => joinUrl = 'http://$ip:$port/r/$code');
+  }
+
+  void _retryConnect() {
+    setState(() => error = null);
+    Future.microtask(_resolveJoinUrl);
   }
 
   Future<void> _submitMyCard(String name, int buyIns, int chips) async {
@@ -336,12 +353,12 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                 onShare: _shareLink,
               )
             else if (error != null)
-              AppCard(child: Text(error!, style: TextStyle(color: palette.loss)))
+              WifiErrorPanel(message: error!, onRetry: _retryConnect)
             else
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              const BrandedLoader(messages: <String>[
+                'Starting your room…', // TODO(i18n)
+                'Finding your Wi-Fi address…', // TODO(i18n)
+              ]),
             const SizedBox(height: 16),
 
             // Your numbers card
@@ -428,8 +445,17 @@ class _HostScreenState extends ConsumerState<HostScreen> {
             if (roster.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child:
+                child: Column(
+                  children: <Widget>[
                     Text(t.rosterEmpty, style: TextStyle(color: palette.muted)),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Players appear here automatically — no need to refresh.', // TODO(i18n)
+                      style: TextStyle(fontSize: 11, color: palette.muted),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               )
             else
               AppCard(

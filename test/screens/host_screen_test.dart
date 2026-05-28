@@ -50,6 +50,10 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 50));
 
+    // Scroll the ListView down so the roster rows enter the viewport.
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pump();
+
     // Jake and Amy present in the roster (may be off-screen in the ListView)
     expect(find.text('Jake', skipOffstage: false), findsOneWidget);
     expect(find.text('Amy', skipOffstage: false), findsOneWidget);
