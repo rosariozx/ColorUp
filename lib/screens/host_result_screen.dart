@@ -178,7 +178,7 @@ class HostResultScreen extends ConsumerWidget {
         0, (m, c) => c.netMoney.abs() > m ? c.netMoney.abs() : m);
     final String dateLabel = _formatDate(room.createdAt);
     final String configLabel =
-        '${room.config.startingAmount} chips · ${symbol.glyph}${(room.config.startingAmount / room.config.chipsPerUnit).toStringAsFixed(0)}'; // TODO(i18n)
+        t.configPillLabel(room.config.startingAmount, '${symbol.glyph}${(room.config.startingAmount / room.config.chipsPerUnit).toStringAsFixed(0)}');
 
     return Scaffold(
       appBar: AppBar(
@@ -204,7 +204,7 @@ class HostResultScreen extends ConsumerWidget {
                     child: const Icon(Icons.check, color: Colors.white),
                   ),
                   const SizedBox(height: 8),
-                  Text('All settled', // TODO(i18n)
+                  Text(t.headerAllSettled,
                       style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 2),
                   Text('${t.resultRoomLabel(room.code)} · $dateLabel · $configLabel',
@@ -218,9 +218,9 @@ class HostResultScreen extends ConsumerWidget {
               AppCard(
                 child: Column(
                   children: <Widget>[
-                    Text('All square', style: theme.textTheme.titleMedium), // TODO(i18n)
+                    Text(t.headerAllSquare, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 4),
-                    Text('Everyone broke even — nothing to settle.', // TODO(i18n)
+                    Text(t.allSquareSubtitle,
                         style: TextStyle(color: palette.muted), textAlign: TextAlign.center),
                   ],
                 ),
@@ -244,8 +244,8 @@ class HostResultScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            const Text('Biggest winner', // TODO(i18n)
-                                style: TextStyle(color: Colors.white70, fontSize: 10)),
+                            Text(t.labelBiggestWinner,
+                                style: const TextStyle(color: Colors.white70, fontSize: 10)),
                             Text(summary.winner!.name,
                                 style: const TextStyle(
                                     color: Colors.white,
@@ -272,7 +272,7 @@ class HostResultScreen extends ConsumerWidget {
                     Expanded(
                       child: _Superlative(
                         emoji: '💸',
-                        label: 'Rough night', // TODO(i18n)
+                        label: t.labelRoughNight,
                         value: '${summary.biggestLoss!.name} ${formatSigned(summary.biggestLoss!.netMoney, symbol)}',
                       ),
                     ),
@@ -282,7 +282,7 @@ class HostResultScreen extends ConsumerWidget {
                     Expanded(
                       child: _Superlative(
                         emoji: '🪙',
-                        label: 'Most buy-ins', // TODO(i18n)
+                        label: t.labelMostBuyIns,
                         value: '${summary.mostBuyInsName} ×${summary.mostBuyIns}',
                       ),
                     ),
@@ -292,16 +292,16 @@ class HostResultScreen extends ConsumerWidget {
               // stats row
               Row(
                 children: <Widget>[
-                  Expanded(child: _Stat(label: 'Pot', value: '${summary.potChips}', sub: formatMoney(summary.potMoney, symbol))), // TODO(i18n)
+                  Expanded(child: _Stat(label: t.statPot, value: '${summary.potChips}', sub: formatMoney(summary.potMoney, symbol))),
                   const SizedBox(width: 8),
-                  Expanded(child: _Stat(label: 'Players', value: '${summary.playerCount}', sub: '')), // TODO(i18n)
+                  Expanded(child: _Stat(label: t.statPlayers, value: '${summary.playerCount}', sub: '')),
                   const SizedBox(width: 8),
-                  Expanded(child: _Stat(label: 'Transfers', value: '${summary.transferCount}', sub: 'min')), // TODO(i18n)
+                  Expanded(child: _Stat(label: t.statTransfers, value: '${summary.transferCount}', sub: t.statMin)),
                 ],
               ),
               const SizedBox(height: 16),
               // standings
-              Text('Standings', style: theme.textTheme.titleMedium), // TODO(i18n)
+              Text(t.sectionStandings, style: theme.textTheme.titleMedium),
               const SizedBox(height: 6),
               AppCard(
                 padding: EdgeInsets.zero,
@@ -321,7 +321,7 @@ class HostResultScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               // settle up
-              Text('Settle up', style: theme.textTheme.titleMedium), // TODO(i18n)
+              Text(t.sectionSettleUp, style: theme.textTheme.titleMedium),
               const SizedBox(height: 6),
               AppCard(
                 padding: EdgeInsets.zero,
@@ -364,7 +364,7 @@ class HostResultScreen extends ConsumerWidget {
             Center(
               child: TextButton(
                 onPressed: () => _done(context, ref),
-                child: const Text('Done'), // TODO(i18n)
+                child: Text(t.buttonDone),
               ),
             ),
           ],

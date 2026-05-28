@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import '../format.dart';
 import '../models/room.dart';
 import '../models/transfer.dart';
@@ -32,6 +33,7 @@ class _StandingRowState extends State<StandingRow> {
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations t = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final AppPalette palette = theme.extension<AppPalette>()!;
     final ResultCardData c = widget.card;
@@ -108,15 +110,15 @@ class _StandingRowState extends State<StandingRow> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                for (final Transfer t in c.receiving)
+                for (final Transfer tx in c.receiving)
                   _DetailLine(
-                      label: 'from ${t.from}', // TODO(i18n)
-                      amount: formatMoney(t.amount, widget.symbol),
+                      label: t.transferFrom(tx.from),
+                      amount: formatMoney(tx.amount, widget.symbol),
                       color: palette.win),
-                for (final Transfer t in c.paying)
+                for (final Transfer tx in c.paying)
                   _DetailLine(
-                      label: 'to ${t.to}', // TODO(i18n)
-                      amount: formatMoney(t.amount, widget.symbol),
+                      label: t.transferTo(tx.to),
+                      amount: formatMoney(tx.amount, widget.symbol),
                       color: palette.loss),
               ],
             ),

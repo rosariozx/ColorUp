@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/models/transfer.dart';
 import 'package:colorup/services/result_view.dart';
@@ -16,6 +17,8 @@ void main() {
     );
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: StandingRow(
           rank: 5,
