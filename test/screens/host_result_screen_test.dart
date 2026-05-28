@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/providers/app_providers.dart';
+import 'package:colorup/providers/currency_provider.dart';
+import 'package:colorup/services/currency_preference.dart';
 import 'package:colorup/services/room_repository.dart';
 import 'package:colorup/theme/app_theme.dart';
 import 'package:colorup/screens/host_result_screen.dart';
 
 void main() {
   testWidgets('shows winner, stats, standings, settle-up', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
     final repo = RoomRepository();
     final code = await repo.createRoom(
         startingAmount: 1000, chipsPerUnit: 50, currencySymbol: CurrencySymbol.dollar);
@@ -25,6 +31,9 @@ void main() {
       overrides: [
         roomRepositoryProvider.overrideWithValue(repo),
         hostSessionProvider.overrideWith((ref) => HostSessionNotifier()..setCode(code)),
+        currencyPreferenceProvider.overrideWith(
+            () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
+        deviceCountryProvider.overrideWithValue('US'),
       ],
       child: MaterialApp(
         theme: AppTheme.light,

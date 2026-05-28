@@ -5,7 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:colorup/app.dart';
 import 'package:colorup/theme/app_colors.dart';
 import 'package:colorup/providers/app_providers.dart';
+import 'package:colorup/providers/currency_provider.dart';
 import 'package:colorup/providers/locale_provider.dart';
+import 'package:colorup/services/currency_preference.dart';
 import 'package:colorup/services/room_defaults.dart';
 
 void main() {
@@ -17,6 +19,9 @@ void main() {
         overrides: [
           localeProvider.overrideWith((ref) => LocaleNotifier(prefs)),
           roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
+          currencyPreferenceProvider.overrideWith(
+              () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
+          deviceCountryProvider.overrideWithValue('US'),
         ],
         child: const ColorUpApp(),
       ),

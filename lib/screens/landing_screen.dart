@@ -1,16 +1,15 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
+import '../providers/currency_provider.dart';
 import '../services/create_room_inputs.dart';
-import '../services/currency_region.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 import '../widgets/chip_mark.dart';
+import '../widgets/currency_picker_button.dart';
 import '../widgets/labeled_field.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/primary_button.dart';
@@ -25,7 +24,6 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
   late final TextEditingController _chips;
   late final TextEditingController _price;
   late bool _enforceHostLocale;
-  late CurrencySymbol _currency;
 
   String? _chipsError;
   String? _priceError;
@@ -40,7 +38,6 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
     _price = TextEditingController(text: _trimPrice(defaults.buyInPrice))
       ..addListener(_onChanged);
     _enforceHostLocale = defaults.enforceHostLocale;
-    _currency = currencyForCountryCode(ui.PlatformDispatcher.instance.locale.countryCode);
   }
 
   static String _trimPrice(double v) =>
@@ -62,7 +59,12 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
     return deriveChipsPerUnit(chips, price);
   }
 
+  Future<void> _onCurrencyPicked(CurrencySymbol? choice) async {
+    await ref.read(currencyPreferenceProvider.notifier).set(choice);
+  }
+
   Future<void> _create() async {
+    final CurrencySymbol currency = ref.read(effectiveCurrencyProvider);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final int? chips = int.tryParse(_chips.text);
     final double? price = double.tryParse(_price.text);
@@ -86,7 +88,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
       final code = await repo.createRoom(
         startingAmount: chips,
         chipsPerUnit: rate,
-        currencySymbol: _currency,
+        currencySymbol: currency,
         hostLocale: hostLocale,
       );
       final server = ref.read(embeddedServerProvider);
@@ -108,12 +110,16 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
     final theme = Theme.of(context);
     final palette = theme.extension<AppPalette>()!;
     final rate = _derivedRate;
+    final CurrencySymbol effective = ref.watch(effectiveCurrencyProvider);
 
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
-        actions: const [LanguagePickerButton()],
+        actions: <Widget>[
+          CurrencyPickerButton(onPicked: _onCurrencyPicked),
+          const LanguagePickerButton(),
+        ],
       ),
       body: SafeArea(
         child: ListView(
@@ -158,7 +164,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                     key: const Key('buyInPriceField'),
                     label: 'Buy-in price', // TODO(i18n)
                     hint: 'What one buy-in costs.', // TODO(i18n)
-                    prefix: _currency.glyph,
+                    prefix: effective.glyph,
                     controller: _price,
                     decimal: true,
                     errorText: _priceError,
@@ -173,7 +179,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                     child: Text(
                       rate == null
                           ? 'Enter chips and price to see the rate.' // TODO(i18n)
-                          : 'Rate · ${formatRate(rate, _currency)}',
+                          : 'Rate · ${formatRate(rate, effective)}',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),

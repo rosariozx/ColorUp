@@ -11,11 +11,13 @@ import '../format.dart';
 import '../models/player.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
+import '../providers/currency_provider.dart';
 import '../services/host_view.dart';
 import '../services/room_repository.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 import '../widgets/branded_loader.dart';
+import '../widgets/currency_picker_button.dart';
 import '../widgets/host_hero.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/player_roster_row.dart';
@@ -300,6 +302,17 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     }
   }
 
+  Future<void> _onCurrencyPicked(CurrencySymbol? choice) async {
+    await ref.read(currencyPreferenceProvider.notifier).set(choice);
+    final String? code = ref.read(hostSessionProvider).code;
+    if (code == null) return;
+    final CurrencySymbol effective = ref.read(effectiveCurrencyProvider);
+    await ref.read(roomRepositoryProvider)
+        .updateRoomCurrency(code: code, symbol: effective);
+    if (!mounted) return;
+    ref.read(hostSessionProvider.notifier).bump();
+  }
+
   void _copyLink() {
     if (joinUrl != null) Clipboard.setData(ClipboardData(text: joinUrl!));
   }
@@ -344,7 +357,10 @@ class _HostScreenState extends ConsumerState<HostScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: _leaving ? null : _leaveRoom,
         ),
-        actions: const <Widget>[LanguagePickerButton()],
+        actions: <Widget>[
+          CurrencyPickerButton(onPicked: _onCurrencyPicked),
+          const LanguagePickerButton(),
+        ],
       ),
       body: SafeArea(
         child: ListView(

@@ -12,9 +12,11 @@ import 'package:share_plus/share_plus.dart';
 import '../format.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
+import '../providers/currency_provider.dart';
 import '../services/result_view.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
+import '../widgets/currency_picker_button.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/result_share_card.dart';
@@ -141,6 +143,16 @@ class HostResultScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _onCurrencyPicked(WidgetRef ref, CurrencySymbol? choice) async {
+    await ref.read(currencyPreferenceProvider.notifier).set(choice);
+    final String? code = ref.read(hostSessionProvider).code;
+    if (code == null) return;
+    final CurrencySymbol effective = ref.read(effectiveCurrencyProvider);
+    await ref.read(roomRepositoryProvider)
+        .updateRoomCurrency(code: code, symbol: effective);
+    ref.read(hostSessionProvider.notifier).bump();
+  }
+
   void _done(BuildContext context, WidgetRef ref) {
     ref.read(hostSessionProvider.notifier).clear();
     context.go('/');
@@ -172,7 +184,10 @@ class HostResultScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(t.resultAppBar),
         automaticallyImplyLeading: false,
-        actions: const <Widget>[LanguagePickerButton()],
+        actions: <Widget>[
+          CurrencyPickerButton(onPicked: (c) => _onCurrencyPicked(ref, c)),
+          const LanguagePickerButton(),
+        ],
       ),
       body: SafeArea(
         child: ListView(
