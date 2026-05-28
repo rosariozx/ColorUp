@@ -208,7 +208,7 @@ class HostResultScreen extends ConsumerWidget {
                       style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 2),
                   Text('${t.resultRoomLabel(room.code)} · $dateLabel · $configLabel',
-                      style: TextStyle(fontSize: 11, color: palette.muted)),
+                      style: TextStyle(fontSize: 12.5, color: palette.muted)),
                 ],
               ),
             ),
@@ -238,20 +238,20 @@ class HostResultScreen extends ConsumerWidget {
                   ),
                   child: Row(
                     children: <Widget>[
-                      const Text('🏆', style: TextStyle(fontSize: 20)),
+                      const Text('🏆', style: TextStyle(fontSize: 22)),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(t.labelBiggestWinner,
-                                style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                                style: const TextStyle(color: Colors.white70, fontSize: 11)),
                             Text(summary.winner!.name,
                                 style: const TextStyle(
                                     color: Colors.white,
                                     fontFamily: 'PlusJakartaSans',
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 15)),
+                                    fontSize: 17)),
                           ],
                         ),
                       ),
@@ -260,7 +260,7 @@ class HostResultScreen extends ConsumerWidget {
                               color: Colors.white,
                               fontFamily: 'DMMono',
                               fontWeight: FontWeight.w700,
-                              fontSize: 15)),
+                              fontSize: 17)),
                     ],
                   ),
                 ),
@@ -330,16 +330,19 @@ class HostResultScreen extends ConsumerWidget {
                     for (int i = 0; i < transfers.length; i++) ...<Widget>[
                       if (i > 0) Divider(height: 1, color: palette.border),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
                         child: Row(
                           children: <Widget>[
                             Expanded(
                               child: Text('${transfers[i].from} → ${transfers[i].to}',
-                                  style: const TextStyle(fontWeight: FontWeight.w500)),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w500, fontSize: 15)),
                             ),
                             Text(formatMoney(transfers[i].amount, symbol),
                                 style: const TextStyle(
-                                    fontFamily: 'DMMono', fontWeight: FontWeight.w700)),
+                                    fontFamily: 'DMMono',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15)),
                           ],
                         ),
                       ),
@@ -351,7 +354,7 @@ class HostResultScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 Text(t.adjustmentNote(room.settlement!.adjustmentChips!),
                     style: TextStyle(
-                        fontStyle: FontStyle.italic, fontSize: 12, color: palette.muted),
+                        fontStyle: FontStyle.italic, fontSize: 13, color: palette.muted),
                     textAlign: TextAlign.center),
               ],
             ],
@@ -407,9 +410,9 @@ class _Superlative extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(label, style: TextStyle(fontSize: 9, color: palette.muted)),
+                Text(label, style: TextStyle(fontSize: 10.5, color: palette.muted)),
                 Text(value,
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                     overflow: TextOverflow.ellipsis),
               ],
             ),
@@ -430,8 +433,11 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final AppPalette palette = theme.extension<AppPalette>()!;
+    // sub falls back to a non-breaking space so all three stats keep the same
+    // height even when one of them has nothing to show under its value.
+    final String subText = sub.isEmpty ? ' ' : sub;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
@@ -440,13 +446,15 @@ class _Stat extends StatelessWidget {
       child: Column(
         children: <Widget>[
           Text(label.toUpperCase(),
-              style: TextStyle(fontSize: 8, letterSpacing: 0.8, color: palette.muted)),
-          const SizedBox(height: 2),
+              style: TextStyle(
+                  fontSize: 10.5, letterSpacing: 0.9, color: palette.muted)),
+          const SizedBox(height: 3),
           Text(value,
               style: const TextStyle(
-                  fontFamily: 'DMMono', fontWeight: FontWeight.w700, fontSize: 15)),
-          if (sub.isNotEmpty)
-            Text(sub, style: TextStyle(fontSize: 9, color: palette.muted)),
+                  fontFamily: 'DMMono', fontWeight: FontWeight.w700, fontSize: 19)),
+          const SizedBox(height: 1),
+          Text(subText,
+              style: TextStyle(fontSize: 11, color: palette.muted)),
         ],
       ),
     );

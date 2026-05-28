@@ -52,26 +52,26 @@ class _StandingRowState extends State<StandingRow> {
           key: const Key('standingHeader'),
           onTap: () => setState(() => _open = !_open),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               children: <Widget>[
                 SizedBox(
-                  width: 16,
+                  width: 18,
                   child: Text('${widget.rank}',
                       style: TextStyle(
-                          fontFamily: 'DMMono', fontSize: 12, color: palette.muted)),
+                          fontFamily: 'DMMono', fontSize: 13, color: palette.muted)),
                 ),
                 CircleAvatar(
-                  radius: 13,
+                  radius: 14,
                   backgroundColor: theme.colorScheme.primary,
                   child: Text(initial,
                       style: const TextStyle(
                           color: Colors.white,
                           fontFamily: 'PlusJakartaSans',
                           fontWeight: FontWeight.w700,
-                          fontSize: 11)),
+                          fontSize: 12)),
                 ),
-                const SizedBox(width: 9),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,11 +81,12 @@ class _StandingRowState extends State<StandingRow> {
                         children: <Widget>[
                           Text(c.name,
                               style: const TextStyle(
-                                  fontWeight: FontWeight.w600, fontSize: 13.5)),
+                                  fontWeight: FontWeight.w600, fontSize: 15)),
                           Text(formatSigned(c.netMoney, widget.symbol),
                               style: TextStyle(
                                   fontFamily: 'DMMono',
                                   fontWeight: FontWeight.w600,
+                                  fontSize: 15,
                                   color: netColor)),
                         ],
                       ),
@@ -180,10 +181,10 @@ class _DetailLine extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
-          Text(label, style: TextStyle(fontSize: 12, color: palette.muted)),
+          Text(label, style: TextStyle(fontSize: 13, color: palette.muted)),
           Text(amount,
               style: TextStyle(
-                  fontFamily: 'DMMono', fontSize: 12, color: color)),
+                  fontFamily: 'DMMono', fontSize: 13, color: color)),
         ],
       ),
     );
