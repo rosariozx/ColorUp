@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 
@@ -25,12 +26,13 @@ class HostHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final AppPalette palette = theme.extension<AppPalette>()!;
+    final AppLocalizations t = AppLocalizations.of(context);
 
     return AppCard(
       child: Column(
         children: <Widget>[
           Text(
-            'SCAN TO JOIN · ROOM', // TODO(i18n)
+            t.scanToJoinRoom,
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 10,
@@ -73,7 +75,7 @@ class HostHero extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(11)),
                   ),
-                  child: const Text('Copy link'), // TODO(i18n)
+                  child: Text(t.copyLink),
                 ),
               ),
               const SizedBox(width: 8),
@@ -82,7 +84,7 @@ class HostHero extends StatelessWidget {
                   key: const Key('heroShare'),
                   onPressed: onShare,
                   icon: const Icon(Icons.ios_share, size: 16),
-                  label: const Text('Share'), // TODO(i18n)
+                  label: Text(t.shareLabel),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: theme.colorScheme.primary,
                     side: BorderSide(color: theme.colorScheme.primary),
@@ -117,7 +119,7 @@ class HostHero extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                'Ready to scan', // TODO(i18n)
+                t.readyToScan,
                 style: TextStyle(fontSize: 11, color: palette.muted),
               ),
             ],

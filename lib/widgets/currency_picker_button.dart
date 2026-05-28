@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import '../models/room.dart';
 import '../providers/currency_provider.dart';
 import '../theme/app_palette.dart';
@@ -48,55 +49,59 @@ class CurrencyPickerButton extends ConsumerWidget {
   Future<void> _openSheet(BuildContext context) async {
     final _Choice? result = await showModalBottomSheet<_Choice>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Text(
-                'Currency', // TODO(i18n)
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
+      builder: (ctx) {
+        final AppLocalizations t = AppLocalizations.of(ctx);
+        final Map<CurrencySymbol, String> labels = <CurrencySymbol, String>{
+          CurrencySymbol.yuan: t.currencyYuan,
+          CurrencySymbol.dollar: t.currencyDollar,
+          CurrencySymbol.euro: t.currencyEuro,
+          CurrencySymbol.pound: t.currencyPound,
+        };
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Text(
+                  t.currencySheetTitle,
+                  style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
                 ),
               ),
-            ),
-            ListTile(
-              title: const Text('Auto'), // TODO(i18n)
-              subtitle: const Text('From your device region.'), // TODO(i18n)
-              onTap: () => Navigator.of(ctx).pop(const _Choice(null)),
-            ),
-            for (final entry in const <MapEntry<CurrencySymbol, String>>[
-              MapEntry(CurrencySymbol.yuan, 'Yuan'),
-              MapEntry(CurrencySymbol.dollar, 'Dollar'),
-              MapEntry(CurrencySymbol.euro, 'Euro'),
-              MapEntry(CurrencySymbol.pound, 'Pound'),
-            ])
               ListTile(
-                leading: SizedBox(
-                  width: 22,
-                  child: Center(
-                    child: Text(
-                      entry.key.glyph,
-                      style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
+                title: Text(t.currencyAuto),
+                subtitle: Text(t.currencyAutoSubtitle),
+                onTap: () => Navigator.of(ctx).pop(const _Choice(null)),
+              ),
+              for (final entry in labels.entries)
+                ListTile(
+                  leading: SizedBox(
+                    width: 22,
+                    child: Center(
+                      child: Text(
+                        entry.key.glyph,
+                        style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
                   ),
+                  title: Text(entry.value),
+                  onTap: () => Navigator.of(ctx).pop(_Choice(entry.key)),
                 ),
-                title: Text(entry.value), // TODO(i18n)
-                onTap: () => Navigator.of(ctx).pop(_Choice(entry.key)),
-              ),
-          ],
-        ),
-        ),
-      ),
+            ],
+          ),
+          ),
+        );
+      },
     );
     if (result == null) return; // dismissed
     onPicked(result.value);

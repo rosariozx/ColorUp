@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import '../theme/app_palette.dart';
 import 'app_card.dart';
 
@@ -6,12 +7,12 @@ import 'app_card.dart';
 class WifiErrorPanel extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
-  final String retryLabel;
+  final String? retryLabel;
   const WifiErrorPanel({
     super.key,
     required this.message,
     required this.onRetry,
-    this.retryLabel = 'Retry', // TODO(i18n)
+    this.retryLabel,
   });
 
   @override
@@ -33,7 +34,7 @@ class WifiErrorPanel extends StatelessWidget {
             key: const Key('wifiRetry'),
             onPressed: onRetry,
             icon: const Icon(Icons.refresh, size: 16),
-            label: Text(retryLabel),
+            label: Text(retryLabel ?? AppLocalizations.of(context).buttonRetry),
             style: OutlinedButton.styleFrom(
               side: BorderSide(color: theme.colorScheme.primary),
               foregroundColor: theme.colorScheme.primary,
