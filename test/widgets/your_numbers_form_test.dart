@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/theme/app_theme.dart';
 import 'package:colorup/widgets/your_numbers_form.dart';
@@ -14,6 +15,8 @@ Future<void> _pump(WidgetTester tester, void Function(String, int, int) onSubmit
     {bool nameLocked = false, String? initialName}) async {
   await tester.pumpWidget(MaterialApp(
     theme: AppTheme.light,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: YourNumbersForm(
         initialName: initialName,

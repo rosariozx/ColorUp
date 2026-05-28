@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/models/player.dart';
 import 'package:colorup/theme/app_theme.dart';
@@ -25,6 +26,8 @@ void main() {
     var absented = 0;
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: PlayerRosterRow(
           player: _submitted(),

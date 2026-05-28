@@ -178,7 +178,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              "Edit ${p.name}'s numbers", // TODO(i18n)
+              AppLocalizations.of(ctx).editPlayerSheetTitle(p.name),
               style: Theme.of(ctx).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
@@ -188,7 +188,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
               initialBuyIns: p.submission?.buyInCount ?? 1,
               initialChips: p.submission?.remainingChips,
               config: room.config,
-              submitLabel: 'Update', // TODO(i18n)
+              submitLabel: AppLocalizations.of(ctx).buttonUpdate,
               onSubmit: (name, buyIns, chips) async {
                 await ref.read(roomRepositoryProvider).submitPlayer(
                       code: code,
@@ -348,7 +348,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         .length;
     final bool canSettle = activeSubmissions >= 2;
     final String configLabel =
-        '${room.config.startingAmount} chips · ${buyInPriceLabel(room.config)} buy-in'; // TODO(i18n)
+        t.configPillLabel(room.config.startingAmount, buyInPriceLabel(room.config));
 
     return Scaffold(
       appBar: AppBar(
@@ -377,9 +377,9 @@ class _HostScreenState extends ConsumerState<HostScreen> {
             else if (error != null)
               WifiErrorPanel(message: error!, onRetry: _retryConnect)
             else
-              const BrandedLoader(messages: <String>[
-                'Starting your room…', // TODO(i18n)
-                'Finding your Wi-Fi address…', // TODO(i18n)
+              BrandedLoader(messages: <String>[
+                t.loaderStartingRoom,
+                t.loaderFindingWifi,
               ]),
             const SizedBox(height: 16),
 
@@ -390,7 +390,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          'YOUR NUMBERS', // TODO(i18n)
+                          t.yourNumbersTitle,
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 10,
@@ -407,7 +407,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                           initialChips: _mySubmission(room)?.remainingChips,
                           config: room.config,
                           submitLabel:
-                              _myName == null ? 'Save' : 'Update', // TODO(i18n)
+                              _myName == null ? t.buttonSave : t.buttonUpdate,
                           errorText: _myCardError,
                           onSubmit: _submitMyCard,
                         ),
@@ -455,7 +455,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    '${prog.entered} of ${prog.active} in', // TODO(i18n)
+                    t.progressNOfM(prog.entered, prog.active),
                     style: TextStyle(fontSize: 11, color: palette.muted),
                   ),
                 ],
@@ -472,7 +472,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                     Text(t.rosterEmpty, style: TextStyle(color: palette.muted)),
                     const SizedBox(height: 4),
                     Text(
-                      'Players appear here automatically — no need to refresh.', // TODO(i18n)
+                      t.playersAppearAutomatically,
                       style: TextStyle(fontSize: 11, color: palette.muted),
                       textAlign: TextAlign.center,
                     ),
@@ -525,6 +525,7 @@ class _ReconciliationLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations t = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final AppPalette palette = theme.extension<AppPalette>()!;
     final bool ok = rec.balanced;
@@ -543,14 +544,14 @@ class _ReconciliationLine extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
           Text(
-            'Chips on table', // TODO(i18n)
+            t.chipsOnTable,
             style: TextStyle(
                 fontSize: 12.5, color: fg, fontWeight: FontWeight.w500),
           ),
           Text(
             ok
                 ? '${rec.enteredChips} / ${rec.expectedChips} ✓'
-                : '${rec.enteredChips} / ${rec.expectedChips} · off by ${rec.deltaChips.abs()}', // TODO(i18n)
+                : '${rec.enteredChips} / ${rec.expectedChips} · ${t.offByN(rec.deltaChips.abs())}',
             style: TextStyle(
                 fontFamily: 'DMMono',
                 fontSize: 12.5,
@@ -623,6 +624,7 @@ class _MySummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations t = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final AppPalette palette = theme.extension<AppPalette>()!;
     Player? me;
@@ -631,9 +633,9 @@ class _MySummary extends StatelessWidget {
     }
     final PlayerSubmission? s = me?.submission;
     double? net;
-    String sub = 'Waiting'; // TODO(i18n)
+    String sub = t.statusWaiting;
     if (s != null && !s.markedAbsent) {
-      sub = '${s.buyInCount} buy-in(s) · ${s.remainingChips} chips'; // TODO(i18n)
+      sub = t.rosterRowStatus(s.buyInCount, s.remainingChips);
       net = (s.remainingChips - s.buyInCount * room.config.startingAmount) /
           room.config.chipsPerUnit;
     }
@@ -644,7 +646,7 @@ class _MySummary extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                'YOUR NUMBERS', // TODO(i18n)
+                t.yourNumbersTitle,
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 10,
@@ -675,7 +677,7 @@ class _MySummary extends StatelessWidget {
           ),
         TextButton(
             onPressed: onEdit,
-            child: const Text('Edit')), // TODO(i18n)
+            child: Text(t.buttonEdit)),
       ],
     );
   }

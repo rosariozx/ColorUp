@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import '../format.dart';
 import '../models/player.dart';
 import '../models/room.dart';
@@ -22,6 +23,7 @@ class PlayerRosterRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations t = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final AppPalette palette = theme.extension<AppPalette>()!;
     final PlayerSubmission? s = player.submission;
@@ -30,11 +32,11 @@ class PlayerRosterRow extends StatelessWidget {
     String sub;
     double? net;
     if (s == null) {
-      sub = 'Waiting'; // TODO(i18n)
+      sub = t.statusWaiting;
     } else if (absent) {
-      sub = 'Absent'; // TODO(i18n)
+      sub = t.statusAbsent;
     } else {
-      sub = '${s.buyInCount} buy-in(s) · ${s.remainingChips} chips'; // TODO(i18n)
+      sub = t.rosterRowStatus(s.buyInCount, s.remainingChips);
       net = (s.remainingChips - s.buyInCount * config.startingAmount) /
           config.chipsPerUnit;
     }
@@ -76,14 +78,14 @@ class PlayerRosterRow extends StatelessWidget {
               if (v == 'absent') onAbsent();
             },
             itemBuilder: (context) => <PopupMenuEntry<String>>[
-              const PopupMenuItem<String>(
+              PopupMenuItem<String>(
                 value: 'edit',
-                child: Text('Edit numbers'), // TODO(i18n)
+                child: Text(t.menuEditNumbers),
               ),
               if (!absent)
-                const PopupMenuItem<String>(
+                PopupMenuItem<String>(
                   value: 'absent',
-                  child: Text('Mark absent'), // TODO(i18n)
+                  child: Text(t.menuMarkAbsent),
                 ),
             ],
           ),

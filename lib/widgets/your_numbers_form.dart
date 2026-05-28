@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:colorup/l10n/app_localizations.dart';
 import '../format.dart';
 import '../models/room.dart';
 import '../theme/app_palette.dart';
@@ -83,6 +84,7 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations t = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final AppPalette palette = theme.extension<AppPalette>()!;
     final double? net = _net;
@@ -124,7 +126,7 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        label('Your name'),
+        label(t.yourName),
         const SizedBox(height: 6),
         TextField(
           key: const Key('ynName'),
@@ -138,7 +140,7 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
           ),
         ),
         const SizedBox(height: 14),
-        label('Buy-ins'),
+        label(t.buyInsLabel),
         StepperField(
           value: _buyIns,
           min: 1,
@@ -149,14 +151,14 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            label('Remaining chips'),
+            label(t.remainingChipsLabel),
             InkWell(
               key: const Key('ynLostItAll'),
               onTap: () {
                 _chips.text = '0'; // listener fires _refresh automatically
               },
               child: Text(
-                'Lost it all (0)',
+                t.lostItAllZero,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -175,13 +177,13 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
             FilteringTextInputFormatter.digitsOnly
           ],
           style: const TextStyle(fontFamily: 'DMMono'),
-          decoration: deco(suffix: 'chips'),
+          decoration: deco(suffix: t.chipsSuffix),
         ),
         if (_overMax)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'More chips than are in the game. Double-check.',
+              t.tooManyChipsWarn,
               style: TextStyle(fontSize: 11, color: palette.muted),
             ),
           ),
@@ -195,7 +197,7 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Text('Your net',
+              Text(t.yourNet,
                   style: TextStyle(color: palette.muted, fontSize: 12)),
               Text(
                 net == null
