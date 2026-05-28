@@ -75,7 +75,18 @@ class HostResultScreen extends ConsumerWidget {
       );
     } catch (e, st) {
       debugPrint('share result image failed: $e\n$st');
-      messenger.showSnackBar(SnackBar(content: Text('${t.shareFailed}\n$e')));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(t.shareFailed),
+          action: SnackBarAction(
+            label: t.buttonCopyAsText,
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: _resultText(t, room)));
+            },
+          ),
+          duration: const Duration(seconds: 6),
+        ),
+      );
     } finally {
       entry.remove();
     }

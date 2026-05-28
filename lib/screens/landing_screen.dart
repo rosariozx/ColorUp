@@ -63,6 +63,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
   }
 
   Future<void> _create() async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final int? chips = int.tryParse(_chips.text);
     final double? price = double.tryParse(_price.text);
     setState(() {
@@ -93,7 +94,11 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
       ref.read(hostSessionProvider.notifier).setCode(code);
       if (mounted) context.go('/room');
     } catch (e) {
-      if (mounted) setState(() => _creating = false);
+      if (!mounted) return;
+      setState(() => _creating = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Couldn\'t create the room: $e')), // TODO(i18n)
+      );
     }
   }
 
