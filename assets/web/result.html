@@ -13,51 +13,110 @@
 (function () {
   const T = window.T || {};
   function t(k) { return T[k] || k; }
-  function fmt(tmpl, vars) {
+  function fmt(s, vars) {
     return Object.entries(vars).reduce(
       (acc, [k, v]) => acc.split('{' + k + '}').join(String(v)),
-      tmpl
+      s
     );
   }
-  function escapeHtml(s) {
+  function esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  const data = JSON.parse(document.getElementById('result-root').dataset.payload);
   const root = document.getElementById('result-root');
+  const data = JSON.parse(root.dataset.payload);
   root.innerHTML = '';
-  const header = document.createElement('div');
-  const configLine = fmt(t('configFmt'), {
-    chips: data.startingAmount,
-    ratio: data.chipsPerUnit,
-    symbol: data.symbol,
-  });
-  const adjustmentLine = data.adjustmentChips != null
-    ? `<div class="note">${escapeHtml(fmt(t('adjustmentFmt'), {chips: data.adjustmentChips}))}</div>`
-    : '';
-  header.innerHTML = `<div class="label">${escapeHtml(t('room') + ' ' + data.code)}</div><h1>${escapeHtml(t('settlement'))}</h1>
-    <div class="muted" style="font-size:0.85rem">${escapeHtml(configLine)}</div>
-    ${adjustmentLine}`;
-  root.appendChild(header);
-  const fmtMoney = (n) => `${n > 0 ? '+' : n < 0 ? '-' : ''}${data.symbol}${Math.abs(n).toFixed(2)}`;
-  for (const c of data.cards) {
-    const card = document.createElement('div');
-    card.className = 'card';
-    let inner = `<div class="row"><div><strong>${escapeHtml(c.name)}</strong></div>
-      <div class="mono ${c.netMoney > 0 ? 'pos' : c.netMoney < 0 ? 'neg' : 'muted'}">${escapeHtml(fmtMoney(c.netMoney))}</div></div>`;
-    if (c.receiving.length) {
-      inner += `<div class="section"><div class="label">${escapeHtml(t('receives'))}</div>` +
-        c.receiving.map(tx => `<div class="row"><span>${escapeHtml(tx.from)}</span><span class="mono">${escapeHtml(data.symbol + tx.amount.toFixed(2))}</span></div>`).join('') +
-        `</div>`;
+
+  const symbol = data.symbol;
+  const fmtMoney = n => `${n > 0 ? '+' : n < 0 ? '-' : ''}${symbol}${Math.abs(n).toFixed(2)}`;
+
+  // The viewer's name: stored in sessionStorage by player.js.
+  const nameKey = `colorup:name:${data.code}`;
+  const me = sessionStorage.getItem(nameKey);
+  const myCard = me ? data.cards.find(c => c.name.toLowerCase() === me.toLowerCase()) : null;
+
+  function header() {
+    const configLine = fmt(t('configFmt'), {
+      chips: data.startingAmount,
+      ratio: data.chipsPerUnit,
+      symbol,
+    });
+    const adj = data.adjustmentChips != null
+      ? `<div class="note" style="margin-top:0.35rem">${esc(fmt(t('adjustmentFmt'), { chips: data.adjustmentChips }))}</div>`
+      : '';
+    return `<div>
+      <div class="label">${esc(fmt(t('roomDot'), { code: data.code, name: me || '' }))}</div>
+      <h1 style="margin-top:0.4rem">${esc(t('settlement'))}</h1>
+      <div class="muted" style="font-size:0.85rem">${esc(configLine)}</div>
+      ${adj}
+    </div>`;
+  }
+
+  function mineBlock() {
+    if (!myCard) return '';
+    const sign = myCard.netMoney > 0 ? 'win' : myCard.netMoney < 0 ? 'loss' : 'muted';
+    let detail = '';
+    if (myCard.paying.length) {
+      detail += `<div class="section"><div class="label">${esc(t('youPay'))}</div>` +
+        myCard.paying.map(tx =>
+          `<div class="row"><span class="name">${esc(tx.to)}</span><span class="mono loss">${esc(symbol + tx.amount.toFixed(2))}</span></div>`
+        ).join('') + `</div>`;
     }
-    if (c.paying.length) {
-      inner += `<div class="section"><div class="label">${escapeHtml(t('pays'))}</div>` +
-        c.paying.map(tx => `<div class="row"><span>${escapeHtml(tx.to)}</span><span class="mono">${escapeHtml(data.symbol + tx.amount.toFixed(2))}</span></div>`).join('') +
-        `</div>`;
+    if (myCard.receiving.length) {
+      detail += `<div class="section"><div class="label">${esc(t('youReceive'))}</div>` +
+        myCard.receiving.map(tx =>
+          `<div class="row"><span class="name">${esc(tx.from)}</span><span class="mono win">${esc(symbol + tx.amount.toFixed(2))}</span></div>`
+        ).join('') + `</div>`;
     }
-    if (!c.receiving.length && !c.paying.length) inner += `<div class="muted section">${escapeHtml(t('even'))}</div>`;
-    card.innerHTML = inner;
-    root.appendChild(card);
+    return `<div class="you-finished">
+      <div class="label">${esc(t('youFinished'))}</div>
+      <div class="amount ${sign}">${esc(fmtMoney(myCard.netMoney))}</div>
+    </div>
+    <div class="card">${detail || `<div class="muted">${esc(t('even'))}</div>`}</div>`;
+  }
+
+  function peekBlock() {
+    const rows = data.cards.map(c => {
+      const sign = c.netMoney > 0 ? 'win' : c.netMoney < 0 ? 'loss' : 'muted';
+      return `<div class="peek-row"><span class="name">${esc(c.name)}</span>` +
+        `<span class="mono ${sign}">${esc(fmtMoney(c.netMoney))}</span></div>`;
+    }).join('');
+    return `<button class="peek-toggle" id="peekBtn">${esc(t('peekShow'))}</button>
+      <div class="peek-list" id="peekList" hidden>${rows}</div>`;
+  }
+
+  function shareBlock() {
+    if (!myCard) return '';
+    return `<button class="primary" id="shareBtn" style="margin-top:1rem">${esc(t('shareMyResult'))}</button>`;
+  }
+
+  root.insertAdjacentHTML('beforeend', header());
+  if (myCard) root.insertAdjacentHTML('beforeend', mineBlock());
+  root.insertAdjacentHTML('beforeend', `<div style="margin-top:1.2rem">${peekBlock()}</div>`);
+  root.insertAdjacentHTML('beforeend', shareBlock());
+
+  // Peek toggle
+  const peekBtn = document.getElementById('peekBtn');
+  const peekList = document.getElementById('peekList');
+  if (peekBtn && peekList) {
+    peekBtn.addEventListener('click', () => {
+      const show = peekList.hasAttribute('hidden');
+      if (show) peekList.removeAttribute('hidden'); else peekList.setAttribute('hidden', '');
+      peekBtn.textContent = show ? t('peekHide') : t('peekShow');
+    });
+  }
+
+  // Share
+  const shareBtn = document.getElementById('shareBtn');
+  if (shareBtn && myCard) {
+    shareBtn.addEventListener('click', async () => {
+      const text = fmt(t('shareCaption'), { amount: fmtMoney(myCard.netMoney), code: data.code });
+      if (navigator.share) {
+        try { await navigator.share({ text }); } catch (_) {}
+      } else if (navigator.clipboard) {
+        try { await navigator.clipboard.writeText(text); shareBtn.textContent = '✓'; } catch (_) {}
+      }
+    });
   }
 })();
 </script>
