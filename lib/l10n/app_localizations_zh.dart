@@ -356,9 +356,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statTransfers => '转账';
 
   @override
-  String get statMin => '最少';
-
-  @override
   String get sectionStandings => '排名';
 
   @override

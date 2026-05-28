@@ -740,12 +740,6 @@ abstract class AppLocalizations {
   /// **'Transfers'**
   String get statTransfers;
 
-  /// No description provided for @statMin.
-  ///
-  /// In en, this message translates to:
-  /// **'min'**
-  String get statMin;
-
   /// No description provided for @sectionStandings.
   ///
   /// In en, this message translates to:

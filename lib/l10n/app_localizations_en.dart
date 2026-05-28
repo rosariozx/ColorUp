@@ -365,9 +365,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statTransfers => 'Transfers';
 
   @override
-  String get statMin => 'min';
-
-  @override
   String get sectionStandings => 'Standings';
 
   @override

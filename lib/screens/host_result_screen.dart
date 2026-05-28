@@ -300,7 +300,7 @@ class HostResultScreen extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Expanded(child: _Stat(label: t.statPlayers, value: '${summary.playerCount}', sub: '')),
                     const SizedBox(width: 8),
-                    Expanded(child: _Stat(label: t.statTransfers, value: '${summary.transferCount}', sub: t.statMin)),
+                    Expanded(child: _Stat(label: t.statTransfers, value: '${summary.transferCount}', sub: '')),
                   ],
                 ),
               ),

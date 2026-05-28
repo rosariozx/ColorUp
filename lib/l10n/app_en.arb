@@ -178,7 +178,6 @@
   "statPot": "Pot",
   "statPlayers": "Players",
   "statTransfers": "Transfers",
-  "statMin": "min",
   "sectionStandings": "Standings",
   "sectionSettleUp": "Settle up",
   "transferFrom": "from {name}",

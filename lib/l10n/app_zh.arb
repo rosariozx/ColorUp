@@ -107,7 +107,6 @@
   "statPot": "彩池",
   "statPlayers": "玩家",
   "statTransfers": "转账",
-  "statMin": "最少",
   "sectionStandings": "排名",
   "sectionSettleUp": "支付清单",
   "transferFrom": "来自 {name}",
