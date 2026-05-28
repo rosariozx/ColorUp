@@ -168,7 +168,7 @@
 
     document.getElementById('submit').addEventListener('click', async () => {
       const v = remaining.value.trim();
-      if (v === '' || isNaN(Number(v))) return showError(t('enterAName')); // generic fallback
+      if (v === '' || isNaN(Number(v))) return showError(t('enterChipsValue'));
       const remainingChips = Number(v);
       const r = await post('/api/submit', { code, name, buyInCount: buyIns, remainingChips });
       if (!r.ok) return showError(r.error);
@@ -199,18 +199,29 @@
     async function tick() {
       try {
         const s = await fetchStatus();
-        if (reconnecting) { reconnecting = false; renderWaiting(name); return; }
+        if (reconnecting) {
+          // Resume from a network blip: tear down THIS poll and restart fresh
+          // so we don't leak parallel intervals across reconnects.
+          reconnecting = false;
+          clearInterval(poll);
+          renderWaiting(name);
+          return;
+        }
         if (s.status === 'settled') {
           if (navigator.vibrate) navigator.vibrate(40);
           clearInterval(poll);
           window.location.href = `/r/${code}/result`;
           return;
         }
+        // Defensive: if the user navigated away (e.g. tapped Edit) the DOM
+        // nodes below are gone — bail rather than throw + bounce to reconnect.
+        const progFill = document.getElementById('progFill');
+        if (!progFill) { clearInterval(poll); return; }
         lastConfig = s.config;
         const me = (s.players || []).find(p => p.name === name);
         const active = (s.players || []).filter(p => !p.absent);
         const entered = active.filter(p => p.submitted).length;
-        document.getElementById('progFill').style.width = active.length === 0 ? '0%' : `${Math.round(100 * entered / active.length)}%`;
+        progFill.style.width = active.length === 0 ? '0%' : `${Math.round(100 * entered / active.length)}%`;
         document.getElementById('progText').textContent = fmt(t('progressNIn'), { entered, active: active.length });
         if (me && me.submitted) {
           const chipsIn = me.buyInCount * s.config.startingAmount;
@@ -225,12 +236,15 @@
     }
 
     document.getElementById('editMine').addEventListener('click', async () => {
+      // Stop the waiting poll before swapping the DOM out — otherwise the
+      // next tick fires against missing nodes and the user gets bounced to
+      // the Reconnecting screen mid-edit.
+      clearInterval(poll);
       try {
         const s = await fetchStatus();
         const me = (s.players || []).find(p => p.name === name);
         renderSubmit(name, s.config, me && me.submitted ? me : undefined);
       } catch (_) {
-        reconnecting = true;
         renderReconnecting();
       }
     });
