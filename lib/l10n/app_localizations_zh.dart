@@ -257,9 +257,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lostItAllZero => '全输光 (0)';
 
   @override
-  String get buyInsHint => '你买入了几次（默认 1 次）。';
-
-  @override
   String get yourNet => '你的净盈亏';
 
   @override

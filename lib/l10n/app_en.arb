@@ -131,7 +131,6 @@
   "buyInsLabel": "Buy-ins",
   "remainingChipsLabel": "Remaining chips",
   "lostItAllZero": "Lost it all (0)",
-  "buyInsHint": "How many times you bought in (default 1).",
   "yourNet": "Your net",
   "tooManyChipsWarn": "More chips than are in the game. Double-check.",
   "scanToJoinRoom": "SCAN TO JOIN · ROOM",

@@ -554,12 +554,6 @@ abstract class AppLocalizations {
   /// **'Lost it all (0)'**
   String get lostItAllZero;
 
-  /// No description provided for @buyInsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'How many times you bought in (default 1).'**
-  String get buyInsHint;
-
   /// No description provided for @yourNet.
   ///
   /// In en, this message translates to:

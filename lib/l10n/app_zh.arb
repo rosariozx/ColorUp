@@ -76,7 +76,6 @@
   "buyInsLabel": "买入次数",
   "remainingChipsLabel": "剩余筹码",
   "lostItAllZero": "全输光 (0)",
-  "buyInsHint": "你买入了几次（默认 1 次）。",
   "yourNet": "你的净盈亏",
   "tooManyChipsWarn": "筹码数超过了游戏中的总数，请再次确认。",
   "scanToJoinRoom": "扫码加入 · 房间",

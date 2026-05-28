@@ -264,9 +264,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lostItAllZero => 'Lost it all (0)';
 
   @override
-  String get buyInsHint => 'How many times you bought in (default 1).';
-
-  @override
   String get yourNet => 'Your net';
 
   @override
