@@ -52,12 +52,14 @@ class RoomConfig {
     double? chipsPerUnit,
     CurrencySymbol? currencySymbol,
     String? hostLocale,
+    List<ChipDenomination>? chipDenominations,
   }) {
     return RoomConfig(
       startingAmount: startingAmount ?? this.startingAmount,
       chipsPerUnit: chipsPerUnit ?? this.chipsPerUnit,
       currencySymbol: currencySymbol ?? this.currencySymbol,
       hostLocale: hostLocale ?? this.hostLocale,
+      chipDenominations: chipDenominations ?? this.chipDenominations,
     );
   }
 }

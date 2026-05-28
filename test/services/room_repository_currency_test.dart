@@ -17,4 +17,14 @@ void main() {
     expect(repo.snapshot(code)!.config.chipsPerUnit, 50);
     expect(repo.snapshot(code)!.config.startingAmount, 1000);
   });
+
+  test('updateRoomCurrency throws roomNotFound for unknown code', () async {
+    final repo = RoomRepository();
+    expect(
+      () => repo.updateRoomCurrency(
+          code: 'XXXX', symbol: CurrencySymbol.yuan),
+      throwsA(isA<RoomError>().having(
+          (e) => e.code, 'code', RoomErrorCode.roomNotFound)),
+    );
+  });
 }
