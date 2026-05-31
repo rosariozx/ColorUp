@@ -109,19 +109,19 @@ Discard-confirm dialog (when tapping Create with active room): title "Start a ne
 
 ### History screen (`/history`) — NEW
 
-Visual reference: `history-rows-v4.html` (left frame — "Rollback · v2 A clean baseline").
+Visual reference: `history-rows-v9.html` (left frame, square tile) + `history-rows-v8.html` (typography polish). See "Out of scope" for the session-name field that surfaces here later.
 
 Anatomy:
 
 1. **AppBar** — standard: back arrow + "History" title (17px Plus Jakarta 700) + Currency + Language corner icons.
-2. **List** — `ListView.builder` over `RoomStore.loadSettledRooms()`, newest first. Each row is a `Dismissible` (`DismissDirection.endToStart`) wrapping the row body. Thin dividers between rows (`border` color, 1px, indented 80px to align past the calendar tile).
-3. **Row anatomy** — flex row, padding 14×18, gap 14:
-   - **Left** — calendar tile, 50×54, `surfaceAlt` bg, 1px `border`, radius 12. Stacked: month abbrev (9px, 1px letter-spacing, muted, uppercase, 700) above day number (22px Plus Jakarta 800).
-   - **Middle** — winner spotlight:
-     - Active room: "🏆 Alice won **+$42**" — 14.5px Plus Jakarta 700, amount in DM Mono 700 win-color (`#079669` / `#34D399`).
-     - All-square room: "All square — no winner" — 14.5px Plus Jakarta 600 muted.
-     - Meta line: "5 players · #1234" — 12px muted, room code in DM Mono 11.5px on a `surfaceAlt` chip (radius 5, padding 1×6).
-   - **Right** — pot stack: amount (14.5px DM Mono 700 ink) + "POT" label (9px, 0.9 letter-spacing, `disabled-ink`, uppercase, 700).
+2. **List** — `ListView.builder` over `RoomStore.loadSettledRooms()`, newest first. Each row is a `Dismissible` (`DismissDirection.endToStart`) wrapping the row body. Thin dividers between rows (`border` color, 1px, indented 84px to align past the calendar tile).
+3. **Row anatomy** — flex row, padding 15×18, gap 14. Tap-pressed bg = `surfaceAlt` (`#F1F4F9` / `#1E2533`):
+   - **Left** — calendar tile, **54×54 square**, content centered, `surfaceAlt` bg, 1px `border`, radius 12. Stacked: month abbrev (9.5px, 1.1 letter-spacing, muted, uppercase, 700) above day number (22px Plus Jakarta 800, -0.5 letter-spacing).
+   - **Middle** — winner spotlight, third-person neutral throughout (no "you" emphasis):
+     - Active room: "Alice **+$42**" — 15.5px Plus Jakarta 800 ink for the name, amount in DM Mono 700 win-color (`#079669` / `#34D399`) at 14.5px / -0.4 letter-spacing.
+     - All-square room: "All square" — 15.5px Plus Jakarta 700 muted.
+     - Meta line: "5 players · #1234" — 12px muted; code in DM Mono 10.5px `muted-soft`, inline (no chip background).
+   - **Right** — pot pill: amount-only, 13.5px DM Mono 700 / -0.3 letter-spacing, `accent-soft` bg + `accent` ink, padding 7×13, fully rounded. Currency glyph follows the **room's stored currency** (not the host's current pref) — a room hosted in ¥ stays ¥ here even if the host has since switched to $. All-square rows use a neutral pill (`surfaceAlt` bg + 1px `border` + muted ink) — no winner story to celebrate.
 4. **Swipe-to-delete** — row translates -92px on swipe-left, revealing a `loss`-colored backdrop (`#E11D48` / `#FB7185`) with a trash icon + "DELETE" label. Committing fires `RoomStore.deleteRoom(code)` and shows a dark snackbar pinned to the bottom: "Deleted · UNDO" (4s timer). Undo restores the in-memory list and re-saves the file.
 5. **Empty state** — when `loadSettledRooms()` is empty: centered in the viewport: 72px soft `surfaceAlt` circle containing a 32px stroke clock icon (`muted` stroke), "No past sessions yet" headline (17px Plus Jakarta 700), "Settled rooms appear here. Tap one to revisit the results." sub-copy (13px muted).
 
@@ -202,3 +202,6 @@ Ambiguity check: ✓ row anatomy specified to the pixel + token; discard dialog 
 - History grouping by month / section headers / weekday — explicitly rejected during brainstorming as visual clutter.
 - Sharing history across devices.
 - Search / filter in the History list (YAGNI for v1 — even a year of weekly games is ~50 rows).
+
+### Deferred: Session name / label
+Discussed during brainstorming and parked for a follow-up spec. The idea: add an optional free-text field to `Room` (working title: `name`) that the host fills in on Create ("Bob's place", "Friday cash", "Birthday game") and can edit post-settle from the Result screen. Surfaces as the leading element on line 2 of the History row (replacing `#code` when set), and inside the Hub Resume banner ("Resume **Friday cash**" instead of "Resume room #1234"). Falls back to today's display when empty. Visual reference: `history-rows-v9.html`. Why deferred: it's a real feature revamp (new model field + Create form change + Result edit affordance + Resume copy) — best handled as its own spec/PR after this persistence layer ships.
