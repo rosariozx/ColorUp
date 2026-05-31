@@ -129,23 +129,40 @@ Anatomy:
 
 Today's Landing form, extracted into its own route as-is. Back arrow returns to Hub. No content changes — same `ChipMark` hero + create form card + `PrimaryButton`. Currency + Language picker actions remain in the AppBar.
 
-### Result screen (`/result/:code`) — REFACTORED
+### Result screen — TWO widgets sharing a body
 
-Today's `/host/:code/result` route is renamed to `/result/:code` (the existing `host_result_screen.dart` widget). The route is now context-free; back-stack navigation handles where it returns to (Host or History).
+To avoid mutating the locked-design `HostResultScreen` (post-settle path), History gets its **own** widget:
 
-One behavioral change: the "Done → Home" button is **hidden when arrived-at from History**. From a fresh settle: Share + Done. From History: only Share. The back arrow always handles return navigation. Implementation: route param or navigation-stack inspection — TBD in implementation plan, both are clean.
+- **`HostResultScreen`** (existing, unchanged) — reached at `/host/:code/result` after the host taps Settle. Same chrome and footer it has today: "Settlement results" AppBar title + Currency picker + Language picker + footer with `Share result` + `Done`.
+- **`HistoryResultScreen`** (NEW) — reached at `/result/:code` when tapping a row in History. Chrome diffs:
+  - AppBar **leading**: native back arrow (returns to History via nav stack).
+  - AppBar **title**: empty.
+  - AppBar **actions**: `LanguagePickerButton` only. The `CurrencyPickerButton` is dropped — it triggers a live re-key of the room's currency, which doesn't make sense for a settled archive.
+  - Footer: single `PrimaryButton` "Share result". No "Done" — the back arrow handles return.
+
+Body extraction: the shared layout (centered ✓ header + winner banner + superlatives row + stats row + Standings card + Settle-up card + adjustment note) moves into a new `ResultBody` widget that both screens compose. No visual changes to any of those sections.
+
+Meta line below "All settled" stays as today's single muted line ("Room #1234 · MM/DD HH:MM · 1,000 chips · $20 buy-in") — a richer visual treatment is parked in Deferred.
+
+Route changes:
+
+```
+/host/:code/result    → HostResultScreen      (unchanged path)
+/result/:code         → HistoryResultScreen   (new)
+```
 
 ## Routing
 
 ```
-/                       → HubScreen           (new)
-/create                 → CreateRoomScreen    (extracted from old Landing)
-/host/:code             → HostScreen          (unchanged)
-/result/:code           → ResultScreen        (renamed; from both Host-after-settle and History)
-/history                → HistoryScreen       (new)
+/                       → HubScreen              (new)
+/create                 → CreateRoomScreen       (extracted from old Landing)
+/host/:code             → HostScreen             (unchanged)
+/host/:code/result      → HostResultScreen       (unchanged)
+/result/:code           → HistoryResultScreen    (new; tapped from History)
+/history                → HistoryScreen          (new)
 ```
 
-Old `/host/:code/result` is deleted. The existing in-app navigations from Host → Result are updated to use the new route.
+Two distinct Result routes/widgets that share a common `ResultBody`. `HostResultScreen` is preserved as-is to keep the locked post-settle design unchanged.
 
 ## Data model
 
@@ -205,3 +222,6 @@ Ambiguity check: ✓ row anatomy specified to the pixel + token; discard dialog 
 
 ### Deferred: Session name / label
 Discussed during brainstorming and parked for a follow-up spec. The idea: add an optional free-text field to `Room` (working title: `name`) that the host fills in on Create ("Bob's place", "Friday cash", "Birthday game") and can edit post-settle from the Result screen. Surfaces as the leading element on line 2 of the History row (replacing `#code` when set), and inside the Hub Resume banner ("Resume **Friday cash**" instead of "Resume room #1234"). Falls back to today's display when empty. Visual reference: `history-rows-v9.html`. Why deferred: it's a real feature revamp (new model field + Create form change + Result edit affordance + Resume copy) — best handled as its own spec/PR after this persistence layer ships.
+
+### Deferred: Result-screen meta-row redesign
+The meta row under "All settled" ("Room #1234 · 05/30 14:32 · 1,000 chips · $20 buy-in") is currently a single muted text line. Tried three richer treatments — pill chips, 2×2 mini-grid card, spec strip — and none landed visually. Parked for a future visual pass. Visual references: `result-meta-row.html`. For now both `HostResultScreen` and `HistoryResultScreen` keep the existing single-line meta.
