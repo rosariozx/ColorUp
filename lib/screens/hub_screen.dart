@@ -73,67 +73,71 @@ class HubScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-          children: <Widget>[
-            Center(
-              child: Column(
-                children: <Widget>[
-                  ChipMark(
-                    size: 62,
-                    rimColor: theme.colorScheme.primary,
-                    rimAltColor: Color.lerp(
-                      theme.colorScheme.primary,
-                      theme.scaffoldBackgroundColor,
-                      0.55,
-                    )!,
-                    faceColor: theme.colorScheme.primary,
-                    cutColor: theme.scaffoldBackgroundColor,
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    t.appTitle,
-                    style: theme.textTheme.displayMedium?.copyWith(
-                      fontSize: 30,
-                      letterSpacing: -0.5,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(
+                child: Column(
+                  children: <Widget>[
+                    ChipMark(
+                      size: 62,
+                      rimColor: theme.colorScheme.primary,
+                      rimAltColor: Color.lerp(
+                        theme.colorScheme.primary,
+                        theme.scaffoldBackgroundColor,
+                        0.55,
+                      )!,
+                      faceColor: theme.colorScheme.primary,
+                      cutColor: theme.scaffoldBackgroundColor,
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    t.landingSubtitle,
-                    style: TextStyle(color: palette.muted, fontSize: 13),
-                  ),
-                ],
+                    const SizedBox(height: 14),
+                    Text(
+                      t.appTitle,
+                      style: theme.textTheme.displayMedium?.copyWith(
+                        fontSize: 30,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      t.landingSubtitle,
+                      style: TextStyle(color: palette.muted, fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            if (activeCode != null) ...<Widget>[
-              ResumeBanner(
-                code: activeCode,
-                playerCount: activePlayerCount,
-                onTap: () => context.push('/room'),
+              const SizedBox(height: 32),
+              if (activeCode != null) ...<Widget>[
+                ResumeBanner(
+                  code: activeCode,
+                  playerCount: activePlayerCount,
+                  onTap: () => context.push('/room'),
+                ),
+                const SizedBox(height: 14),
+              ],
+              HubMenuButton(
+                label: t.hubMenuCreate,
+                variant: HubMenuVariant.primary,
+                onTap: () => _create(context, ref),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              HubMenuButton(
+                label: t.hubMenuJoin,
+                variant: HubMenuVariant.disabled,
+                onTap: () {},
+              ),
+              const SizedBox(height: 12),
+              HubMenuButton(
+                label: t.hubMenuHistory,
+                variant: HubMenuVariant.outline,
+                icon: Icons.access_time,
+                onTap: () => context.push('/history'),
+              ),
             ],
-            HubMenuButton(
-              label: t.hubMenuCreate,
-              variant: HubMenuVariant.primary,
-              onTap: () => _create(context, ref),
-            ),
-            const SizedBox(height: 12),
-            HubMenuButton(
-              label: t.hubMenuJoin,
-              variant: HubMenuVariant.disabled,
-              onTap: () {},
-            ),
-            const SizedBox(height: 12),
-            HubMenuButton(
-              label: t.hubMenuHistory,
-              variant: HubMenuVariant.outline,
-              icon: Icons.access_time,
-              onTap: () => context.push('/history'),
-            ),
-          ],
+          ),
         ),
       ),
     );

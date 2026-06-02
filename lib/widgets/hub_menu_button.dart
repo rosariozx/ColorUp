@@ -67,29 +67,26 @@ class HubMenuButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             boxShadow: shadow,
           ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: <Widget>[
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 17,
-                  letterSpacing: 0.3,
-                  color: fg,
-                ),
-              ),
-              if (icon != null)
-                Positioned(
-                  left: 18,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: Icon(icon, size: 20, color: fg),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (icon != null) ...<Widget>[
+                  Icon(icon, size: 20, color: fg),
+                  const SizedBox(width: 10),
+                ],
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
+                    letterSpacing: 0.3,
+                    color: fg,
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

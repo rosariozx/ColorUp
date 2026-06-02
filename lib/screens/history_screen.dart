@@ -69,35 +69,37 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _rooms.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Container(
-                        width: 72,
-                        height: 72,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: palette.surfaceAlt,
-                          shape: BoxShape.circle,
+              ? SafeArea(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Container(
+                          width: 72,
+                          height: 72,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: palette.surfaceAlt,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.history,
+                              size: 32, color: palette.muted),
                         ),
-                        child: Icon(Icons.history,
-                            size: 32, color: palette.muted),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(t.historyEmptyTitle,
-                          style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 6),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32),
-                        child: Text(
-                          t.historyEmptyBody,
-                          textAlign: TextAlign.center,
-                          style:
-                              TextStyle(color: palette.muted, fontSize: 13),
+                        const SizedBox(height: 12),
+                        Text(t.historyEmptyTitle,
+                            style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 6),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Text(
+                            t.historyEmptyBody,
+                            textAlign: TextAlign.center,
+                            style:
+                                TextStyle(color: palette.muted, fontSize: 13),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 )
               : ListView.separated(
