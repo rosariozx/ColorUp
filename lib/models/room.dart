@@ -13,14 +13,6 @@ extension CurrencySymbolX on CurrencySymbol {
         CurrencySymbol.euro => '€',
         CurrencySymbol.pound => '£',
       };
-
-  static CurrencySymbol fromGlyph(String s) => switch (s) {
-        '¥' => CurrencySymbol.yuan,
-        '\$' => CurrencySymbol.dollar,
-        '€' => CurrencySymbol.euro,
-        '£' => CurrencySymbol.pound,
-        _ => throw ArgumentError('Unsupported currency: $s'),
-      };
 }
 
 class RoomConfig {
@@ -38,6 +30,8 @@ class RoomConfig {
     this.hostLocale,
   });
 
+  /// Persistence format for [RoomConfig]. Excludes [chipDenominations] —
+  /// legacy UI-only field, not used by the settlement engine.
   Map<String, Object?> toJson() => <String, Object?>{
         'startingAmount': startingAmount,
         'chipsPerUnit': chipsPerUnit,
@@ -48,8 +42,11 @@ class RoomConfig {
   factory RoomConfig.fromJson(Map<String, Object?> j) => RoomConfig(
         startingAmount: j['startingAmount'] as int,
         chipsPerUnit: (j['chipsPerUnit'] as num).toDouble(),
-        currencySymbol: CurrencySymbol.values
-            .firstWhere((c) => c.name == j['currencySymbol'] as String),
+        currencySymbol: CurrencySymbol.values.firstWhere(
+          (c) => c.name == j['currencySymbol'] as String,
+          orElse: () => throw FormatException(
+              'Unknown currencySymbol: ${j['currencySymbol']}'),
+        ),
         hostLocale: j['hostLocale'] as String?,
       );
 
@@ -104,8 +101,11 @@ class Room {
     final room = Room(
       code: j['code'] as String,
       createdAt: DateTime.parse(j['createdAt'] as String),
-      status: RoomStatus.values
-          .firstWhere((s) => s.name == j['status'] as String),
+      status: RoomStatus.values.firstWhere(
+        (s) => s.name == j['status'] as String,
+        orElse: () =>
+            throw FormatException('Unknown status: ${j['status']}'),
+      ),
       settledAt: (j['settledAt'] as String?) == null
           ? null
           : DateTime.parse(j['settledAt'] as String),
