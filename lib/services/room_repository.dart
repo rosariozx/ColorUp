@@ -4,6 +4,7 @@ import '../models/player.dart';
 import '../models/room.dart';
 import '../models/transfer.dart';
 import 'room_code.dart';
+import 'room_store.dart';
 import 'settlement.dart';
 
 enum RoomErrorCode {
@@ -35,8 +36,17 @@ class RoomRepository {
   final Map<String, Room> _rooms = {};
   final Mutex _mutex = Mutex();
   final Random _rng;
+  final RoomStore? _store;
 
-  RoomRepository({Random? rng}) : _rng = rng ?? Random();
+  RoomRepository({Random? rng, RoomStore? store})
+      : _rng = rng ?? Random(),
+        _store = store;
+
+  /// Insert a room loaded from disk into the in-memory map. Used during
+  /// app boot to restore the active room without going through createRoom.
+  void hydrate(Room room) {
+    _rooms[room.code] = room;
+  }
 
   Room? snapshot(String code) => _rooms[code];
 
@@ -66,6 +76,7 @@ class RoomRepository {
           ),
           players: [],
         );
+        await _store?.saveRoom(_rooms[code]!);
         return code;
       }
       throw RoomError(
@@ -93,6 +104,7 @@ class RoomRepository {
         throw RoomError(RoomErrorCode.nameTaken, 'name taken');
       }
       room.players.add(Player(name: trimmed, joinedAt: DateTime.now()));
+      await _store?.saveRoom(room);
     });
   }
 
@@ -132,6 +144,7 @@ class RoomRepository {
         remainingChips: remainingChips,
         submittedAt: DateTime.now(),
       );
+      await _store?.saveRoom(room);
     });
   }
 
@@ -158,6 +171,7 @@ class RoomRepository {
         submittedAt: DateTime.now(),
         markedAbsent: true,
       );
+      await _store?.saveRoom(room);
     });
   }
 
@@ -192,6 +206,8 @@ class RoomRepository {
         adjustmentChips: ok.adjustmentChips,
       );
       room.status = RoomStatus.settled;
+      room.settledAt = DateTime.now();
+      await _store?.markSettled(room);
       return result;
     });
   }
@@ -206,12 +222,14 @@ class RoomRepository {
         throw RoomError(RoomErrorCode.roomNotFound, 'room not found');
       }
       room.config = room.config.copyWith(currencySymbol: symbol);
+      await _store?.saveRoom(room);
     });
   }
 
   Future<void> removeRoom(String code) async {
     return _mutex.protect(() async {
       _rooms.remove(code);
+      await _store?.deleteRoom(code);
     });
   }
 }

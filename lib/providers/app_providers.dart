@@ -3,8 +3,13 @@ import '../services/embedded_server.dart';
 import '../services/network_info.dart';
 import '../services/room_defaults.dart';
 import '../services/room_repository.dart';
+import '../services/room_store.dart';
 
-final roomRepositoryProvider = Provider<RoomRepository>((ref) => RoomRepository());
+final roomStoreProvider = Provider<RoomStore>((ref) => RoomStore.create());
+
+final roomRepositoryProvider = Provider<RoomRepository>((ref) {
+  return RoomRepository(store: ref.read(roomStoreProvider));
+});
 
 final embeddedServerProvider = Provider<ColorUpServer>((ref) {
   final repo = ref.watch(roomRepositoryProvider);
