@@ -130,5 +130,12 @@
   "historyUndo": "撤销",
   "resumeLabel": "继续",
   "resumeTitle": "房间 #{code}",
-  "resumeMeta": "{count} 名玩家 · 进行中"
+  "resumeMeta": "{count} 名玩家 · 进行中",
+  "hubMenuCreate": "创建房间",
+  "hubMenuJoin": "加入",
+  "hubMenuHistory": "历史",
+  "discardActiveTitle": "创建新房间?",
+  "discardActiveBody": "已有房间正在进行。放弃会结束当前房间,所有玩家将断开。",
+  "discardActiveCancel": "取消",
+  "discardActiveConfirm": "放弃并创建"
 }

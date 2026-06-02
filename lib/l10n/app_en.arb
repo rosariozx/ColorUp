@@ -230,5 +230,12 @@
   "resumeTitle": "Room #{code}",
   "@resumeTitle": { "placeholders": { "code": { "type": "String" } } },
   "resumeMeta": "{count} players · ongoing",
-  "@resumeMeta": { "placeholders": { "count": { "type": "int" } } }
+  "@resumeMeta": { "placeholders": { "count": { "type": "int" } } },
+  "hubMenuCreate": "Create room",
+  "hubMenuJoin": "Join",
+  "hubMenuHistory": "History",
+  "discardActiveTitle": "Start a new room?",
+  "discardActiveBody": "A room is already running. Discarding will end it for any connected players.",
+  "discardActiveCancel": "Cancel",
+  "discardActiveConfirm": "Discard & create"
 }
