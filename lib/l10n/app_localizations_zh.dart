@@ -412,4 +412,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get currencyPound => '英镑';
+
+  @override
+  String get historyTitle => '历史';
+
+  @override
+  String get historyEmptyTitle => '还没有历史房间';
+
+  @override
+  String get historyEmptyBody => '结算完成的房间会出现在这里。点击查看结果。';
+
+  @override
+  String get historyDeleted => '已删除';
+
+  @override
+  String get historyUndo => '撤销';
 }

@@ -122,5 +122,10 @@
   "currencyYuan": "人民币",
   "currencyDollar": "美元",
   "currencyEuro": "欧元",
-  "currencyPound": "英镑"
+  "currencyPound": "英镑",
+  "historyTitle": "历史",
+  "historyEmptyTitle": "还没有历史房间",
+  "historyEmptyBody": "结算完成的房间会出现在这里。点击查看结果。",
+  "historyDeleted": "已删除",
+  "historyUndo": "撤销"
 }

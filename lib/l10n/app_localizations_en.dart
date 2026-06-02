@@ -421,4 +421,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get currencyPound => 'Pound';
+
+  @override
+  String get historyTitle => 'History';
+
+  @override
+  String get historyEmptyTitle => 'No past sessions yet';
+
+  @override
+  String get historyEmptyBody =>
+      'Settled rooms appear here. Tap one to revisit the results.';
+
+  @override
+  String get historyDeleted => 'Deleted';
+
+  @override
+  String get historyUndo => 'UNDO';
 }

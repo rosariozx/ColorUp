@@ -220,5 +220,10 @@
   "currencyYuan": "Yuan",
   "currencyDollar": "Dollar",
   "currencyEuro": "Euro",
-  "currencyPound": "Pound"
+  "currencyPound": "Pound",
+  "historyTitle": "History",
+  "historyEmptyTitle": "No past sessions yet",
+  "historyEmptyBody": "Settled rooms appear here. Tap one to revisit the results.",
+  "historyDeleted": "Deleted",
+  "historyUndo": "UNDO"
 }
