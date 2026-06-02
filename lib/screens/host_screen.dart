@@ -64,7 +64,6 @@ class _HostScreenState extends ConsumerState<HostScreen> {
 
   String? joinUrl;
   String? error;
-  bool _leaving = false;
   Timer? _rosterPoll;
   Timer? _connectTimeout;
 
@@ -262,46 +261,6 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     );
   }
 
-  Future<void> _leaveRoom() async {
-    if (_leaving) return;
-    setState(() => _leaving = true);
-    try {
-      final AppLocalizations t = AppLocalizations.of(context);
-      final String? code = ref.read(hostSessionProvider).code;
-      final Room? room = code == null
-          ? null
-          : ref.read(roomRepositoryProvider).snapshot(code);
-      final bool hasPlayers = room?.players.isNotEmpty ?? false;
-      bool confirmed = !hasPlayers;
-      if (hasPlayers) {
-        final bool? result = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(t.dialogDiscardTitle),
-            content: Text(t.dialogDiscardBody),
-            actions: <Widget>[
-              TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                  child: Text(t.buttonCancel)),
-              FilledButton(
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  child: Text(t.buttonDiscard)),
-            ],
-          ),
-        );
-        confirmed = result == true;
-      }
-      if (!confirmed || !mounted) return;
-      if (code != null) {
-        await ref.read(roomRepositoryProvider).removeRoom(code);
-      }
-      ref.read(hostSessionProvider.notifier).clear();
-      if (mounted) context.go('/');
-    } finally {
-      if (mounted) setState(() => _leaving = false);
-    }
-  }
-
   Future<void> _onCurrencyPicked(CurrencySymbol? choice) async {
     await ref.read(currencyPreferenceProvider.notifier).set(choice);
     final String? code = ref.read(hostSessionProvider).code;
@@ -355,7 +314,10 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         title: Text(t.appTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: _leaving ? null : _leaveRoom,
+          // Leave the room running and return to the Hub — the Resume banner
+          // picks it back up. Discarding a room is done from the Hub
+          // (Create → "Discard & create").
+          onPressed: () => context.go('/'),
         ),
         actions: <Widget>[
           CurrencyPickerButton(onPicked: _onCurrencyPicked),
