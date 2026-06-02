@@ -1,0 +1,104 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:colorup/models/player.dart';
+import 'package:colorup/models/room.dart';
+import 'package:colorup/models/transfer.dart';
+
+void main() {
+  group('Room JSON round-trip', () {
+    test('settled room with submissions + settlement', () {
+      final epoch = DateTime.utc(2026, 5, 30, 14, 32);
+      final later = DateTime.utc(2026, 5, 30, 16, 45);
+      final room = Room(
+        code: '1234',
+        createdAt: epoch,
+        status: RoomStatus.settled,
+        settledAt: later,
+        config: const RoomConfig(
+          startingAmount: 1000,
+          chipsPerUnit: 50,
+          currencySymbol: CurrencySymbol.dollar,
+        ),
+        players: <Player>[
+          Player(
+            name: 'Alice',
+            joinedAt: epoch,
+            submission: PlayerSubmission(
+              buyInCount: 1,
+              remainingChips: 1500,
+              submittedAt: later,
+            ),
+          ),
+        ],
+      );
+      room.settlement = const Settlement(
+        transfers: <Transfer>[Transfer(from: 'Bob', to: 'Alice', amount: 10.0)],
+      );
+
+      final encoded = room.toJson();
+      final decoded = Room.fromJson(encoded);
+
+      expect(decoded.code, '1234');
+      expect(decoded.status, RoomStatus.settled);
+      expect(decoded.settledAt, later);
+      expect(decoded.config.startingAmount, 1000);
+      expect(decoded.config.chipsPerUnit, 50);
+      expect(decoded.config.currencySymbol, CurrencySymbol.dollar);
+      expect(decoded.players.single.name, 'Alice');
+      expect(decoded.players.single.submission!.remainingChips, 1500);
+      expect(decoded.settlement!.transfers.single.amount, 10.0);
+    });
+
+    test('open room with no submissions or settlement', () {
+      final t = DateTime.utc(2026, 5, 30, 14, 32);
+      final room = Room(
+        code: '0192',
+        createdAt: t,
+        status: RoomStatus.open,
+        config: const RoomConfig(
+          startingAmount: 500,
+          chipsPerUnit: 25,
+          currencySymbol: CurrencySymbol.yuan,
+          hostLocale: 'zh',
+        ),
+        players: <Player>[Player(name: 'Solo', joinedAt: t)],
+      );
+
+      final decoded = Room.fromJson(room.toJson());
+
+      expect(decoded.status, RoomStatus.open);
+      expect(decoded.settledAt, isNull);
+      expect(decoded.settlement, isNull);
+      expect(decoded.config.hostLocale, 'zh');
+      expect(decoded.players.single.submission, isNull);
+    });
+
+    test('absent player round-trips', () {
+      final t = DateTime.utc(2026, 5, 30, 14, 32);
+      final room = Room(
+        code: '5555',
+        createdAt: t,
+        status: RoomStatus.open,
+        config: const RoomConfig(
+          startingAmount: 1000,
+          chipsPerUnit: 50,
+          currencySymbol: CurrencySymbol.dollar,
+        ),
+        players: <Player>[
+          Player(
+            name: 'Ghost',
+            joinedAt: t,
+            submission: PlayerSubmission(
+              buyInCount: 0,
+              remainingChips: 0,
+              submittedAt: t,
+              markedAbsent: true,
+            ),
+          ),
+        ],
+      );
+
+      final decoded = Room.fromJson(room.toJson());
+      expect(decoded.players.single.submission!.markedAbsent, isTrue);
+    });
+  });
+}

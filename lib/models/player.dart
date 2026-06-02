@@ -11,12 +11,19 @@ class PlayerSubmission {
     this.markedAbsent = false,
   });
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => <String, Object?>{
         'buyInCount': buyInCount,
         'remainingChips': remainingChips,
-        'submittedAt': submittedAt.toIso8601String(),
+        'submittedAt': submittedAt.toUtc().toIso8601String(),
         'markedAbsent': markedAbsent,
       };
+
+  factory PlayerSubmission.fromJson(Map<String, Object?> j) => PlayerSubmission(
+        buyInCount: j['buyInCount'] as int,
+        remainingChips: j['remainingChips'] as int,
+        submittedAt: DateTime.parse(j['submittedAt'] as String),
+        markedAbsent: j['markedAbsent'] as bool? ?? false,
+      );
 }
 
 class Player {
@@ -26,9 +33,22 @@ class Player {
 
   Player({required this.name, required this.joinedAt, this.submission});
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => <String, Object?>{
         'name': name,
-        'joinedAt': joinedAt.toIso8601String(),
-        if (submission != null) 'submission': submission!.toJson(),
+        'joinedAt': joinedAt.toUtc().toIso8601String(),
+        'submission': submission?.toJson(),
       };
+
+  factory Player.fromJson(Map<String, Object?> j) {
+    final player = Player(
+      name: j['name'] as String,
+      joinedAt: DateTime.parse(j['joinedAt'] as String),
+    );
+    final s = j['submission'];
+    if (s != null) {
+      player.submission =
+          PlayerSubmission.fromJson(s as Map<String, Object?>);
+    }
+    return player;
+  }
 }

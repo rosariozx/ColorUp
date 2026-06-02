@@ -38,14 +38,20 @@ class RoomConfig {
     this.hostLocale,
   });
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => <String, Object?>{
         'startingAmount': startingAmount,
         'chipsPerUnit': chipsPerUnit,
-        'currencySymbol': currencySymbol.glyph,
-        if (chipDenominations != null)
-          'chipDenominations': chipDenominations!.map((c) => c.toJson()).toList(),
-        if (hostLocale != null) 'hostLocale': hostLocale,
+        'currencySymbol': currencySymbol.name,
+        'hostLocale': hostLocale,
       };
+
+  factory RoomConfig.fromJson(Map<String, Object?> j) => RoomConfig(
+        startingAmount: j['startingAmount'] as int,
+        chipsPerUnit: (j['chipsPerUnit'] as num).toDouble(),
+        currencySymbol: CurrencySymbol.values
+            .firstWhere((c) => c.name == j['currencySymbol'] as String),
+        hostLocale: j['hostLocale'] as String?,
+      );
 
   RoomConfig copyWith({
     int? startingAmount,
@@ -71,6 +77,7 @@ class Room {
   RoomConfig config;
   final List<Player> players;
   Settlement? settlement;
+  DateTime? settledAt;
 
   Room({
     required this.code,
@@ -79,14 +86,39 @@ class Room {
     required this.config,
     required this.players,
     this.settlement,
+    this.settledAt,
   });
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => <String, Object?>{
+        'version': 1,
         'code': code,
-        'createdAt': createdAt.toIso8601String(),
+        'createdAt': createdAt.toUtc().toIso8601String(),
         'status': status.name,
+        'settledAt': settledAt?.toUtc().toIso8601String(),
         'config': config.toJson(),
         'players': players.map((p) => p.toJson()).toList(),
-        if (settlement != null) 'settlement': settlement!.toJson(),
+        'settlement': settlement?.toJson(),
       };
+
+  factory Room.fromJson(Map<String, Object?> j) {
+    final room = Room(
+      code: j['code'] as String,
+      createdAt: DateTime.parse(j['createdAt'] as String),
+      status: RoomStatus.values
+          .firstWhere((s) => s.name == j['status'] as String),
+      settledAt: (j['settledAt'] as String?) == null
+          ? null
+          : DateTime.parse(j['settledAt'] as String),
+      config: RoomConfig.fromJson(j['config'] as Map<String, Object?>),
+      players: (j['players'] as List<dynamic>)
+          .map((p) => Player.fromJson(p as Map<String, Object?>))
+          .toList(),
+    );
+    final settlementJson = j['settlement'];
+    if (settlementJson != null) {
+      room.settlement =
+          Settlement.fromJson(settlementJson as Map<String, Object?>);
+    }
+    return room;
+  }
 }

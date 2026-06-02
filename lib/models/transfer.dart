@@ -4,8 +4,13 @@ class Transfer {
   final double amount;
   const Transfer({required this.from, required this.to, required this.amount});
 
-  Map<String, dynamic> toJson() => {'from': from, 'to': to, 'amount': amount};
-  factory Transfer.fromJson(Map<String, dynamic> j) => Transfer(
+  Map<String, Object?> toJson() => <String, Object?>{
+        'from': from,
+        'to': to,
+        'amount': amount,
+      };
+
+  factory Transfer.fromJson(Map<String, Object?> j) => Transfer(
         from: j['from'] as String,
         to: j['to'] as String,
         amount: (j['amount'] as num).toDouble(),
@@ -27,8 +32,15 @@ class Settlement {
   final int? adjustmentChips;
   const Settlement({required this.transfers, this.adjustmentChips});
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => <String, Object?>{
         'transfers': transfers.map((t) => t.toJson()).toList(),
-        if (adjustmentChips != null) 'adjustmentChips': adjustmentChips,
+        'adjustmentChips': adjustmentChips,
       };
+
+  factory Settlement.fromJson(Map<String, Object?> j) => Settlement(
+        transfers: (j['transfers'] as List<dynamic>)
+            .map((t) => Transfer.fromJson(t as Map<String, Object?>))
+            .toList(),
+        adjustmentChips: j['adjustmentChips'] as int?,
+      );
 }
