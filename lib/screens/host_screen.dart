@@ -261,6 +261,43 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     );
   }
 
+  /// Back from the host screen. Prompts whether to discard the room. Both
+  /// choices land on the Hub: "Discard" removes the room; "Cancel" keeps it
+  /// running so the Hub's Resume banner picks it back up. Dismissing the
+  /// dialog (tap outside) stays on the host screen.
+  Future<void> _back() async {
+    final AppLocalizations t = AppLocalizations.of(context);
+    final AppPalette palette = Theme.of(context).extension<AppPalette>()!;
+    final bool? discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.dialogDiscardTitle),
+        content: Text(t.dialogDiscardBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(t.buttonCancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: palette.loss),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(t.buttonDiscard),
+          ),
+        ],
+      ),
+    );
+    // null = dialog dismissed without choosing → stay on the host screen.
+    if (discard == null || !mounted) return;
+    if (discard) {
+      final String? code = ref.read(hostSessionProvider).code;
+      if (code != null) {
+        await ref.read(roomRepositoryProvider).removeRoom(code);
+      }
+      ref.read(hostSessionProvider.notifier).clear();
+    }
+    if (mounted) context.go('/');
+  }
+
   Future<void> _onCurrencyPicked(CurrencySymbol? choice) async {
     await ref.read(currencyPreferenceProvider.notifier).set(choice);
     final String? code = ref.read(hostSessionProvider).code;
@@ -314,10 +351,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         title: Text(t.appTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          // Leave the room running and return to the Hub — the Resume banner
-          // picks it back up. Discarding a room is done from the Hub
-          // (Create → "Discard & create").
-          onPressed: () => context.go('/'),
+          onPressed: _back,
         ),
         actions: <Widget>[
           CurrencyPickerButton(onPicked: _onCurrencyPicked),
