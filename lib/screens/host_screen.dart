@@ -261,10 +261,11 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     );
   }
 
-  /// Back from the host screen. Prompts whether to discard the room. Both
-  /// choices land on the Hub: "Discard" removes the room; "Cancel" keeps it
-  /// running so the Hub's Resume banner picks it back up. Dismissing the
-  /// dialog (tap outside) stays on the host screen.
+  /// Back from the host screen. Prompts whether to discard the room.
+  /// "Discard" removes the room and returns to the Hub; "Cancel" (or a tap
+  /// outside) stays on the host screen — the room keeps running. To step away
+  /// without ending it, the host just leaves the app open / backgrounds it;
+  /// the Resume banner only reappears after a kill + relaunch.
   Future<void> _back() async {
     final AppLocalizations t = AppLocalizations.of(context);
     final AppPalette palette = Theme.of(context).extension<AppPalette>()!;
@@ -286,15 +287,13 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         ],
       ),
     );
-    // null = dialog dismissed without choosing → stay on the host screen.
-    if (discard == null || !mounted) return;
-    if (discard) {
-      final String? code = ref.read(hostSessionProvider).code;
-      if (code != null) {
-        await ref.read(roomRepositoryProvider).removeRoom(code);
-      }
-      ref.read(hostSessionProvider.notifier).clear();
+    // Only "Discard" leaves; Cancel (false) and dismiss (null) stay put.
+    if (discard != true || !mounted) return;
+    final String? code = ref.read(hostSessionProvider).code;
+    if (code != null) {
+      await ref.read(roomRepositoryProvider).removeRoom(code);
     }
+    ref.read(hostSessionProvider.notifier).clear();
     if (mounted) context.go('/');
   }
 
