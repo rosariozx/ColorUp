@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/room.dart';
@@ -56,7 +57,8 @@ class _FileRoomStore implements RoomStore {
       final json =
           jsonDecode(await file.readAsString()) as Map<String, Object?>;
       return Room.fromJson(json);
-    } catch (_) {
+    } catch (e) {
+      debugPrint('RoomStore: failed to load active room "$code": $e');
       return null;
     }
   }
@@ -76,8 +78,8 @@ class _FileRoomStore implements RoomStore {
             jsonDecode(await f.readAsString()) as Map<String, Object?>;
         final room = Room.fromJson(json);
         if (room.status == RoomStatus.settled) rooms.add(room);
-      } catch (_) {
-        // skip corrupt file; don't crash the list
+      } catch (e) {
+        debugPrint('RoomStore: skipping corrupt file ${f.path}: $e');
       }
     }
     rooms.sort((a, b) {
