@@ -116,11 +116,13 @@ class HubScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            // Hero pinned near the top, horizontally centered.
+            // Hero pinned in the upper area, horizontally centered. Sits
+            // independently of the menu (which centers on the midline), so
+            // nudging this down does not push the options down.
             Positioned(
               left: 18,
               right: 18,
-              top: 24,
+              top: 72,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
