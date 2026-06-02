@@ -76,6 +76,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       Container(
                         width: 72,
                         height: 72,
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: palette.surfaceAlt,
                           shape: BoxShape.circle,

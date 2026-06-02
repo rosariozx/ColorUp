@@ -54,25 +54,22 @@ class HubMenuButton extends StatelessWidget {
         border = Border.all(color: palette.border, width: 1.5);
         break;
     }
-    return InkWell(
-      onTap: disabled ? null : onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        height: 58,
-        decoration: BoxDecoration(
-          color: bg,
-          border: border,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: shadow,
-        ),
-        child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+    return SizedBox(
+      width: double.infinity,
+      child: InkWell(
+        onTap: disabled ? null : onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          height: 58,
+          decoration: BoxDecoration(
+            color: bg,
+            border: border,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: shadow,
+          ),
+          child: Stack(
+            alignment: Alignment.center,
             children: <Widget>[
-              if (icon != null) ...<Widget>[
-                Icon(icon, size: 20, color: fg),
-                const SizedBox(width: 10),
-              ],
               Text(
                 label,
                 style: TextStyle(
@@ -83,6 +80,15 @@ class HubMenuButton extends StatelessWidget {
                   color: fg,
                 ),
               ),
+              if (icon != null)
+                Positioned(
+                  left: 18,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: Icon(icon, size: 20, color: fg),
+                  ),
+                ),
             ],
           ),
         ),

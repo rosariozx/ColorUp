@@ -78,7 +78,7 @@ class _ChipMarkPainter extends CustomPainter {
       ..color = cutColor;
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: cR),
-      -math.pi / 2 + gap / 2,
+      gap / 2,
       2 * math.pi - gap,
       false,
       cPaint,
