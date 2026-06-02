@@ -85,6 +85,10 @@ class HubMenuButton extends StatelessWidget {
                     color: fg,
                   ),
                 ),
+                // Balancing spacer equal to the icon + gap width on the left,
+                // so the label stays dead-centered in the button while the
+                // icon hangs out to its left.
+                if (icon != null) const SizedBox(width: 30),
               ],
             ),
           ),
