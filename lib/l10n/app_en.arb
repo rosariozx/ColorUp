@@ -225,5 +225,10 @@
   "historyEmptyTitle": "No past sessions yet",
   "historyEmptyBody": "Settled rooms appear here. Tap one to revisit the results.",
   "historyDeleted": "Deleted",
-  "historyUndo": "UNDO"
+  "historyUndo": "UNDO",
+  "resumeLabel": "RESUME",
+  "resumeTitle": "Room #{code}",
+  "@resumeTitle": { "placeholders": { "code": { "type": "String" } } },
+  "resumeMeta": "{count} players · ongoing",
+  "@resumeMeta": { "placeholders": { "count": { "type": "int" } } }
 }

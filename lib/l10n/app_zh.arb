@@ -127,5 +127,8 @@
   "historyEmptyTitle": "还没有历史房间",
   "historyEmptyBody": "结算完成的房间会出现在这里。点击查看结果。",
   "historyDeleted": "已删除",
-  "historyUndo": "撤销"
+  "historyUndo": "撤销",
+  "resumeLabel": "继续",
+  "resumeTitle": "房间 #{code}",
+  "resumeMeta": "{count} 名玩家 · 进行中"
 }
