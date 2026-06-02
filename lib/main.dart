@@ -12,18 +12,40 @@ import 'services/room_defaults.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+
+  final container = ProviderContainer(
+    overrides: [
+      localeProvider.overrideWith((_) => LocaleNotifier(prefs)),
+      roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
+      deviceCountryProvider.overrideWithValue(
+        ui.PlatformDispatcher.instance.locale.countryCode,
+      ),
+      currencyPreferenceProvider.overrideWith(
+        () => CurrencyPreferenceNotifier(CurrencyPreference(prefs)),
+      ),
+    ],
+  );
+
+  // Restore the active room (if any) before mounting the UI. If WiFi is
+  // missing or the port is taken, swallow the server-start error so the
+  // host still lands on the Hub and can troubleshoot from there.
+  final active = await container.read(roomStoreProvider).loadActiveRoom();
+  if (active != null) {
+    container.read(roomRepositoryProvider).hydrate(active);
+    container.read(hostSessionProvider.notifier).setCode(active.code);
+    final server = container.read(embeddedServerProvider);
+    if (server.port == null) {
+      try {
+        await server.start();
+      } catch (_) {
+        // Best-effort: app still boots without a live server.
+      }
+    }
+  }
+
   runApp(
-    ProviderScope(
-      overrides: [
-        localeProvider.overrideWith((_) => LocaleNotifier(prefs)),
-        roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
-        deviceCountryProvider.overrideWithValue(
-          ui.PlatformDispatcher.instance.locale.countryCode,
-        ),
-        currencyPreferenceProvider.overrideWith(
-          () => CurrencyPreferenceNotifier(CurrencyPreference(prefs)),
-        ),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: const ColorUpApp(),
     ),
   );
