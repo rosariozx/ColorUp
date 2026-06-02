@@ -14,13 +14,13 @@ import '../widgets/labeled_field.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/primary_button.dart';
 
-class LandingScreen extends ConsumerStatefulWidget {
-  const LandingScreen({super.key});
+class CreateRoomScreen extends ConsumerStatefulWidget {
+  const CreateRoomScreen({super.key});
   @override
-  ConsumerState<LandingScreen> createState() => _LandingScreenState();
+  ConsumerState<CreateRoomScreen> createState() => _CreateRoomScreenState();
 }
 
-class _LandingScreenState extends ConsumerState<LandingScreen> {
+class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
   late final TextEditingController _chips;
   late final TextEditingController _price;
   late bool _enforceHostLocale;

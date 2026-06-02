@@ -9,7 +9,7 @@ import 'package:colorup/providers/locale_provider.dart';
 import 'package:colorup/services/currency_preference.dart';
 import 'package:colorup/services/room_defaults.dart';
 import 'package:colorup/theme/app_theme.dart';
-import 'package:colorup/screens/landing_screen.dart';
+import 'package:colorup/screens/create_room_screen.dart';
 import 'package:colorup/widgets/chip_mark.dart';
 
 Future<void> _pump(WidgetTester tester) async {
@@ -27,7 +27,7 @@ Future<void> _pump(WidgetTester tester) async {
       theme: AppTheme.light,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const LandingScreen(),
+      home: const CreateRoomScreen(),
     ),
   ));
   await tester.pump(const Duration(milliseconds: 50));

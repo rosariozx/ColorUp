@@ -111,7 +111,7 @@ class HubScreen extends ConsumerWidget {
               ResumeBanner(
                 code: activeCode,
                 playerCount: activePlayerCount,
-                onTap: () => context.push('/host/$activeCode'),
+                onTap: () => context.push('/room'),
               ),
               const SizedBox(height: 14),
             ],

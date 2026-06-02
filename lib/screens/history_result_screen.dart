@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
+import '../services/result_share.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/result_body.dart';
@@ -46,7 +47,8 @@ class _HistoryResultScreenState extends ConsumerState<HistoryResultScreen> {
   }
 
   void _share() {
-    // TODO: wired in Task 13 — reuses the off-screen ResultShareCard capture.
+    if (_room == null) return;
+    openShareSheet(context, _room!);
   }
 
   @override
