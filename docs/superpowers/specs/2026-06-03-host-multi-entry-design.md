@@ -27,7 +27,7 @@ Order top → bottom (only the middle card changes shape):
 1. **QR join hero** — unchanged. Web players can still scan and join into the same roster.
 2. **Add player card** — replaces "Your numbers". Always visible (never collapses). Contains:
    - **Name** field (free text, 1–24 chars).
-   - **Buy-ins** stepper (min 1).
+   - **Buy-ins** stepper (**min 0** — see "Zero buy-ins" below).
    - **Remaining chips** numeric field.
    - Live **Net** preview (computed from buy-ins × starting chips vs. remaining, ÷ chipsPerUnit) — kept per the design review.
    - **"Add to roster"** primary button.
@@ -40,13 +40,25 @@ Visual reference: `.superpowers/brainstorm/93630-1781683818/content/host-add-pla
 
 On **Add to roster**:
 
-1. Validate name (non-empty, ≤24, not already taken) + chips (≥0) + buy-ins (≥1).
+1. Validate name (non-empty, ≤24, not already taken) + chips (≥0) + buy-ins (≥0).
 2. `RoomRepository.joinRoom(code, name)` then `RoomRepository.submitPlayer(code, name, buyInCount, remainingChips)` — both already exist and already persist through `RoomStore` (Spec A).
 3. Row appears in the roster.
-4. Form resets: name → empty, buy-ins → 1, chips → empty, Net → "—". The card stays open.
+4. Form resets: name → empty, buy-ins → 1, chips → empty, Net → "—". The card stays open. (Reset buy-ins to 1, the common case — 0 is valid but rare.)
 5. **No auto-focus** — the keyboard is not forced back into the name field after an add (per design decision: avoids a keyboard that never goes away during batch entry).
 
 Name conflict (a roster entry with that name already exists, whether web-joined or host-added) → the existing `nameTaken` `RoomError`, surfaced as an inline error under the name field (same pattern the old "Your numbers" card used).
+
+## Zero buy-ins
+
+A player can legitimately have **0 buy-ins** — they never bought in, but walk away with chips another player *gifted* them at the table. Their net is `remaining / chipsPerUnit` (pure positive: they paid in nothing and leave with chips). This is conserved as long as the gifter's own remaining-chips reflect the loss — the existing off-by-N conservation check already enforces that, so no settlement-math change is needed.
+
+Today `RoomRepository.submitPlayer` rejects this (`if (buyInCount < 1) throw buyInCountInvalid`). Changes:
+
+- **Repo:** relax the guard to `if (buyInCount < 0)` — 0 becomes valid. This is the single source of truth (host form *and* web both submit through it).
+- **Host Add-player stepper:** min becomes **0** (was 1).
+- **Web stepper** (`assets/web/player.js`, `setBuy` clamps `Math.max(1, …)`): lower the floor to **0** as well, so a web player gifting/self-reporting is consistent with the host form. The existing `buyInCountInvalid` web error string stays (now only fires on negative, which the stepper can't produce).
+
+Settlement already handles 0-buy-in players: marked-absent rows have always carried `buyInCount: 0`, so the solver and conservation code are proven against zero. The only difference here is a 0-buy-in row is **active** (counted in settlement), not excluded.
 
 ## Host name — badge + prefill
 
@@ -103,6 +115,8 @@ No new persistence work. Spec A's `RoomRepository` → `RoomStore` write-through
 
 Unit:
 - `removePlayer` — removes the named row + persists via store; no-op (no throw) on unknown name; throws `roomClosed` after settle.
+- `submitPlayer` accepts `buyInCount: 0` (no longer throws `buyInCountInvalid`); still throws on negative.
+- A 0-buy-in active player settles correctly: net = `remaining / chipsPerUnit`, included in the pot/transfers, conservation holds when a gifter's remaining offsets.
 - Host-name pref round-trip (save/load); empty-default behavior.
 
 Widget:
