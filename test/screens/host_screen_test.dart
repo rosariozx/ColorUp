@@ -8,6 +8,7 @@ import 'package:colorup/providers/app_providers.dart';
 import 'package:colorup/providers/currency_provider.dart';
 import 'package:colorup/services/currency_preference.dart';
 import 'package:colorup/services/network_info.dart';
+import 'package:colorup/services/room_defaults.dart';
 import 'package:colorup/services/room_repository.dart';
 import 'package:colorup/theme/app_theme.dart';
 import 'package:colorup/screens/host_screen.dart';
@@ -18,7 +19,7 @@ class _FakeNetworkInfoService extends NetworkInfoService {
 }
 
 void main() {
-  testWidgets('host with players shows roster + Settle, host excluded',
+  testWidgets('host screen shows all players in roster + Settle',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -29,7 +30,7 @@ void main() {
       chipsPerUnit: 50,
       currencySymbol: CurrencySymbol.dollar,
     );
-    // Host joined + two guests submitted.
+    // Three players submitted (host is now just another roster row).
     await repo.joinRoom(code: code, name: 'William');
     await repo.submitPlayer(
         code: code, name: 'William', buyInCount: 1, remainingChips: 1200);
@@ -49,6 +50,7 @@ void main() {
         currencyPreferenceProvider.overrideWith(
             () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
         deviceCountryProvider.overrideWithValue('US'),
+        roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
@@ -63,7 +65,9 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -600));
     await tester.pump();
 
-    // Jake and Amy present in the roster (may be off-screen in the ListView)
+    // All three players present in the roster — the host (William) is now just
+    // another row, no longer excluded (may be off-screen in the ListView).
+    expect(find.text('William', skipOffstage: false), findsOneWidget);
     expect(find.text('Jake', skipOffstage: false), findsOneWidget);
     expect(find.text('Amy', skipOffstage: false), findsOneWidget);
 

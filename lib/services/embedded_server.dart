@@ -118,14 +118,6 @@ class ColorUpServer {
           return {'ok': true};
         }));
 
-    router.post('/api/mark-absent', (Request req) => _handleJson(req, (body) async {
-          await repo.markAbsent(
-            code: body['code'] as String,
-            name: body['name'] as String,
-          );
-          return {'ok': true};
-        }));
-
     router.post('/api/settle', (Request req) => _handleJson(req, (body) async {
           await repo.settleRoom(
             code: body['code'] as String,

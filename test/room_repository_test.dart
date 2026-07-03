@@ -71,7 +71,7 @@ void main() {
     });
   });
 
-  group('submitPlayer / markAbsent', () {
+  group('submitPlayer / removePlayer', () {
     test('records submission', () async {
       final code = await repo.createRoom(
         startingAmount: 1000,

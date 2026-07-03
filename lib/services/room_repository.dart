@@ -162,33 +162,6 @@ class RoomRepository {
     });
   }
 
-  Future<void> markAbsent({required String code, required String name}) async {
-    return _mutex.protect(() async {
-      final room = _rooms[code];
-      if (room == null) {
-        throw RoomError(RoomErrorCode.roomNotFound, 'room not found');
-      }
-      if (room.status != RoomStatus.open) {
-        throw RoomError(RoomErrorCode.roomClosed, 'room is closed');
-      }
-      final lower = name.toLowerCase();
-      final player = room.players.firstWhere(
-        (p) => p.name.toLowerCase() == lower,
-        orElse: () => throw RoomError(
-          RoomErrorCode.playerNotInRoom,
-          'player not in room',
-        ),
-      );
-      player.submission = PlayerSubmission(
-        buyInCount: 0,
-        remainingChips: 0,
-        submittedAt: DateTime.now(),
-        markedAbsent: true,
-      );
-      await _store?.saveRoom(room);
-    });
-  }
-
   Future<SettlementResult> settleRoom({required String code, bool override = false}) async {
     return _mutex.protect(() async {
       final room = _rooms[code];
