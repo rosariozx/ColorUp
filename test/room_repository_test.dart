@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/services/room_repository.dart';
@@ -89,17 +90,47 @@ void main() {
       expect(sub.remainingChips, 1500);
     });
 
-    test('markAbsent zeroes a player', () async {
-      final code = await repo.createRoom(
-        startingAmount: 1000,
-        chipsPerUnit: 50,
-        currencySymbol: CurrencySymbol.dollar,
-      );
-      await repo.joinRoom(code: code, name: 'Bob');
-      await repo.markAbsent(code: code, name: 'Bob');
-      final sub = repo.snapshot(code)!.players.first.submission!;
-      expect(sub.markedAbsent, true);
+    test('submitPlayer accepts 0 buy-ins (gifted chips)', () async {
+      final repo2 = RoomRepository(rng: Random(1));
+      final code = await repo2.createRoom(
+        startingAmount: 1000, chipsPerUnit: 50, currencySymbol: CurrencySymbol.dollar);
+      await repo2.joinRoom(code: code, name: 'Gift');
+      await repo2.submitPlayer(
+        code: code, name: 'Gift', buyInCount: 0, remainingChips: 800);
+      final sub = repo2.snapshot(code)!.players.single.submission!;
       expect(sub.buyInCount, 0);
+      expect(sub.remainingChips, 800);
+    });
+
+    test('submitPlayer still rejects negative buy-ins', () async {
+      final repo2 = RoomRepository(rng: Random(1));
+      final code = await repo2.createRoom(
+        startingAmount: 1000, chipsPerUnit: 50, currencySymbol: CurrencySymbol.dollar);
+      await repo2.joinRoom(code: code, name: 'Neg');
+      expect(
+        () => repo2.submitPlayer(
+            code: code, name: 'Neg', buyInCount: -1, remainingChips: 0),
+        throwsA(isA<RoomError>()),
+      );
+    });
+
+    test('removePlayer drops the row', () async {
+      final repo2 = RoomRepository(rng: Random(1));
+      final code = await repo2.createRoom(
+        startingAmount: 1000, chipsPerUnit: 50, currencySymbol: CurrencySymbol.dollar);
+      await repo2.joinRoom(code: code, name: 'Alice');
+      await repo2.joinRoom(code: code, name: 'Bob');
+      await repo2.removePlayer(code: code, name: 'Alice');
+      expect(repo2.snapshot(code)!.players.map((p) => p.name), <String>['Bob']);
+    });
+
+    test('removePlayer is a no-op for an unknown name', () async {
+      final repo2 = RoomRepository(rng: Random(1));
+      final code = await repo2.createRoom(
+        startingAmount: 1000, chipsPerUnit: 50, currencySymbol: CurrencySymbol.dollar);
+      await repo2.joinRoom(code: code, name: 'Alice');
+      await repo2.removePlayer(code: code, name: 'Nobody');
+      expect(repo2.snapshot(code)!.players.single.name, 'Alice');
     });
   });
 

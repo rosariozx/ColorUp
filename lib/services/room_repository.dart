@@ -114,8 +114,8 @@ class RoomRepository {
     required int buyInCount,
     required int remainingChips,
   }) async {
-    if (buyInCount < 1) {
-      throw RoomError(RoomErrorCode.buyInCountInvalid, 'buy-in count must be ≥1');
+    if (buyInCount < 0) {
+      throw RoomError(RoomErrorCode.buyInCountInvalid, 'buy-in count must be ≥0');
     }
     if (remainingChips < 0) {
       throw RoomError(
@@ -144,6 +144,20 @@ class RoomRepository {
         remainingChips: remainingChips,
         submittedAt: DateTime.now(),
       );
+      await _store?.saveRoom(room);
+    });
+  }
+
+  Future<void> removePlayer({required String code, required String name}) async {
+    return _mutex.protect(() async {
+      final room = _rooms[code];
+      if (room == null) {
+        throw RoomError(RoomErrorCode.roomNotFound, 'room not found');
+      }
+      if (room.status != RoomStatus.open) {
+        throw RoomError(RoomErrorCode.roomClosed, 'room is closed');
+      }
+      room.players.removeWhere((p) => p.name == name);
       await _store?.saveRoom(room);
     });
   }
