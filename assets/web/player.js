@@ -150,9 +150,9 @@
       overMax.style.display = chips > softMax ? 'block' : 'none';
     }
     function setBuy(n) {
-      buyIns = Math.max(1, Math.min(20, n));
+      buyIns = Math.max(0, Math.min(20, n));
       bValue.textContent = String(buyIns);
-      bMinus.disabled = buyIns <= 1;
+      bMinus.disabled = buyIns <= 0;
       bPlus.disabled = buyIns >= 20;
       refreshNet();
     }
