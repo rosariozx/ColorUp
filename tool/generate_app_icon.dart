@@ -15,8 +15,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:colorup/widgets/chip_mark.dart';
 
+// Supersample: render at 4× (4096²) so the vector edges are antialiased at
+// high resolution, then downscale into each slot for razor-sharp icons.
+const double _superscale = 4.0;
 const String _outPath =
-    '/Users/williamchen/Documents/GitHub/ColorUp/build/colorup_icon_1024.png';
+    '/Users/williamchen/Documents/GitHub/ColorUp/build/colorup_icon_master.png';
 
 void main() {
   testWidgets('generate 1024 app icon master', (tester) async {
@@ -73,7 +76,7 @@ void main() {
     await tester.runAsync(() async {
       final RenderRepaintBoundary boundary =
           key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      final ui.Image image = await boundary.toImage(pixelRatio: 1.0);
+      final ui.Image image = await boundary.toImage(pixelRatio: _superscale);
       final ByteData? data =
           await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
