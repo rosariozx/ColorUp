@@ -7,8 +7,8 @@ import '../theme/app_palette.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/stepper_field.dart';
 
-/// The shared "Your numbers" entry form (S3). Used by the host's own card, the
-/// host's admin-edit-guest sheet, and (later) the player web form. Owns its
+/// The shared player-entry form (name + buy-ins + remaining chips + live net).
+/// Used by the host's Add-player card and the admin-edit-guest sheet. Owns its
 /// edit state; reports via [onSubmit]. Pure UI — no providers.
 class YourNumbersForm extends StatefulWidget {
   final String? initialName;

@@ -36,9 +36,10 @@ String buyInPriceLabel(RoomConfig config) {
   return '${config.currencySymbol.glyph}$body';
 }
 
-/// Roster as shown on Host: the host is removed (they have their own card),
-/// players still waiting float to the top, then submitted, then absent; ties
-/// keep join order.
+/// Roster as shown on Host: players still waiting float to the top, then
+/// submitted, then absent; ties keep join order. [hostName], when non-null,
+/// omits that player (legacy host-own-card behavior — the host screen now
+/// passes null so every player, host included, is listed).
 List<Player> rosterForDisplay(Room room, {required String? hostName}) {
   int rank(Player p) {
     if (p.submission == null) return 0;
@@ -56,8 +57,9 @@ List<Player> rosterForDisplay(Room room, {required String? hostName}) {
   return list;
 }
 
-/// How many guests have entered, out of those still expected to (active =
-/// submitted-or-waiting, excluding absent and the host).
+/// How many players have entered, out of those still expected to (active =
+/// submitted-or-waiting, excluding absent; [hostName], when non-null, also
+/// excludes that player — legacy, the host screen now passes null).
 class SubmissionProgress {
   final int entered;
   final int active;

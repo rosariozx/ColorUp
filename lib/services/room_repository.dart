@@ -157,7 +157,10 @@ class RoomRepository {
       if (room.status != RoomStatus.open) {
         throw RoomError(RoomErrorCode.roomClosed, 'room is closed');
       }
-      room.players.removeWhere((p) => p.name == name);
+      // Match case-insensitively, consistent with joinRoom/submitPlayer's
+      // name handling.
+      final String lower = name.toLowerCase();
+      room.players.removeWhere((p) => p.name.toLowerCase() == lower);
       await _store?.saveRoom(room);
     });
   }
