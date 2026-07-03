@@ -5,20 +5,23 @@ import '../models/player.dart';
 import '../models/room.dart';
 import '../theme/app_palette.dart';
 
-/// A single roster row on the Host screen: name + status + (signed net when
-/// submitted), with a ⋯ admin menu (Edit numbers / Mark absent).
+/// A single roster row on the Host screen: name (+ optional HOST badge) +
+/// status + (signed net when submitted), with a ⋯ admin menu
+/// (Edit numbers / Remove).
 class PlayerRosterRow extends StatelessWidget {
   final Player player;
   final RoomConfig config;
+  final bool isHost;
   final VoidCallback onEdit;
-  final VoidCallback onAbsent;
+  final VoidCallback onRemove;
 
   const PlayerRosterRow({
     super.key,
     required this.player,
     required this.config,
     required this.onEdit,
-    required this.onAbsent,
+    required this.onRemove,
+    this.isHost = false,
   });
 
   @override
@@ -49,13 +52,45 @@ class PlayerRosterRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  player.name,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    color: absent ? palette.muted : theme.colorScheme.onSurface,
-                  ),
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        player.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: absent
+                              ? palette.muted
+                              : theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    if (isHost) ...<Widget>[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: Color.alphaBlend(
+                            theme.colorScheme.primary.withValues(alpha: 0.12),
+                            theme.colorScheme.surface,
+                          ),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          t.badgeHost,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 Text(sub, style: TextStyle(fontSize: 11, color: palette.muted)),
               ],
@@ -75,18 +110,17 @@ class PlayerRosterRow extends StatelessWidget {
             icon: Icon(Icons.more_horiz, color: palette.muted),
             onSelected: (v) {
               if (v == 'edit') onEdit();
-              if (v == 'absent') onAbsent();
+              if (v == 'remove') onRemove();
             },
             itemBuilder: (context) => <PopupMenuEntry<String>>[
               PopupMenuItem<String>(
                 value: 'edit',
                 child: Text(t.menuEditNumbers),
               ),
-              if (!absent)
-                PopupMenuItem<String>(
-                  value: 'absent',
-                  child: Text(t.menuMarkAbsent),
-                ),
+              PopupMenuItem<String>(
+                value: 'remove',
+                child: Text(t.menuRemove),
+              ),
             ],
           ),
         ],
