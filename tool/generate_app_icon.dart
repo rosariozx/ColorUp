@@ -37,12 +37,33 @@ void main() {
           height: 1024,
           color: bg,
           alignment: Alignment.center,
-          child: ChipMark(
-            size: 760, // ~74% of the canvas — bold but clear of the mask edge
-            rimColor: accent,
-            rimAltColor: rimAlt,
-            faceColor: accent,
-            cutColor: bg,
+          // ~74% of the canvas — bold but clear of the mask edge. A solid
+          // accent rim is stacked over the chip so the perimeter reads as one
+          // crisp circle (the pale alt-wedges otherwise vanish against the
+          // near-white background, making the edge look broken).
+          child: SizedBox(
+            width: 760,
+            height: 760,
+            child: Stack(
+              alignment: Alignment.center,
+              children: <Widget>[
+                ChipMark(
+                  size: 760,
+                  rimColor: accent,
+                  rimAltColor: rimAlt,
+                  faceColor: accent,
+                  cutColor: bg,
+                ),
+                Container(
+                  width: 760,
+                  height: 760,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: accent, width: 18),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
