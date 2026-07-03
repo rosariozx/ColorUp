@@ -143,7 +143,7 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
         label(t.buyInsLabel),
         StepperField(
           value: _buyIns,
-          min: 1,
+          min: 0,
           max: 20,
           onChanged: (v) => setState(() => _buyIns = v),
         ),
@@ -197,7 +197,7 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Text(t.yourNet,
+              Text(t.labelNet,
                   style: TextStyle(color: palette.muted, fontSize: 12)),
               Text(
                 net == null

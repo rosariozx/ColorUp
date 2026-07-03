@@ -59,4 +59,26 @@ void main() {
     final TextField field = tester.widget(find.byKey(const Key('ynName')));
     expect(field.enabled, isFalse);
   });
+
+  testWidgets('buy-ins can step down to 0', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: YourNumbersForm(
+          config: const RoomConfig(
+            startingAmount: 1000,
+            chipsPerUnit: 50,
+            currencySymbol: CurrencySymbol.dollar,
+          ),
+          initialBuyIns: 1,
+          onSubmit: (_, __, ___) {},
+        ),
+      ),
+    ));
+    await tester.tap(find.byKey(const Key('stepperMinus')));
+    await tester.pump();
+    expect(find.text('0'), findsOneWidget);
+  });
 }
