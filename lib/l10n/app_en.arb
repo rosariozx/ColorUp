@@ -123,7 +123,7 @@
     }
   },
   "yourNumbersTitle": "YOUR NUMBERS",
-  "playersAppearAutomatically": "Players appear here automatically — no need to refresh.",
+  "playersAppearAutomatically": "Add players above, or share the code so they can join.",
   "buttonSave": "Save",
   "buttonUpdate": "Update",
   "chipsSuffix": "chips",
@@ -237,5 +237,10 @@
   "discardActiveTitle": "Start a new room?",
   "discardActiveBody": "A room is already running. Discarding will end it for any connected players.",
   "discardActiveCancel": "Cancel",
-  "discardActiveConfirm": "Discard & create"
+  "discardActiveConfirm": "Discard & create",
+  "addPlayerTitle": "Add player",
+  "buttonAddToRoster": "Add to roster",
+  "menuRemove": "Remove",
+  "badgeHost": "Host",
+  "labelNet": "Net"
 }

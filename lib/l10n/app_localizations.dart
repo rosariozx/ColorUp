@@ -509,7 +509,7 @@ abstract class AppLocalizations {
   /// No description provided for @playersAppearAutomatically.
   ///
   /// In en, this message translates to:
-  /// **'Players appear here automatically — no need to refresh.'**
+  /// **'Add players above, or share the code so they can join.'**
   String get playersAppearAutomatically;
 
   /// No description provided for @buttonSave.
@@ -865,6 +865,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'UNDO'**
   String get historyUndo;
+
+  /// No description provided for @resumeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'RESUME'**
+  String get resumeLabel;
+
+  /// No description provided for @resumeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Room #{code}'**
+  String resumeTitle(String code);
+
+  /// No description provided for @resumeMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} players · ongoing'**
+  String resumeMeta(int count);
+
+  /// No description provided for @hubMenuCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create room'**
+  String get hubMenuCreate;
+
+  /// No description provided for @hubMenuJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get hubMenuJoin;
+
+  /// No description provided for @hubMenuHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get hubMenuHistory;
+
+  /// No description provided for @discardActiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new room?'**
+  String get discardActiveTitle;
+
+  /// No description provided for @discardActiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A room is already running. Discarding will end it for any connected players.'**
+  String get discardActiveBody;
+
+  /// No description provided for @discardActiveCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get discardActiveCancel;
+
+  /// No description provided for @discardActiveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard & create'**
+  String get discardActiveConfirm;
+
+  /// No description provided for @addPlayerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add player'**
+  String get addPlayerTitle;
+
+  /// No description provided for @buttonAddToRoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to roster'**
+  String get buttonAddToRoster;
+
+  /// No description provided for @menuRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get menuRemove;
+
+  /// No description provided for @badgeHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get badgeHost;
+
+  /// No description provided for @labelNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get labelNet;
 }
 
 class _AppLocalizationsDelegate

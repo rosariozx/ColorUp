@@ -68,7 +68,7 @@
   "roomErrorNotEnoughActivePlayers": "至少需要 2 名活跃玩家",
   "roomErrorConservationFailed": "相差 {delta} 筹码",
   "yourNumbersTitle": "你的数据",
-  "playersAppearAutomatically": "玩家加入后会自动出现 — 无需手动刷新。",
+  "playersAppearAutomatically": "在上方添加玩家,或分享房间号让他们加入。",
   "buttonSave": "保存",
   "buttonUpdate": "更新",
   "chipsSuffix": "筹码",
@@ -137,5 +137,10 @@
   "discardActiveTitle": "创建新房间?",
   "discardActiveBody": "已有房间正在进行。放弃会结束当前房间,所有玩家将断开。",
   "discardActiveCancel": "取消",
-  "discardActiveConfirm": "放弃并创建"
+  "discardActiveConfirm": "放弃并创建",
+  "addPlayerTitle": "添加玩家",
+  "buttonAddToRoster": "加入名单",
+  "menuRemove": "移除",
+  "badgeHost": "主持",
+  "labelNet": "净盈亏"
 }

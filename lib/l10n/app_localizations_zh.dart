@@ -233,7 +233,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get yourNumbersTitle => '你的数据';
 
   @override
-  String get playersAppearAutomatically => '玩家加入后会自动出现 — 无需手动刷新。';
+  String get playersAppearAutomatically => '在上方添加玩家,或分享房间号让他们加入。';
 
   @override
   String get buttonSave => '保存';
@@ -427,4 +427,53 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get historyUndo => '撤销';
+
+  @override
+  String get resumeLabel => '继续';
+
+  @override
+  String resumeTitle(String code) {
+    return '房间 #$code';
+  }
+
+  @override
+  String resumeMeta(int count) {
+    return '$count 名玩家 · 进行中';
+  }
+
+  @override
+  String get hubMenuCreate => '创建房间';
+
+  @override
+  String get hubMenuJoin => '加入';
+
+  @override
+  String get hubMenuHistory => '历史';
+
+  @override
+  String get discardActiveTitle => '创建新房间?';
+
+  @override
+  String get discardActiveBody => '已有房间正在进行。放弃会结束当前房间,所有玩家将断开。';
+
+  @override
+  String get discardActiveCancel => '取消';
+
+  @override
+  String get discardActiveConfirm => '放弃并创建';
+
+  @override
+  String get addPlayerTitle => '添加玩家';
+
+  @override
+  String get buttonAddToRoster => '加入名单';
+
+  @override
+  String get menuRemove => '移除';
+
+  @override
+  String get badgeHost => '主持';
+
+  @override
+  String get labelNet => '净盈亏';
 }

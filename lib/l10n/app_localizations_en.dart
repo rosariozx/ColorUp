@@ -240,7 +240,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playersAppearAutomatically =>
-      'Players appear here automatically — no need to refresh.';
+      'Add players above, or share the code so they can join.';
 
   @override
   String get buttonSave => 'Save';
@@ -437,4 +437,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyUndo => 'UNDO';
+
+  @override
+  String get resumeLabel => 'RESUME';
+
+  @override
+  String resumeTitle(String code) {
+    return 'Room #$code';
+  }
+
+  @override
+  String resumeMeta(int count) {
+    return '$count players · ongoing';
+  }
+
+  @override
+  String get hubMenuCreate => 'Create room';
+
+  @override
+  String get hubMenuJoin => 'Join';
+
+  @override
+  String get hubMenuHistory => 'History';
+
+  @override
+  String get discardActiveTitle => 'Start a new room?';
+
+  @override
+  String get discardActiveBody =>
+      'A room is already running. Discarding will end it for any connected players.';
+
+  @override
+  String get discardActiveCancel => 'Cancel';
+
+  @override
+  String get discardActiveConfirm => 'Discard & create';
+
+  @override
+  String get addPlayerTitle => 'Add player';
+
+  @override
+  String get buttonAddToRoster => 'Add to roster';
+
+  @override
+  String get menuRemove => 'Remove';
+
+  @override
+  String get badgeHost => 'Host';
+
+  @override
+  String get labelNet => 'Net';
 }
