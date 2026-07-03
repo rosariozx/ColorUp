@@ -38,7 +38,7 @@ void main() {
           color: bg,
           alignment: Alignment.center,
           child: ChipMark(
-            size: 680, // ~66% of the canvas — balanced margins under the mask
+            size: 860, // ~84% of the canvas — bold, tighter margins
             rimColor: accent,
             rimAltColor: rimAlt,
             faceColor: accent,
