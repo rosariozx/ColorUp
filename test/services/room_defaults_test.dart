@@ -19,4 +19,13 @@ void main() {
     expect(reloaded.buyInPrice, 25);
     expect(reloaded.enforceHostLocale, true);
   });
+
+  test('hostName round-trips and defaults to empty', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final defaults = RoomDefaults(prefs);
+    expect(defaults.hostName, '');
+    await defaults.saveHostName('William');
+    expect(RoomDefaults(prefs).hostName, 'William');
+  });
 }
