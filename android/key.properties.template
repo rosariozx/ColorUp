@@ -1,0 +1,16 @@
+# Copy this file to android/key.properties and fill in your values.
+# key.properties is gitignored — it holds signing secrets, never commit it.
+#
+# 1. Generate an upload keystore (keep the .jks file safe + backed up; losing it
+#    means you can't ship updates unless enrolled in Play App Signing):
+#
+#      keytool -genkey -v -keystore ~/colorup-upload.jks \
+#        -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+#
+# 2. Fill in the four values below (storeFile = absolute path to the .jks).
+# 3. Build the release bundle for Play:  flutter build appbundle --release
+
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=upload
+storeFile=/absolute/path/to/colorup-upload.jks
