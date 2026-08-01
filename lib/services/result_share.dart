@@ -46,8 +46,7 @@ Future<void> shareResultImage(BuildContext context, Room room) async {
     final file = File('${dir.path}/colorup-${room.code}.png');
     await file.writeAsBytes(bytes);
     await Share.shareXFiles(
-      <XFile>[XFile(file.path)],
-      text: t.shareCardCaption(room.code),
+      <XFile>[XFile(file.path, mimeType: 'image/png')],
       sharePositionOrigin: sharePositionOrigin,
     );
   } catch (e, st) {

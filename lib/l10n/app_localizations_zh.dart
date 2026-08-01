@@ -163,11 +163,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shareCardFooter => '由 ColorUp 结算';
 
   @override
-  String shareCardCaption(String code) {
-    return 'ColorUp 结算 · 房间 $code';
-  }
-
-  @override
   String get shareFailed => '无法生成图片,请重试。';
 
   @override

@@ -76,12 +76,6 @@
   "buttonShareImage": "Share image",
   "copiedToClipboard": "Copied to clipboard",
   "shareCardFooter": "Settled with ColorUp",
-  "shareCardCaption": "ColorUp settlement · room {code}",
-  "@shareCardCaption": {
-    "placeholders": {
-      "code": {"type": "String"}
-    }
-  },
   "shareFailed": "Couldn't create the image. Try again.",
   "clipboardHeader": "ColorUp · room {code}",
   "@clipboardHeader": {

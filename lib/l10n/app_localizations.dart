@@ -386,12 +386,6 @@ abstract class AppLocalizations {
   /// **'Settled with ColorUp'**
   String get shareCardFooter;
 
-  /// No description provided for @shareCardCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'ColorUp settlement · room {code}'**
-  String shareCardCaption(String code);
-
   /// No description provided for @shareFailed.
   ///
   /// In en, this message translates to:

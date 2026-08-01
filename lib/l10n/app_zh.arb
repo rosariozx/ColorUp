@@ -48,7 +48,6 @@
   "buttonShareImage": "分享图片",
   "copiedToClipboard": "已复制到剪贴板",
   "shareCardFooter": "由 ColorUp 结算",
-  "shareCardCaption": "ColorUp 结算 · 房间 {code}",
   "shareFailed": "无法生成图片,请重试。",
   "clipboardHeader": "ColorUp · 房间 {code}",
   "clipboardReceivesLine": "  收到 {amount},来自 {from}",
