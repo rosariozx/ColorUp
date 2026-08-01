@@ -44,3 +44,6 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 .superpowers/
+
+# Internal AI-assisted design/planning docs — kept local, not published
+docs/superpowers/
