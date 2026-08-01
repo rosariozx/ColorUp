@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColorUp — Support</title>
+<style>
+  :root{
+    --bg:#FAFBFD; --surface:#FFFFFF; --border:#E6EAF0; --accent:#5B5BD6;
+    --ink:#0F172A; --muted:#64748B;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0E1117; --surface:#161B26; --border:#2A3242; --accent:#818CF8;
+           --ink:#E8ECF4; --muted:#94A3B8; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:680px;margin:0 auto;padding:40px 20px 64px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+  .chip{width:44px;height:44px;border-radius:50%;background:
+    conic-gradient(from -20deg,var(--accent) 0 60deg,#A2A8EE 60deg 90deg,var(--accent) 90deg 360deg);
+    position:relative;flex:0 0 auto}
+  .chip::after{content:"";position:absolute;inset:9px;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 0 3px var(--bg) inset}
+  h1{font-size:26px;margin:0;letter-spacing:-.4px}
+  .sub{color:var(--muted);margin:2px 0 28px}
+  h2{font-size:16px;margin:26px 0 6px}
+  p{margin:6px 0}
+  a{color:var(--accent)}
+  .card{background:var(--surface);border:1px solid var(--border);
+    border-radius:14px;padding:16px 18px;margin-top:14px}
+  .q{font-weight:650;margin-top:16px}
+  .q:first-child{margin-top:0}
+  footer{color:var(--muted);font-size:13px;margin-top:36px;
+    border-top:1px solid var(--border);padding-top:16px}
+  code{background:var(--surface);border:1px solid var(--border);
+    border-radius:6px;padding:1px 6px;font-size:.9em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="chip"></div>
+    <div>
+      <h1>ColorUp Support</h1>
+      <div class="sub">Settle a poker session in seconds.</div>
+    </div>
+  </header>
+
+  <p>Need a hand? Most questions are answered below. If not, email us and we'll get back to you.</p>
+
+  <div class="card">
+    <div class="q">How does settling work?</div>
+    <p>Create a room and set your chip values. Each player enters their number of
+      buy-ins and their remaining chips. Tap <strong>Settle</strong> and ColorUp
+      shows the fewest payments needed to square everyone up.</p>
+
+    <div class="q">Players can't join the QR code.</div>
+    <p>Everyone must be on the <strong>same Wi‑Fi</strong> as the host, and the
+      host's phone needs to stay awake with the room open. If a link won't load,
+      open it in a real browser (Chrome/Safari) rather than inside a chat app's
+      built‑in browser.</p>
+
+    <div class="q">It says "off by N chips" when I try to settle.</div>
+    <p>The chips everyone reported don't add up to the chips that were bought in —
+      usually a miscount. Recheck the numbers. For a tiny difference, the host can
+      choose to settle anyway and ColorUp balances it.</p>
+
+    <div class="q">Someone left early. Can the host enter for them?</div>
+    <p>Yes. On the host screen, use <strong>Add player</strong> to key in a name,
+      buy‑ins, and chips for anyone — no limit.</p>
+
+    <div class="q">Is my data private?</div>
+    <p>Yes. ColorUp has no accounts and no cloud. Everything stays on your phone
+      and your local Wi‑Fi. See our <a href="privacy.html">Privacy Policy</a>.</p>
+
+    <div class="q">Is this a gambling app?</div>
+    <p>No. ColorUp doesn't take bets, hold money, or move any funds. It's a
+      calculator that tallies chips after a real‑world game.</p>
+  </div>
+
+  <h2>Contact</h2>
+  <p>Email: <a href="mailto:REPLACE_WITH_YOUR_SUPPORT_EMAIL">REPLACE_WITH_YOUR_SUPPORT_EMAIL</a></p>
+
+  <footer>© 2026 ColorUp. Not affiliated with any casino or gambling operator.</footer>
+</div>
+</body>
+</html>
