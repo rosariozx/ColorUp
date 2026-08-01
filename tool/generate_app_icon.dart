@@ -27,7 +27,8 @@ import 'package:colorup/widgets/chip_mark.dart';
 const double _superscale = 4.0;
 const Color _bg = Color(0xFFFAFBFD); // Clean Slate light background
 const Color _accent = Color(0xFF5B5BD6); // accent (light)
-const String _dir = '/Users/williamchen/Documents/GitHub/ColorUp/build';
+// Relative to the package root (the cwd when run via `flutter test`).
+const String _dir = 'build';
 
 // The brand chip with a solid accent rim so the perimeter reads as one crisp
 // circle. [cut] is the colour of the open-ring "C" (matches whatever sits

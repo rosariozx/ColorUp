@@ -33,7 +33,8 @@ import 'package:colorup/widgets/player_roster_row.dart';
 import 'package:colorup/widgets/result_body.dart';
 import 'package:colorup/widgets/your_numbers_form.dart';
 
-const String _dir = '/Users/williamchen/Documents/GitHub/ColorUp/build/shots';
+// Relative to the package root (the cwd when run via `flutter test`).
+const String _dir = 'build/shots';
 // iPhone 6.9" = 1320×2868 px = 440×956 pt @ 3x.
 const double _w = 440, _h = 956, _dpr = 3.0;
 
@@ -220,6 +221,7 @@ void main() {
   });
 
   testWidgets('04 hub', (tester) async {
+    // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();
     await _shoot(
