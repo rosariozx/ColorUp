@@ -52,7 +52,7 @@ flutter build ios --release         # iOS (open Runner.xcworkspace to archive)
 
 ## Privacy
 
-No accounts, no analytics, no ads, no cloud. Game data lives on your device; guest entries travel only over your local WiFi to the host. See the [privacy policy](https://williamchen172.github.io/ColorUp/privacy.html).
+No accounts, no analytics, no ads, no cloud. Game data lives on your device; guest entries travel only over your local WiFi to the host. See the [privacy policy](https://rosariozx.github.io/ColorUp/privacy.html).
 
 ## License
 
