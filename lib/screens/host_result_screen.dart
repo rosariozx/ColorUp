@@ -10,6 +10,7 @@ import '../widgets/currency_picker_button.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/result_body.dart';
+import '../widgets/secondary_button.dart';
 
 class HostResultScreen extends ConsumerWidget {
   const HostResultScreen({super.key});
@@ -60,8 +61,13 @@ class HostResultScreen extends ConsumerWidget {
                 child: Column(
                   children: <Widget>[
                     PrimaryButton(
-                      label: t.buttonShareResult,
-                      onPressed: () => openShareSheet(context, room),
+                      label: t.buttonShareImage,
+                      onPressed: () => shareResultImage(context, room),
+                    ),
+                    const SizedBox(height: 10),
+                    SecondaryButton(
+                      label: t.buttonCopyAsText,
+                      onPressed: () => copyResultText(context, room),
                     ),
                     const SizedBox(height: 10),
                     Center(

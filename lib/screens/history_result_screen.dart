@@ -7,6 +7,7 @@ import '../services/result_share.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/result_body.dart';
+import '../widgets/secondary_button.dart';
 
 /// Read-only Result screen reached from History. Same body content as
 /// HostResultScreen but minimal chrome: native back-arrow leading,
@@ -46,9 +47,14 @@ class _HistoryResultScreenState extends ConsumerState<HistoryResultScreen> {
     });
   }
 
-  void _share() {
+  void _shareImage() {
     if (_room == null) return;
-    openShareSheet(context, _room!);
+    shareResultImage(context, _room!);
+  }
+
+  void _copyText() {
+    if (_room == null) return;
+    copyResultText(context, _room!);
   }
 
   @override
@@ -71,9 +77,18 @@ class _HistoryResultScreenState extends ConsumerState<HistoryResultScreen> {
                         const SizedBox(height: 20),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: PrimaryButton(
-                            label: t.buttonShareResult,
-                            onPressed: _share,
+                          child: Column(
+                            children: <Widget>[
+                              PrimaryButton(
+                                label: t.buttonShareImage,
+                                onPressed: _shareImage,
+                              ),
+                              const SizedBox(height: 10),
+                              SecondaryButton(
+                                label: t.buttonCopyAsText,
+                                onPressed: _copyText,
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 16),

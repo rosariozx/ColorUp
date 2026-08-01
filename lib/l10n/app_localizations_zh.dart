@@ -154,7 +154,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get buttonCopyAsText => '复制为文本';
 
   @override
-  String get buttonShareResult => '分享结果';
+  String get buttonShareImage => '分享图片';
+
+  @override
+  String get copiedToClipboard => '已复制到剪贴板';
 
   @override
   String get shareCardFooter => '由 ColorUp 结算';

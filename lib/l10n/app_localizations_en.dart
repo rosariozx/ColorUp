@@ -157,7 +157,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buttonCopyAsText => 'Copy as text';
 
   @override
-  String get buttonShareResult => 'Share result';
+  String get buttonShareImage => 'Share image';
+
+  @override
+  String get copiedToClipboard => 'Copied to clipboard';
 
   @override
   String get shareCardFooter => 'Settled with ColorUp';

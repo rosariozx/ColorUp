@@ -89,32 +89,15 @@ String resultText(AppLocalizations t, Room room) {
   return buf.toString();
 }
 
-void openShareSheet(BuildContext context, Room room) {
+/// Copies the settlement as plain text and confirms with a snackbar.
+Future<void> copyResultText(BuildContext context, Room room) async {
   final t = AppLocalizations.of(context);
-  showModalBottomSheet<void>(
-    context: context,
-    builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          ListTile(
-            leading: const Icon(Icons.image_outlined),
-            title: Text(t.buttonShareResult),
-            onTap: () {
-              Navigator.of(ctx).pop();
-              shareResultImage(context, room);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.copy_outlined),
-            title: Text(t.buttonCopyAsText),
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: resultText(t, room)));
-              Navigator.of(ctx).pop();
-            },
-          ),
-        ],
-      ),
+  final messenger = ScaffoldMessenger.of(context);
+  await Clipboard.setData(ClipboardData(text: resultText(t, room)));
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(t.copiedToClipboard),
+      duration: const Duration(seconds: 2),
     ),
   );
 }

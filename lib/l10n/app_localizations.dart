@@ -368,11 +368,17 @@ abstract class AppLocalizations {
   /// **'Copy as text'**
   String get buttonCopyAsText;
 
-  /// No description provided for @buttonShareResult.
+  /// No description provided for @buttonShareImage.
   ///
   /// In en, this message translates to:
-  /// **'Share result'**
-  String get buttonShareResult;
+  /// **'Share image'**
+  String get buttonShareImage;
+
+  /// No description provided for @copiedToClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get copiedToClipboard;
 
   /// No description provided for @shareCardFooter.
   ///

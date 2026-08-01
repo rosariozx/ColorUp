@@ -56,7 +56,8 @@ Room makeSettled(String code) {
 }
 
 void main() {
-  testWidgets('renders body + Share button, no Done', (tester) async {
+  testWidgets('renders body + Share image / Copy buttons, no Done',
+      (tester) async {
     final room = makeSettled('1234');
     await tester.pumpWidget(ProviderScope(
       overrides: <Override>[
@@ -70,7 +71,8 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('Share result'), findsOneWidget);
+    expect(find.text('Share image'), findsOneWidget);
+    expect(find.text('Copy as text'), findsOneWidget);
     expect(find.text('Done'), findsNothing);
     expect(find.text('Alice'), findsWidgets);
     expect(find.text('Bob'), findsWidgets);

@@ -73,7 +73,8 @@
   "labelPays": "PAYS",
   "labelEven": "Even.",
   "buttonCopyAsText": "Copy as text",
-  "buttonShareResult": "Share result",
+  "buttonShareImage": "Share image",
+  "copiedToClipboard": "Copied to clipboard",
   "shareCardFooter": "Settled with ColorUp",
   "shareCardCaption": "ColorUp settlement · room {code}",
   "@shareCardCaption": {
