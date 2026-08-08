@@ -93,7 +93,15 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         hostLocale: hostLocale,
       );
       final server = ref.read(embeddedServerProvider);
-      if (server.port == null) await server.start();
+      if (server.port == null) {
+        // Guests join over the LAN, but the host can still run the entire game
+        // by entering everyone manually. Never let a failed bind (no WiFi, port
+        // taken, Local Network permission denied) strand the host on this
+        // screen -- the room screen surfaces the problem and offers a retry.
+        try {
+          await server.start();
+        } catch (_) {}
+      }
       ref.read(hostSessionProvider.notifier).setCode(code);
       if (mounted) context.go('/room');
     } catch (e) {

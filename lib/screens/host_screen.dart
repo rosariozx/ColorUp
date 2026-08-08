@@ -75,7 +75,8 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   void initState() {
     super.initState();
     WakelockPlus.enable();
-    Future.microtask(_resolveJoinUrl);
+    // Covers the restored-room path too, where main() swallowed a start error.
+    Future.microtask(_ensureServerThenResolve);
     _rosterPoll = Timer.periodic(_rosterPollInterval, (_) {
       if (!mounted) return;
       ref.read(hostSessionProvider.notifier).bump();
@@ -92,8 +93,16 @@ class _HostScreenState extends ConsumerState<HostScreen> {
 
   Future<void> _resolveJoinUrl() async {
     final String? code = ref.read(hostSessionProvider).code;
+    if (code == null) return;
     final int? port = ref.read(embeddedServerProvider).port;
-    if (code == null || port == null) return;
+    if (port == null) {
+      // The server never bound, so there is no join URL to build. Guests can't
+      // join, but the host can still add players by hand -- show the error with
+      // a retry instead of spinning on the loader forever.
+      if (!mounted) return;
+      setState(() => error = AppLocalizations.of(context).errorNoWifi);
+      return;
+    }
     _connectTimeout?.cancel();
     _connectTimeout = Timer(const Duration(seconds: 5), () {
       if (!mounted) return;
@@ -113,7 +122,21 @@ class _HostScreenState extends ConsumerState<HostScreen> {
 
   void _retryConnect() {
     setState(() => error = null);
-    Future.microtask(_resolveJoinUrl);
+    Future.microtask(_ensureServerThenResolve);
+  }
+
+  /// Starts the embedded server if it isn't already listening, then resolves
+  /// the join URL. Retrying has to cover a failed bind too, not just a missing
+  /// LAN address, or the host can never recover without restarting the app.
+  Future<void> _ensureServerThenResolve() async {
+    final server = ref.read(embeddedServerProvider);
+    if (server.port == null) {
+      try {
+        await server.start();
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    await _resolveJoinUrl();
   }
 
   Future<void> _addPlayer(String name, int buyIns, int chips) async {

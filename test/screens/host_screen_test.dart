@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,15 +9,28 @@ import 'package:colorup/models/room.dart';
 import 'package:colorup/providers/app_providers.dart';
 import 'package:colorup/providers/currency_provider.dart';
 import 'package:colorup/services/currency_preference.dart';
+import 'package:colorup/services/embedded_server.dart';
 import 'package:colorup/services/network_info.dart';
 import 'package:colorup/services/room_defaults.dart';
 import 'package:colorup/services/room_repository.dart';
 import 'package:colorup/theme/app_theme.dart';
 import 'package:colorup/screens/host_screen.dart';
+import 'package:colorup/widgets/branded_loader.dart';
+import 'package:colorup/widgets/wifi_error_panel.dart';
 
 class _FakeNetworkInfoService extends NetworkInfoService {
   @override
   Future<String?> getLanIp() async => null;
+}
+
+/// Stands in for a device with no usable local network: binding always fails
+/// and `port` therefore stays null. Also keeps tests from opening real sockets.
+class _UnbindableServer extends ColorUpServer {
+  _UnbindableServer(super.repo);
+  @override
+  Future<void> start({InternetAddress? address, int port = 0}) async {
+    throw const SocketException('local network unavailable');
+  }
 }
 
 void main() {
@@ -47,6 +62,7 @@ void main() {
         hostSessionProvider.overrideWith(
             (ref) => HostSessionNotifier()..setCode(code)),
         networkInfoProvider.overrideWithValue(_FakeNetworkInfoService()),
+        embeddedServerProvider.overrideWithValue(_UnbindableServer(repo)),
         currencyPreferenceProvider.overrideWith(
             () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
         deviceCountryProvider.overrideWithValue('US'),
@@ -72,6 +88,50 @@ void main() {
     expect(find.text('Amy', skipOffstage: false), findsOneWidget);
 
     // Settle lives in the pinned bottom bar — always visible, no scrolling.
+    expect(find.text('Settle'), findsWidgets);
+  });
+
+  // Regression: when the server never bound, _resolveJoinUrl bailed out before
+  // arming the timeout, so the screen sat on the loader forever with no error
+  // and no retry. The host must still be able to run the game by hand.
+  testWidgets('server that never bound shows the WiFi error, not an endless loader',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    final repo = RoomRepository();
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        roomRepositoryProvider.overrideWithValue(repo),
+        hostSessionProvider
+            .overrideWith((ref) => HostSessionNotifier()..setCode(code)),
+        networkInfoProvider.overrideWithValue(_FakeNetworkInfoService()),
+        embeddedServerProvider.overrideWithValue(_UnbindableServer(repo)),
+        currencyPreferenceProvider.overrideWith(
+            () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
+        deviceCountryProvider.overrideWithValue('US'),
+        roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const HostScreen(),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byType(WifiErrorPanel), findsOneWidget);
+    expect(find.byType(BrandedLoader), findsNothing);
+
+    // The whole game is still playable by hand: the add-player card is there.
+    expect(find.text('Add player', skipOffstage: false), findsWidgets);
     expect(find.text('Settle'), findsWidgets);
   });
 }
