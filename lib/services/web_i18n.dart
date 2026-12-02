@@ -59,6 +59,8 @@ const Map<String, Map<String, String>> webStrings = {
     'peekHide': 'Hide everyone',
     'shareMyResult': 'Share my result',
     'shareCaption': 'I finished {amount} at ColorUp · Room {code}',
+    'buyInsLegend': 'buy-ins',
+    'buyInCountLabel': '{n} buy-ins',
   },
   'zh': {
     'loading': '加载中…',
@@ -116,6 +118,8 @@ const Map<String, Map<String, String>> webStrings = {
     'peekHide': '隐藏所有人',
     'shareMyResult': '分享我的结果',
     'shareCaption': '我在 ColorUp 房间 {code} 的最终结果：{amount}',
+    'buyInsLegend': '买入次数',
+    'buyInCountLabel': '买入{n}次',
   },
 };
 

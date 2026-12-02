@@ -226,6 +226,7 @@ class ColorUpServer {
       return {
         'name': p.name,
         'netMoney': netMoney,
+        'buyInCount': p.submission!.buyInCount,
         'paying': transfers
             .where((t) => t.from == p.name)
             .map((t) => {'to': t.to, 'amount': t.amount})

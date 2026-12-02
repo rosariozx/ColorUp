@@ -4,6 +4,7 @@ import 'package:shelf/shelf.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/services/embedded_server.dart';
 import 'package:colorup/services/room_repository.dart';
+import 'package:colorup/services/web_i18n.dart';
 
 Future<String> fakeAsset(String path) async {
   if (path.endsWith('player.html')) {
@@ -215,5 +216,37 @@ void main() {
     expect(res.statusCode, 200);
     final body = await res.readAsString();
     expect(body, contains('"settlement":"结算"'));
+  });
+
+  Future<String> settledCode() async {
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+    await repo.joinRoom(code: code, name: 'A');
+    await repo.joinRoom(code: code, name: 'B');
+    await repo.submitPlayer(code: code, name: 'A', buyInCount: 2, remainingChips: 2500);
+    await repo.submitPlayer(code: code, name: 'B', buyInCount: 1, remainingChips: 500);
+    await repo.settleRoom(code: code);
+    return code;
+  }
+
+  test('result.html includes buy-in counts and legend (en)', () async {
+    final code = await settledCode();
+    final res = await hit('GET', '/r/$code/result');
+    final body = await res.readAsString();
+    expect(body, contains('"buyInCount":2'));
+    expect(body, contains('"buyInsLegend":"buy-ins"'));
+  });
+
+  test('result.html includes buy-in legend for zh', () async {
+    final code = await settledCode();
+    final res = await hit('GET', '/r/$code/result', headers: {'accept-language': 'zh'});
+    expect(await res.readAsString(), contains('"buyInsLegend":"买入次数"'));
+  });
+
+  test('webStrings en and zh have identical keys', () {
+    expect(webStrings['en']!.keys.toSet(), webStrings['zh']!.keys.toSet());
   });
 }

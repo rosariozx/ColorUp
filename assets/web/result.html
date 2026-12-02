@@ -75,14 +75,23 @@
     <div class="card">${detail || `<div class="muted">${esc(t('even'))}</div>`}</div>`;
   }
 
+  const CHIP_SVG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="currentColor" fill-opacity="0.15"/>' +
+    '<circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.6"/>' +
+    '<circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/></svg>';
+
   function peekBlock() {
     const rows = data.cards.map(c => {
       const sign = c.netMoney > 0 ? 'win' : c.netMoney < 0 ? 'loss' : 'muted';
-      return `<div class="peek-row"><span class="name">${esc(c.name)}</span>` +
+      const n = Number(c.buyInCount) || 0;
+      const label = fmt(t('buyInCountLabel'), { n });
+      return `<div class="peek-row"><span class="name-wrap"><span class="name">${esc(c.name)}</span>` +
+        `<span class="bi${n >= 2 ? ' hot' : ''}" role="img" aria-label="${esc(label)}">${CHIP_SVG}<span>${n}</span></span></span>` +
         `<span class="mono ${sign}">${esc(fmtMoney(c.netMoney))}</span></div>`;
     }).join('');
+    const legend = `<div class="bi-legend">${CHIP_SVG}<span>${esc(t('buyInsLegend'))}</span></div>`;
     return `<button class="peek-toggle" id="peekBtn">${esc(t('peekShow'))}</button>
-      <div class="peek-list" id="peekList" hidden>${rows}</div>`;
+      <div class="peek-list" id="peekList" hidden>${legend}${rows}</div>`;
   }
 
   function shareBlock() {
