@@ -61,6 +61,7 @@ const Map<String, Map<String, String>> webStrings = {
     'shareCaption': 'I finished {amount} at ColorUp · Room {code}',
     'buyInsLegend': 'buy-ins',
     'buyInCountLabel': '{n} buy-ins',
+    'buyInCountLabelOne': '1 buy-in',
   },
   'zh': {
     'loading': '加载中…',
@@ -120,6 +121,7 @@ const Map<String, Map<String, String>> webStrings = {
     'shareCaption': '我在 ColorUp 房间 {code} 的最终结果：{amount}',
     'buyInsLegend': '买入次数',
     'buyInCountLabel': '买入{n}次',
+    'buyInCountLabelOne': '买入1次',
   },
 };
 

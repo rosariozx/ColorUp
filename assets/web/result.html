@@ -84,7 +84,7 @@
     const rows = data.cards.map(c => {
       const sign = c.netMoney > 0 ? 'win' : c.netMoney < 0 ? 'loss' : 'muted';
       const n = Number(c.buyInCount) || 0;
-      const label = fmt(t('buyInCountLabel'), { n });
+      const label = n === 1 ? t('buyInCountLabelOne') : fmt(t('buyInCountLabel'), { n });
       return `<div class="peek-row"><span class="name-wrap"><span class="name">${esc(c.name)}</span>` +
         `<span class="bi${n >= 2 ? ' hot' : ''}" role="img" aria-label="${esc(label)}">${CHIP_SVG}<span>${n}</span></span></span>` +
         `<span class="mono ${sign}">${esc(fmtMoney(c.netMoney))}</span></div>`;
