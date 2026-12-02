@@ -107,6 +107,8 @@
   "statPot": "彩池",
   "statPlayers": "玩家",
   "statTransfers": "转账",
+  "buyInsLegend": "买入次数",
+  "buyInCount": "买入{count}次",
   "sectionStandings": "排名",
   "sectionSettleUp": "支付清单",
   "transferFrom": "来自 {name}",

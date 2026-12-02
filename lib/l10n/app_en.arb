@@ -173,6 +173,13 @@
   "statPot": "Pot",
   "statPlayers": "Players",
   "statTransfers": "Transfers",
+  "buyInsLegend": "buy-ins",
+  "buyInCount": "{count, plural, =1{1 buy-in} other{{count} buy-ins}}",
+  "@buyInCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "sectionStandings": "Standings",
   "sectionSettleUp": "Settle up",
   "transferFrom": "from {name}",

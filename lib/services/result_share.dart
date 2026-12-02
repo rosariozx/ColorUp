@@ -76,7 +76,8 @@ String resultText(AppLocalizations t, Room room) {
   if (adj != null) buf.writeln(t.adjustmentNote(adj));
   buf.writeln();
   for (final c in cards) {
-    buf.writeln('${c.name}: ${formatSigned(c.netMoney, symbol)}');
+    buf.writeln(
+        '${c.name}: ${formatSigned(c.netMoney, symbol)} (${t.buyInCount(c.buyInCount)})');
     for (final tx in c.receiving) {
       buf.writeln(
           t.clipboardReceivesLine(formatMoney(tx.amount, symbol), tx.from));

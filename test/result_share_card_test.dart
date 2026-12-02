@@ -5,6 +5,7 @@ import 'package:colorup/models/player.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/models/transfer.dart';
 import 'package:colorup/theme/app_theme.dart';
+import 'package:colorup/widgets/buy_in_pill.dart';
 import 'package:colorup/widgets/result_share_card.dart';
 
 Room makeSettledRoom() {
@@ -57,5 +58,20 @@ void main() {
     expect(find.text('+\$10.00'), findsWidgets); // winner banner + standings
     expect(find.text('-\$10.00'), findsOneWidget); // Bob standings net
     expect(find.text('Settled with ColorUp'), findsOneWidget); // footer
+  });
+
+  testWidgets('shows a buy-in pill per player and a legend', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: ResultShareCard(room: makeSettledRoom())),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byType(BuyInPill), findsNWidgets(2));
+    expect(find.text('🪙'), findsNothing);
+    expect(find.text('buy-ins'), findsOneWidget);
+    expect(find.text('💸'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

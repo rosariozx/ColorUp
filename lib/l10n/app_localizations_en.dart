@@ -363,6 +363,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statTransfers => 'Transfers';
 
   @override
+  String get buyInsLegend => 'buy-ins';
+
+  @override
+  String buyInCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count buy-ins',
+      one: '1 buy-in',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sectionStandings => 'Standings';
 
   @override

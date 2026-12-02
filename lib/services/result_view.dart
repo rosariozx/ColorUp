@@ -7,12 +7,14 @@ import '../models/transfer.dart';
 class ResultCardData {
   final String name;
   final double netMoney;
+  final int buyInCount;
   final List<Transfer> paying;
   final List<Transfer> receiving;
 
   const ResultCardData({
     required this.name,
     required this.netMoney,
+    required this.buyInCount,
     required this.paying,
     required this.receiving,
   });
@@ -36,6 +38,7 @@ List<ResultCardData> buildResultCards(Room room) {
     return ResultCardData(
       name: p.name,
       netMoney: net,
+      buyInCount: p.submission!.buyInCount,
       paying: transfers.where((tx) => tx.from == p.name).toList(),
       receiving: transfers.where((tx) => tx.to == p.name).toList(),
     );

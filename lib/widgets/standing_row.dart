@@ -5,6 +5,7 @@ import '../models/room.dart';
 import '../models/transfer.dart';
 import '../services/result_view.dart';
 import '../theme/app_palette.dart';
+import 'buy_in_pill.dart';
 
 /// A standings row: rank · avatar · name · signed net · net-bar; tap to expand
 /// to who this player pays / receives from.
@@ -77,11 +78,18 @@ class _StandingRowState extends State<StandingRow> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: <Widget>[
-                          Text(c.name,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w600, fontSize: 15)),
+                          Flexible(
+                            child: Text(c.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600, fontSize: 15)),
+                          ),
+                          const SizedBox(width: 6),
+                          BuyInPill(count: c.buyInCount),
+                          const Spacer(),
+                          const SizedBox(width: 8),
                           Text(formatSigned(c.netMoney, widget.symbol),
                               style: TextStyle(
                                   fontFamily: 'DMMono',

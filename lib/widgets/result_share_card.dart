@@ -5,6 +5,7 @@ import '../models/room.dart';
 import '../models/transfer.dart';
 import '../services/result_view.dart';
 import '../theme/app_palette.dart';
+import 'buy_in_pill.dart';
 import 'chip_mark.dart';
 
 /// Export-only settlement card rendered off-screen and captured to a PNG for
@@ -81,7 +82,7 @@ class ResultShareCard extends StatelessWidget {
           ),
         );
 
-    Widget superlative(String emoji, String label, String value) => Container(
+    Widget superlative(Widget leading, String label, String value) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
           decoration: BoxDecoration(
             border: Border.all(color: palette.border),
@@ -89,7 +90,7 @@ class ResultShareCard extends StatelessWidget {
           ),
           child: Row(
             children: <Widget>[
-              Text(emoji, style: const TextStyle(fontSize: 14)),
+              leading,
               const SizedBox(width: 6),
               Expanded(
                 child: Column(
@@ -144,11 +145,18 @@ class ResultShareCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      Text(c.name,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 13.5)),
+                      Flexible(
+                        child: Text(c.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600, fontSize: 13.5)),
+                      ),
+                      const SizedBox(width: 6),
+                      BuyInPill(count: c.buyInCount, fontSize: 10),
+                      const Spacer(),
+                      const SizedBox(width: 8),
                       Text(formatSigned(c.netMoney, symbol),
                           style: TextStyle(
                               fontFamily: 'DMMono',
@@ -369,7 +377,7 @@ class ResultShareCard extends StatelessWidget {
                         if (summary.biggestLoss != null)
                           Expanded(
                             child: superlative(
-                              '💸',
+                              const Text('💸', style: TextStyle(fontSize: 14)),
                               t.labelRoughNight,
                               '${summary.biggestLoss!.name} ${formatSigned(summary.biggestLoss!.netMoney, symbol)}',
                             ),
@@ -380,7 +388,14 @@ class ResultShareCard extends StatelessWidget {
                         if (summary.mostBuyInsName != null)
                           Expanded(
                             child: superlative(
-                              '🪙',
+                              ChipMark(
+                                size: 14,
+                                rimColor: theme.colorScheme.primary,
+                                rimAltColor: Color.lerp(theme.colorScheme.primary,
+                                    theme.scaffoldBackgroundColor, 0.55)!,
+                                faceColor: theme.colorScheme.primary,
+                                cutColor: palette.surfaceAlt,
+                              ),
                               t.labelMostBuyIns,
                               '${summary.mostBuyInsName} ×${summary.mostBuyIns}',
                             ),
@@ -416,7 +431,13 @@ class ResultShareCard extends StatelessWidget {
                   ],
                   if (cards.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 14),
-                    sectionLabel(t.sectionStandings),
+                    Row(
+                      children: <Widget>[
+                        sectionLabel(t.sectionStandings),
+                        const Spacer(),
+                        const BuyInsLegend(fontSize: 10),
+                      ],
+                    ),
                     const SizedBox(height: 4),
                     for (int i = 0; i < cards.length; i++)
                       standingRow(i + 1, cards[i]),

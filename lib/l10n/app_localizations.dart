@@ -740,6 +740,18 @@ abstract class AppLocalizations {
   /// **'Transfers'**
   String get statTransfers;
 
+  /// No description provided for @buyInsLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'buy-ins'**
+  String get buyInsLegend;
+
+  /// No description provided for @buyInCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 buy-in} other{{count} buy-ins}}'**
+  String buyInCount(int count);
+
   /// No description provided for @sectionStandings.
   ///
   /// In en, this message translates to:

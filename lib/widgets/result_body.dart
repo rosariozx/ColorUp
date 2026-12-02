@@ -5,6 +5,8 @@ import '../models/room.dart';
 import '../services/result_view.dart';
 import '../theme/app_palette.dart';
 import 'app_card.dart';
+import 'buy_in_pill.dart';
+import 'chip_mark.dart';
 import 'standing_row.dart';
 
 class ResultBody extends StatelessWidget {
@@ -110,7 +112,7 @@ class ResultBody extends StatelessWidget {
               if (summary.biggestLoss != null)
                 Expanded(
                   child: _Superlative(
-                    emoji: '💸',
+                    leading: const Text('💸'),
                     label: t.labelRoughNight,
                     value: '${summary.biggestLoss!.name} ${formatSigned(summary.biggestLoss!.netMoney, symbol)}',
                   ),
@@ -120,7 +122,14 @@ class ResultBody extends StatelessWidget {
               if (summary.mostBuyInsName != null)
                 Expanded(
                   child: _Superlative(
-                    emoji: '🪙',
+                    leading: ChipMark(
+                      size: 16,
+                      rimColor: theme.colorScheme.primary,
+                      rimAltColor: Color.lerp(
+                          theme.colorScheme.primary, theme.colorScheme.surface, 0.55)!,
+                      faceColor: theme.colorScheme.primary,
+                      cutColor: palette.surfaceAlt,
+                    ),
                     label: t.labelMostBuyIns,
                     value: '${summary.mostBuyInsName} ×${summary.mostBuyIns}',
                   ),
@@ -145,7 +154,13 @@ class ResultBody extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           // standings
-          Text(t.sectionStandings, style: theme.textTheme.titleMedium),
+          Row(
+            children: <Widget>[
+              Text(t.sectionStandings, style: theme.textTheme.titleMedium),
+              const Spacer(),
+              const BuyInsLegend(),
+            ],
+          ),
           const SizedBox(height: 6),
           AppCard(
             padding: EdgeInsets.zero,
@@ -216,10 +231,10 @@ class ResultBody extends StatelessWidget {
 }
 
 class _Superlative extends StatelessWidget {
-  final String emoji;
+  final Widget leading;
   final String label;
   final String value;
-  const _Superlative({required this.emoji, required this.label, required this.value});
+  const _Superlative({required this.leading, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +249,7 @@ class _Superlative extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          Text(emoji),
+          leading,
           const SizedBox(width: 6),
           Expanded(
             child: Column(

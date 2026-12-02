@@ -59,6 +59,29 @@ void main() {
       expect(cards[1].netMoney, -10.0); // (500-1000)/50
     });
 
+    test('carries buyInCount from the submission', () {
+      final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+      final room = Room(
+        code: '1234',
+        createdAt: epoch,
+        status: RoomStatus.settled,
+        config: const RoomConfig(
+          startingAmount: 1000,
+          chipsPerUnit: 50,
+          currencySymbol: CurrencySymbol.dollar,
+        ),
+        players: [
+          Player(
+            name: 'A',
+            joinedAt: epoch,
+            submission: PlayerSubmission(
+                buyInCount: 3, remainingChips: 1000, submittedAt: epoch),
+          ),
+        ],
+      );
+      expect(buildResultCards(room).single.buyInCount, 3);
+    });
+
     test('sorts by net descending', () {
       final cards = buildResultCards(makeSettledRoom());
       expect(cards.first.name, 'A');

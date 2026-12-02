@@ -354,6 +354,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statTransfers => '转账';
 
   @override
+  String get buyInsLegend => '买入次数';
+
+  @override
+  String buyInCount(int count) {
+    return '买入$count次';
+  }
+
+  @override
   String get sectionStandings => '排名';
 
   @override
