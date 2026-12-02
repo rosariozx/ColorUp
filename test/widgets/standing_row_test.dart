@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:colorup/l10n/app_localizations.dart';
@@ -66,5 +67,36 @@ void main() {
     ));
     expect(tester.takeException(), isNull);
     expect(find.byType(BuyInPill), findsOneWidget);
+  });
+
+  // Regression: a Flexible name next to a Spacer only got half the free width,
+  // so names that fit were still ellipsized.
+  testWidgets('a name that fits is not ellipsized', (tester) async {
+    const card = ResultCardData(
+      name: 'Christopher Wallace',
+      netMoney: -20,
+      buyInCount: 3,
+      paying: <Transfer>[],
+      receiving: <Transfer>[],
+    );
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const Scaffold(
+        body: SizedBox(
+          width: 560,
+          child: StandingRow(
+            rank: 1,
+            card: card,
+            symbol: CurrencySymbol.dollar,
+            maxAbsNet: 20,
+          ),
+        ),
+      ),
+    ));
+    final RenderParagraph name =
+        tester.renderObject<RenderParagraph>(find.text('Christopher Wallace'));
+    expect(name.didExceedMaxLines, isFalse);
   });
 }

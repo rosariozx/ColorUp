@@ -79,16 +79,24 @@ class _StandingRowState extends State<StandingRow> {
                     children: <Widget>[
                       Row(
                         children: <Widget>[
-                          Flexible(
-                            child: Text(c.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600, fontSize: 15)),
+                          // Name gets all the slack before the pill; only the
+                          // name ellipsizes, the pill and net never clip.
+                          Expanded(
+                            child: Row(
+                              children: <Widget>[
+                                Flexible(
+                                  child: Text(c.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 15)),
+                                ),
+                                const SizedBox(width: 6),
+                                BuyInPill(count: c.buyInCount),
+                              ],
+                            ),
                           ),
-                          const SizedBox(width: 6),
-                          BuyInPill(count: c.buyInCount),
-                          const Spacer(),
                           const SizedBox(width: 8),
                           Text(formatSigned(c.netMoney, widget.symbol),
                               style: TextStyle(

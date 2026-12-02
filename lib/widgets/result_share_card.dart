@@ -146,16 +146,24 @@ class ResultShareCard extends StatelessWidget {
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      Flexible(
-                        child: Text(c.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 13.5)),
+                      // Name gets all the slack before the pill; only the
+                      // name ellipsizes, the pill and net never clip.
+                      Expanded(
+                        child: Row(
+                          children: <Widget>[
+                            Flexible(
+                              child: Text(c.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13.5)),
+                            ),
+                            const SizedBox(width: 6),
+                            BuyInPill(count: c.buyInCount, fontSize: 10),
+                          ],
+                        ),
                       ),
-                      const SizedBox(width: 6),
-                      BuyInPill(count: c.buyInCount, fontSize: 10),
-                      const Spacer(),
                       const SizedBox(width: 8),
                       Text(formatSigned(c.netMoney, symbol),
                           style: TextStyle(
