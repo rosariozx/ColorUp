@@ -75,6 +75,8 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   // Add-player card state.
   String? _addError;
   int _addFormGen = 0;
+  bool _addOpen = false;
+  final GlobalKey _addCardKey = GlobalKey();
 
   EditDraft? get _draft => widget.draft;
   bool get _editing => widget.draft != null;
@@ -164,6 +166,18 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     await _resolveJoinUrl();
   }
 
+  void _openAddForm() {
+    setState(() => _addOpen = true);
+    // The form opens below the roster; bring it into view.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BuildContext? card = _addCardKey.currentContext;
+      if (card == null) return;
+      Scrollable.ensureVisible(card,
+          duration: const Duration(milliseconds: 250),
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+    });
+  }
+
   Future<void> _addPlayer(String name, int buyIns, int chips) async {
     final String? code = _code;
     if (code == null) return;
@@ -181,6 +195,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
       setState(() {
         _addError = null;
         _addFormGen += 1;
+        _addOpen = false;
       });
       _refresh();
     } on RoomError catch (e) {
@@ -485,40 +500,6 @@ class _HostScreenState extends ConsumerState<HostScreen> {
               ]),
             if (!editing) const SizedBox(height: 16),
 
-            // Add-player card
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    t.addPlayerTitle,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10,
-                      letterSpacing: 1.2,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  KeyedSubtree(
-                    key: ValueKey<int>(_addFormGen),
-                    child: YourNumbersForm(
-                      initialName: _addNamePrefill(room),
-                      nameLocked: false,
-                      initialBuyIns: 1,
-                      config: room.config,
-                      softMaxChips: room.config.startingAmount * 50,
-                      submitLabel: t.buttonAddToRoster,
-                      errorText: _addError,
-                      onSubmit: _addPlayer,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
             // Roster header + progress
             Row(
               children: <Widget>[
@@ -593,6 +574,71 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                         onRemove: () => _removePlayer(roster[i].name),
                       ),
                     ],
+                  ],
+                ),
+              ),
+            const SizedBox(height: 12),
+
+            // Add player: a button until tapped, so the roster stays primary.
+            if (!_addOpen)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('addPlayerButton'),
+                  onPressed: _openAddForm,
+                  icon: const Icon(Icons.person_add_alt_1, size: 18),
+                  label: Text(t.addPlayerTitle),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    side: BorderSide(color: palette.border),
+                  ),
+                ),
+              )
+            else
+              AppCard(
+                key: _addCardKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            t.addPlayerTitle,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 10,
+                              letterSpacing: 1.2,
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          tooltip: t.buttonCancel,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => setState(() {
+                            _addOpen = false;
+                            _addError = null;
+                          }),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    KeyedSubtree(
+                      key: ValueKey<int>(_addFormGen),
+                      child: YourNumbersForm(
+                        initialName: _addNamePrefill(room),
+                        nameLocked: false,
+                        initialBuyIns: 1,
+                        config: room.config,
+                        softMaxChips: room.config.startingAmount * 50,
+                        submitLabel: t.buttonAddToRoster,
+                        errorText: _addError,
+                        onSubmit: _addPlayer,
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -231,7 +231,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get yourNumbersTitle => '你的数据';
 
   @override
-  String get playersAppearAutomatically => '在上方添加玩家,或分享房间号让他们加入。';
+  String get playersAppearAutomatically => '手动添加玩家,或分享房间号让他们加入。';
 
   @override
   String get buttonSave => '保存';

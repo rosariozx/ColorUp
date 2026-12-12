@@ -68,7 +68,7 @@
   "roomErrorNotEnoughActivePlayers": "至少需要 2 名活跃玩家",
   "roomErrorConservationFailed": "相差 {delta} 筹码",
   "yourNumbersTitle": "你的数据",
-  "playersAppearAutomatically": "在上方添加玩家,或分享房间号让他们加入。",
+  "playersAppearAutomatically": "手动添加玩家,或分享房间号让他们加入。",
   "buttonSave": "保存",
   "buttonUpdate": "更新",
   "chipsSuffix": "筹码",

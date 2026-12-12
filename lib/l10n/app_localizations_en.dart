@@ -238,7 +238,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playersAppearAutomatically =>
-      'Add players above, or share the code so they can join.';
+      'Add players by hand, or share the code so they can join.';
 
   @override
   String get buttonSave => 'Save';

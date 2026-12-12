@@ -17,6 +17,7 @@ import 'package:colorup/theme/app_theme.dart';
 import 'package:colorup/screens/host_screen.dart';
 import 'package:colorup/widgets/branded_loader.dart';
 import 'package:colorup/widgets/wifi_error_panel.dart';
+import 'package:colorup/widgets/your_numbers_form.dart';
 
 class _FakeNetworkInfoService extends NetworkInfoService {
   @override
@@ -133,5 +134,55 @@ void main() {
     // The whole game is still playable by hand: the add-player card is there.
     expect(find.text('Add player', skipOffstage: false), findsWidgets);
     expect(find.text('Settle'), findsWidgets);
+  });
+
+  testWidgets('add-player form stays collapsed until its button is tapped',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    final repo = RoomRepository();
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        roomRepositoryProvider.overrideWithValue(repo),
+        hostSessionProvider
+            .overrideWith((ref) => HostSessionNotifier()..setCode(code)),
+        networkInfoProvider.overrideWithValue(_FakeNetworkInfoService()),
+        embeddedServerProvider.overrideWithValue(_UnbindableServer(repo)),
+        currencyPreferenceProvider.overrideWith(
+            () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
+        deviceCountryProvider.overrideWithValue('US'),
+        roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const HostScreen(),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byType(YourNumbersForm), findsNothing);
+
+    final Finder add = find.byKey(const Key('addPlayerButton'));
+    await tester.scrollUntilVisible(add, 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ynName')), 'Alice');
+    await tester.enterText(find.byKey(const Key('ynChips')), '1500');
+    await tester.ensureVisible(find.byKey(const Key('ynSubmit')));
+    await tester.tap(find.byKey(const Key('ynSubmit')));
+    await tester.pumpAndSettle();
+
+    expect(repo.snapshot(code)!.players.single.name, 'Alice');
+    expect(find.byType(YourNumbersForm), findsNothing);
   });
 }

@@ -509,7 +509,7 @@ abstract class AppLocalizations {
   /// No description provided for @playersAppearAutomatically.
   ///
   /// In en, this message translates to:
-  /// **'Add players above, or share the code so they can join.'**
+  /// **'Add players by hand, or share the code so they can join.'**
   String get playersAppearAutomatically;
 
   /// No description provided for @buttonSave.
