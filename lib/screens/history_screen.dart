@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,11 +21,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   List<Room> _rooms = <Room>[];
   bool _loading = true;
   GroupStatus? _status;
+  StreamSubscription<void>? _syncSub;
 
   @override
   void initState() {
     super.initState();
+    _syncSub = ref.read(groupSyncProvider).onRunComplete.listen((_) {
+      if (!mounted || _loading) return;
+      setState(() => _status = GroupStatus.of(ref.read(groupSettingsProvider)));
+    });
     _load();
+  }
+
+  @override
+  void dispose() {
+    _syncSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {

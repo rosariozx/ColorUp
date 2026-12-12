@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
 import '../services/group_settings.dart';
+import '../services/group_status.dart';
 import '../services/group_sync.dart';
 import '../theme/app_palette.dart';
 import '../widgets/primary_button.dart';
@@ -176,24 +177,21 @@ class _HistoryPickerState extends ConsumerState<_HistoryPicker> {
         await ref.read(roomStoreProvider).loadSettledRooms();
     list.sort((a, b) => _when(b).compareTo(_when(a)));
     if (!mounted) return;
+    final GroupStatus status = GroupStatus.of(ref.read(groupSettingsProvider));
     setState(() {
+      _selected.addAll(list.where(status.isEligible).map((r) => r.id));
       _rooms = list;
       _loading = false;
     });
   }
 
   Future<void> _continue() async {
-    final DateTime? joinedAt = ref.read(groupSettingsProvider).joinedAt;
     final repo = ref.read(roomRepositoryProvider);
+    // The picker is authoritative: selected -> true, everything else -> false.
     for (final Room r in _rooms) {
-      if (_selected.contains(r.id)) {
-        if (r.addToGroup != true) {
-          await repo.updateSettled(r, (x) => x.addToGroup = true);
-        }
-      } else if (r.addToGroup == null &&
-          joinedAt != null &&
-          _when(r).isBefore(joinedAt)) {
-        await repo.updateSettled(r, (x) => x.addToGroup = false);
+      final bool want = _selected.contains(r.id);
+      if (want ? r.addToGroup != true : r.addToGroup != false) {
+        await repo.updateSettled(r, (x) => x.addToGroup = want);
       }
     }
     ref.read(groupSyncProvider).run();

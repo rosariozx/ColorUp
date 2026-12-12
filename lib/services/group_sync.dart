@@ -24,6 +24,7 @@ class GroupSync {
   final GroupSettings _settings;
   final RetryTimerFactory _timer;
 
+  final StreamController<void> _done = StreamController<void>.broadcast();
   Future<void>? _current;
   bool _rerun = false;
   Timer? _retry;
@@ -40,6 +41,9 @@ class GroupSync {
         _timer = timerFactory ?? Timer.new;
 
   GroupSettings get settings => _settings;
+
+  /// Fires after each run (all passes) finishes.
+  Stream<void> get onRunComplete => _done.stream;
 
   /// Single-flight: a call while a run is active waits for it, then one more
   /// pass runs so changes made meanwhile are picked up.
@@ -63,6 +67,7 @@ class GroupSync {
         // Never surface sync problems to callers.
       }
     } while (_rerun);
+    if (!_done.isClosed) _done.add(null);
   }
 
   Future<void> _pass() async {
@@ -169,6 +174,7 @@ class GroupSync {
   }
 
   void dispose() {
+    _done.close();
     _retry?.cancel();
     _retry = null;
   }

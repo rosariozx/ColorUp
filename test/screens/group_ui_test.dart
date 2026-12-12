@@ -198,6 +198,31 @@ void main() {
       expect(find.text('Leave group'), findsOneWidget);
     });
 
+    testWidgets('rejoin: addToGroup==true is preselected; unchecking sets false',
+        (tester) async {
+      final env = await _env(joined: true);
+      env.store.rooms['a'] = game('a', addToGroup: true, settledAt: _old);
+      env.store.rooms['b'] = game('b', settledAt: _old);
+      await _pump(tester, env, const GroupJoinScreen());
+      // Joined placeholder; force the picker via a fresh join of a new link.
+      await tester.tap(find.text('Leave group'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'https://x.test/j/s#k');
+      await tester.tap(find.text('Join'));
+      await tester.pumpAndSettle();
+      bool? checked(String id) => tester
+          .widget<CheckboxListTile>(find.byKey(ValueKey<String>('pick-$id')))
+          .value;
+      expect(checked('a'), isTrue);
+      expect(checked('b'), isFalse);
+      await tester.tap(find.byKey(const ValueKey<String>('pick-a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(env.store.rooms['a']!.addToGroup, isFalse);
+      expect(env.store.rooms['b']!.addToGroup, isFalse);
+    });
+
     testWidgets('joined: placeholder shows name; Leave returns to the form',
         (tester) async {
       final env = await _env(joined: true);
