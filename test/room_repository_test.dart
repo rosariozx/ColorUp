@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:colorup/models/player.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/services/room_repository.dart';
 
@@ -193,6 +194,114 @@ void main() {
       await repo.joinRoom(code: code, name: 'Alice');
       await repo.removeRoom(code);
       expect(repo.snapshot(code), isNull);
+    });
+  });
+
+  group('renamePlayer', () {
+    late String code;
+
+    setUp(() async {
+      code = await repo.createRoom(
+        startingAmount: 1000,
+        chipsPerUnit: 50,
+        currencySymbol: CurrencySymbol.dollar,
+      );
+      await repo.joinRoom(code: code, name: 'Alice');
+      await repo.joinRoom(code: code, name: 'Bob');
+    });
+
+    List<Player> players() => repo.snapshot(code)!.players;
+    Matcher roomError(RoomErrorCode c) =>
+        throwsA(isA<RoomError>().having((e) => e.code, 'code', c));
+
+    test('keeps order, joinedAt and submission; records the old name', () async {
+      await repo.submitPlayer(
+          code: code, name: 'Alice', buyInCount: 2, remainingChips: 1800);
+      final before = players().first;
+
+      await repo.renamePlayer(code: code, name: 'alice', newName: '  Alicia ');
+
+      expect(players().map((p) => p.name), ['Alicia', 'Bob']);
+      expect(players().first.joinedAt, before.joinedAt);
+      expect(players().first.submission, same(before.submission));
+      expect(players().first.formerNames, ['Alice']);
+    });
+
+    test('rejects another player\'s name and leaves state unchanged', () async {
+      await expectLater(
+          repo.renamePlayer(code: code, name: 'Alice', newName: 'BOB'),
+          roomError(RoomErrorCode.nameTaken));
+      expect(players().map((p) => p.name), ['Alice', 'Bob']);
+      expect(players().first.formerNames, isEmpty);
+    });
+
+    test('case-only rename adds no former name', () async {
+      await repo.renamePlayer(code: code, name: 'Alice', newName: 'ALICE');
+      expect(players().first.name, 'ALICE');
+      expect(players().first.formerNames, isEmpty);
+    });
+
+    test('rejects an empty or too long name', () async {
+      for (final bad in ['   ', 'a' * 25]) {
+        await expectLater(
+            repo.renamePlayer(code: code, name: 'Alice', newName: bad),
+            roomError(RoomErrorCode.nameInvalid));
+      }
+      expect(players().first.name, 'Alice');
+    });
+
+    test('rejects an unknown room or player', () async {
+      await expectLater(
+          repo.renamePlayer(code: 'nope', name: 'Alice', newName: 'X'),
+          roomError(RoomErrorCode.roomNotFound));
+      await expectLater(
+          repo.renamePlayer(code: code, name: 'Nobody', newName: 'X'),
+          roomError(RoomErrorCode.playerNotInRoom));
+    });
+
+    test('rejects a settled room', () async {
+      await repo.submitPlayer(
+          code: code, name: 'Alice', buyInCount: 1, remainingChips: 1500);
+      await repo.submitPlayer(
+          code: code, name: 'Bob', buyInCount: 1, remainingChips: 500);
+      await repo.settleRoom(code: code);
+      await expectLater(
+          repo.renamePlayer(code: code, name: 'Alice', newName: 'Alicia'),
+          roomError(RoomErrorCode.roomClosed));
+      expect(players().first.name, 'Alice');
+    });
+
+    test('submit with the old name updates the renamed player', () async {
+      await repo.renamePlayer(code: code, name: 'Alice', newName: 'Alicia');
+      await repo.submitPlayer(
+          code: code, name: 'ALICE', buyInCount: 3, remainingChips: 900);
+      expect(players(), hasLength(2));
+      expect(players().first.submission!.buyInCount, 3);
+    });
+
+    test('a new join with the old name is a separate player', () async {
+      await repo.renamePlayer(code: code, name: 'Alice', newName: 'Alicia');
+      await repo.joinRoom(code: code, name: 'alice');
+      expect(players().map((p) => p.name), ['Alicia', 'Bob', 'alice']);
+      expect(players().first.formerNames, isEmpty);
+
+      await repo.submitPlayer(
+          code: code, name: 'Alice', buyInCount: 1, remainingChips: 700);
+      expect(players().first.submission, isNull);
+      expect(players().last.submission!.remainingChips, 700);
+    });
+
+    test('taking another player\'s former name removes it from them', () async {
+      await repo.renamePlayer(code: code, name: 'Alice', newName: 'Alicia');
+      await repo.renamePlayer(code: code, name: 'Bob', newName: 'alice');
+      expect(players().first.formerNames, isEmpty);
+      expect(players().last.formerNames, ['Bob']);
+    });
+
+    test('renaming back drops the name from its own former names', () async {
+      await repo.renamePlayer(code: code, name: 'Alice', newName: 'Alicia');
+      await repo.renamePlayer(code: code, name: 'Alicia', newName: 'Alice');
+      expect(players().first.formerNames, ['Alicia']);
     });
   });
 }

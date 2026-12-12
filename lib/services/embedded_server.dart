@@ -89,6 +89,7 @@ class ColorUpServer {
           'absent': s?.markedAbsent ?? false,
           if (s != null) 'buyInCount': s.buyInCount,
           if (s != null) 'remainingChips': s.remainingChips,
+          if (p.formerNames.isNotEmpty) 'formerNames': p.formerNames,
         };
       }).toList();
       return _json({

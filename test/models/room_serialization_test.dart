@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:colorup/models/player.dart';
 import 'package:colorup/models/room.dart';
@@ -99,6 +100,21 @@ void main() {
 
       final decoded = Room.fromJson(room.toJson());
       expect(decoded.players.single.submission!.markedAbsent, isTrue);
+    });
+
+    test('formerNames round-trips, and is omitted or empty when absent', () {
+      final t = DateTime.utc(2026, 5, 30, 14, 32);
+      final renamed =
+          Player(name: 'Alicia', joinedAt: t, formerNames: ['Alice']);
+      final decoded = Player.fromJson(
+          jsonDecode(jsonEncode(renamed.toJson())) as Map<String, Object?>);
+      expect(decoded.formerNames, ['Alice']);
+
+      final json = Player(name: 'Solo', joinedAt: t).toJson();
+      expect(json.containsKey('formerNames'), isFalse);
+      final loaded = Player.fromJson(json);
+      expect(loaded.formerNames, isEmpty);
+      loaded.formerNames.add('x'); // growable
     });
   });
 }

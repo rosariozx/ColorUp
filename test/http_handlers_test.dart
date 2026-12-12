@@ -147,6 +147,23 @@ void main() {
     expect(nonSubmitter.containsKey('remainingChips'), isFalse);
   });
 
+  test('status endpoint returns formerNames only for renamed players', () async {
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+    await repo.joinRoom(code: code, name: 'Alice');
+    await repo.joinRoom(code: code, name: 'Bob');
+    await repo.renamePlayer(code: code, name: 'Alice', newName: 'Alicia');
+    final res = await hit('GET', '/r/$code/status');
+    final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
+    final players = (body['players'] as List).cast<Map>();
+    expect(players.first['name'], 'Alicia');
+    expect(players.first['formerNames'], ['Alice']);
+    expect(players.last.containsKey('formerNames'), isFalse);
+  });
+
   test('player.html injects translations script', () async {
     final code = await repo.createRoom(
       startingAmount: 1000,

@@ -103,6 +103,8 @@ class RoomRepository {
       if (room.players.any((p) => p.name.toLowerCase() == lower)) {
         throw RoomError(RoomErrorCode.nameTaken, 'name taken');
       }
+      // Current names win over former ones.
+      _forgetFormerName(room, lower);
       room.players.add(Player(name: trimmed, joinedAt: DateTime.now()));
       await _store?.saveRoom(room);
     });
@@ -132,11 +134,15 @@ class RoomRepository {
         throw RoomError(RoomErrorCode.roomClosed, 'room is closed');
       }
       final lower = name.toLowerCase();
+      // A guest may not have learned of a rename yet.
       final player = room.players.firstWhere(
         (p) => p.name.toLowerCase() == lower,
-        orElse: () => throw RoomError(
-          RoomErrorCode.playerNotInRoom,
-          'player not in room',
+        orElse: () => room.players.firstWhere(
+          (p) => p.formerNames.any((n) => n.toLowerCase() == lower),
+          orElse: () => throw RoomError(
+            RoomErrorCode.playerNotInRoom,
+            'player not in room',
+          ),
         ),
       );
       player.submission = PlayerSubmission(
@@ -146,6 +152,58 @@ class RoomRepository {
       );
       await _store?.saveRoom(room);
     });
+  }
+
+  /// Renames a player in place, remembering the old name in
+  /// [Player.formerNames].
+  Future<void> renamePlayer({
+    required String code,
+    required String name,
+    required String newName,
+  }) async {
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty || trimmed.length > 24) {
+      throw RoomError(RoomErrorCode.nameInvalid, 'name must be 1–24 characters');
+    }
+    return _mutex.protect(() async {
+      final room = _rooms[code];
+      if (room == null) {
+        throw RoomError(RoomErrorCode.roomNotFound, 'room not found');
+      }
+      if (room.status != RoomStatus.open) {
+        throw RoomError(RoomErrorCode.roomClosed, 'room is closed');
+      }
+      final lower = name.toLowerCase();
+      final index =
+          room.players.indexWhere((p) => p.name.toLowerCase() == lower);
+      if (index < 0) {
+        throw RoomError(RoomErrorCode.playerNotInRoom, 'player not in room');
+      }
+      final newLower = trimmed.toLowerCase();
+      final player = room.players[index];
+      if (room.players.any(
+          (p) => !identical(p, player) && p.name.toLowerCase() == newLower)) {
+        throw RoomError(RoomErrorCode.nameTaken, 'name taken');
+      }
+      final renamed = Player(
+        name: trimmed,
+        joinedAt: player.joinedAt,
+        submission: player.submission,
+        formerNames: [
+          ...player.formerNames,
+          if (player.name.toLowerCase() != newLower) player.name,
+        ],
+      );
+      room.players[index] = renamed;
+      _forgetFormerName(room, newLower);
+      await _store?.saveRoom(room);
+    });
+  }
+
+  void _forgetFormerName(Room room, String lower) {
+    for (final p in room.players) {
+      p.formerNames.removeWhere((n) => n.toLowerCase() == lower);
+    }
   }
 
   Future<void> removePlayer({required String code, required String name}) async {

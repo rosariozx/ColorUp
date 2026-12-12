@@ -42,6 +42,17 @@
     return res.json();
   }
 
+  // The host can rename a player, so match current names first, then former
+  // ones. A rename is stored because result.html reads the name from there.
+  function findMe(players, name) {
+    const lower = name.toLowerCase();
+    const list = players || [];
+    const me = list.find(p => p.name.toLowerCase() === lower)
+      || list.find(p => (p.formerNames || []).some(n => n.toLowerCase() === lower));
+    if (me && me.name !== name) sessionStorage.setItem(nameKey, me.name);
+    return me;
+  }
+
   // ---------- Screens ----------
 
   function renderLoading() {
@@ -181,7 +192,7 @@
     clear();
     root.appendChild(el(`<div style="text-align:center">
       <div class="tick" style="margin-top:0.5rem">✓</div>
-      <h1 style="margin-top:0.6rem">${escapeHtml(fmt(t('youreInName'), { name }))}</h1>
+      <h1 id="inName" style="margin-top:0.6rem">${escapeHtml(fmt(t('youreInName'), { name }))}</h1>
       <p class="muted">${escapeHtml(t('waitingDot'))}</p>
       <div class="progress"><span class="fill" id="progFill" style="width:0%"></span></div>
       <div class="muted" id="progText" style="font-size:0.8rem">—</div>
@@ -207,6 +218,8 @@
           renderWaiting(name);
           return;
         }
+        // Before the settled redirect, so the result page sees a rename.
+        const me = findMe(s.players, name);
         if (s.status === 'settled') {
           if (navigator.vibrate) navigator.vibrate(40);
           clearInterval(poll);
@@ -218,7 +231,10 @@
         const progFill = document.getElementById('progFill');
         if (!progFill) { clearInterval(poll); return; }
         lastConfig = s.config;
-        const me = (s.players || []).find(p => p.name === name);
+        if (me && me.name !== name) {
+          name = me.name;
+          document.getElementById('inName').textContent = fmt(t('youreInName'), { name });
+        }
         const active = (s.players || []).filter(p => !p.absent);
         const entered = active.filter(p => p.submitted).length;
         progFill.style.width = active.length === 0 ? '0%' : `${Math.round(100 * entered / active.length)}%`;
@@ -242,8 +258,8 @@
       clearInterval(poll);
       try {
         const s = await fetchStatus();
-        const me = (s.players || []).find(p => p.name === name);
-        renderSubmit(name, s.config, me && me.submitted ? me : undefined);
+        const me = findMe(s.players, name);
+        renderSubmit(me ? me.name : name, s.config, me && me.submitted ? me : undefined);
       } catch (_) {
         renderReconnecting();
       }
@@ -257,14 +273,13 @@
 
   renderLoading();
   fetchStatus().then(s => {
+    const me = stored ? findMe(s.players, stored) : undefined;
     if (s.status === 'settled') {
       window.location.href = `/r/${code}/result`;
       return;
     }
-    if (!stored) { renderJoin(); return; }
-    const me = (s.players || []).find(p => p.name.toLowerCase() === stored.toLowerCase());
-    if (me && me.submitted) renderWaiting(stored);
-    else if (me) renderSubmit(stored, s.config);
+    if (me && me.submitted) renderWaiting(me.name);
+    else if (me) renderSubmit(me.name, s.config);
     else renderJoin();
   }).catch(() => renderReconnecting());
 })();
