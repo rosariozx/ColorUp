@@ -207,6 +207,9 @@ void main() {
       // Joined placeholder; force the picker via a fresh join of a new link.
       await tester.tap(find.text('Leave group'));
       await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+          of: find.byType(AlertDialog), matching: find.text('Leave group')));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'https://x.test/j/s#k');
       await tester.tap(find.text('Join'));
       await tester.pumpAndSettle();
@@ -223,12 +226,15 @@ void main() {
       expect(env.store.rooms['b']!.addToGroup, isFalse);
     });
 
-    testWidgets('joined: placeholder shows name; Leave returns to the form',
+    testWidgets('joined: Group screen shows name; Leave returns to the form',
         (tester) async {
       final env = await _env(joined: true);
       await _pump(tester, env, const GroupJoinScreen());
       expect(find.text('Arrowfest'), findsOneWidget);
       await tester.tap(find.text('Leave group'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+          of: find.byType(AlertDialog), matching: find.text('Leave group')));
       await tester.pumpAndSettle();
       expect(env.settings.isJoined, isFalse);
       expect(find.text('Join a group'), findsOneWidget);

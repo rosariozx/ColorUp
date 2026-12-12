@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../models/player.dart';
 import '../models/room.dart';
 import 'group_link.dart';
+import 'group_settings.dart';
 
 enum UploadResult {
   stored,
@@ -72,6 +73,24 @@ class StatsResult {
   const StatsResult(this.status, {this.groupName, this.body});
 }
 
+enum OwnerStatus { ok, rejected, invalid, offline }
+
+/// Outcome of an owner/member API call; [data] is the decoded JSON body.
+class OwnerResult {
+  final OwnerStatus status;
+  final Object? data;
+  const OwnerResult(this.status, [this.data]);
+  bool get ok => status == OwnerStatus.ok;
+  List<Map<String, Object?>> get list => data is List
+      ? <Map<String, Object?>>[
+          for (final Object? e in data as List)
+            if (e is Map) e.cast<String, Object?>(),
+        ]
+      : <Map<String, Object?>>[];
+  Map<String, Object?> get map =>
+      data is Map ? (data as Map).cast<String, Object?>() : <String, Object?>{};
+}
+
 class GroupApi {
   static const Duration _timeout = Duration(seconds: 20);
 
@@ -80,6 +99,12 @@ class GroupApi {
   final String deviceId;
 
   GroupApi(this._client, this.link, this.deviceId);
+
+  /// An API for the joined group, or null when no group is joined.
+  static GroupApi? forSettings(http.Client client, GroupSettings settings) {
+    final GroupLink? l = settings.link;
+    return l == null ? null : GroupApi(client, l, settings.deviceId);
+  }
 
   Uri _uri(String path) => Uri.parse('${link.base}/api/g/${link.slug}$path');
 
@@ -161,4 +186,81 @@ class GroupApi {
       return const StatsResult(StatsStatus.offline);
     }
   }
+
+  // ---- owner / member tools -------------------------------------------
+
+  Future<OwnerResult> _call(String method, String path,
+      {Map<String, Object?>? body, Map<String, String>? query}) async {
+    try {
+      Uri uri = _uri(path);
+      if (query != null) uri = uri.replace(queryParameters: query);
+      final http.Request req = http.Request(method, uri)
+        ..headers.addAll(_headers);
+      if (body != null) {
+        req.headers['content-type'] = 'application/json';
+        req.body = jsonEncode(body);
+      }
+      final http.Response r =
+          await http.Response.fromStream(await _client.send(req).timeout(_timeout));
+      if (r.statusCode >= 200 && r.statusCode < 300) {
+        Object? d;
+        try {
+          d = jsonDecode(r.body);
+        } catch (_) {}
+        return OwnerResult(OwnerStatus.ok, d);
+      }
+      if (r.statusCode == 401 || r.statusCode == 403 || r.statusCode == 404) {
+        return const OwnerResult(OwnerStatus.rejected);
+      }
+      if (r.statusCode == 429 || r.statusCode >= 500) {
+        return const OwnerResult(OwnerStatus.offline);
+      }
+      return const OwnerResult(OwnerStatus.invalid);
+    } catch (_) {
+      return const OwnerResult(OwnerStatus.offline);
+    }
+  }
+
+  static String _seg(String s) => Uri.encodeComponent(s);
+
+  /// `GET /stats?season=` (all fields; includes games and seasons).
+  Future<OwnerResult> statsFor({String? season}) => _call('GET', '/stats',
+      query: season == null ? null : <String, String>{'season': season});
+
+  Future<OwnerResult> deleteGame(String id) =>
+      _call('DELETE', '/games/${_seg(id)}');
+  Future<OwnerResult> restoreGame(String id) =>
+      _call('POST', '/games/${_seg(id)}/restore');
+  Future<OwnerResult> removedGames() => _call('GET', '/removed');
+  Future<OwnerResult> rebindGame(String id) => _call(
+      'POST', '/games/${_seg(id)}/rebind',
+      body: <String, Object?>{'deviceId': deviceId});
+
+  Future<OwnerResult> previewSeason(String name, String startsOn) =>
+      _call('POST', '/seasons',
+          query: <String, String>{'preview': '1'},
+          body: <String, Object?>{'name': name, 'startsOn': startsOn});
+  Future<OwnerResult> addSeason(String name, String startsOn) =>
+      _call('POST', '/seasons',
+          body: <String, Object?>{'name': name, 'startsOn': startsOn});
+  Future<OwnerResult> deleteSeason(String id) =>
+      _call('DELETE', '/seasons/${_seg(id)}');
+
+  Future<OwnerResult> players() => _call('GET', '/players');
+  Future<OwnerResult> aliases() => _call('GET', '/aliases');
+  Future<OwnerResult> addAlias(String from, String to) => _call(
+      'POST', '/aliases',
+      body: <String, Object?>{'from': from, 'to': to});
+  Future<OwnerResult> deleteAlias(String from) =>
+      _call('DELETE', '/aliases/${_seg(from)}');
+  Future<OwnerResult> hidePlayer(String key, String mode) => _call(
+      'POST', '/players/${_seg(key)}/hide',
+      body: <String, Object?>{'mode': mode});
+  Future<OwnerResult> unhidePlayer(String key) =>
+      _call('DELETE', '/players/${_seg(key)}/hide');
+
+  Future<OwnerResult> setPublic(bool value) =>
+      _call('PUT', '/settings', body: <String, Object?>{'public': value});
+  Future<OwnerResult> resetGroupKey() => _call('POST', '/group-key');
+  Future<OwnerResult> ownerView() => _call('POST', '/owner-view');
 }

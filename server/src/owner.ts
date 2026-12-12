@@ -271,6 +271,8 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
         ]);
       return json({ status: "hidden", key, mode: b.mode });
     };
+  } else if (r0 === "aliases" && n === 1 && m === "GET") {
+    h = async (_r, g) => json([...(await allAliases(env, g.id))].map(([from, to]) => ({ from, to })));
   } else if (r0 === "aliases" && n === 1 && m === "POST") {
     h = (_r, g) => addAlias(req, env, g);
   } else if (r0 === "aliases" && n === 2 && m === "DELETE") {

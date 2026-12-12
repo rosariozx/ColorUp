@@ -1153,6 +1153,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave group'**
   String get groupLeave;
+
+  /// No description provided for @groupStatusAllSent.
+  ///
+  /// In en, this message translates to:
+  /// **'All games sent'**
+  String get groupStatusAllSent;
+
+  /// No description provided for @groupStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} waiting to send'**
+  String groupStatusWaiting(int n);
+
+  /// No description provided for @groupStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t upload: check the group link'**
+  String get groupStatusRejected;
+
+  /// No description provided for @groupStatusHostedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} hosted on another phone'**
+  String groupStatusHostedElsewhere(int n);
+
+  /// No description provided for @groupViewScoreboard.
+  ///
+  /// In en, this message translates to:
+  /// **'View scoreboard'**
+  String get groupViewScoreboard;
+
+  /// No description provided for @groupShareScoreboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Share scoreboard'**
+  String get groupShareScoreboard;
+
+  /// No description provided for @groupAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All-time'**
+  String get groupAllTime;
+
+  /// No description provided for @groupOwnerTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner tools'**
+  String get groupOwnerTools;
+
+  /// No description provided for @groupLeaveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this group?'**
+  String get groupLeaveConfirmTitle;
+
+  /// No description provided for @groupLeaveConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Games already on the scoreboard stay there. You can rejoin with the link.'**
+  String get groupLeaveConfirmBody;
+
+  /// No description provided for @groupCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get groupCancel;
+
+  /// No description provided for @groupActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Check your connection and try again.'**
+  String get groupActionFailed;
+
+  /// No description provided for @groupOwnerToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner tools'**
+  String get groupOwnerToolsTitle;
+
+  /// No description provided for @groupPublicSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Public scoreboard'**
+  String get groupPublicSwitch;
+
+  /// No description provided for @groupPublicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the scoreboard link can view it.'**
+  String get groupPublicHint;
+
+  /// No description provided for @groupSeasonSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a season'**
+  String get groupSeasonSection;
+
+  /// No description provided for @groupSeasonName.
+  ///
+  /// In en, this message translates to:
+  /// **'Season name'**
+  String get groupSeasonName;
+
+  /// No description provided for @groupSeasonStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts on {date}'**
+  String groupSeasonStarts(String date);
+
+  /// No description provided for @groupSeasonPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get groupSeasonPreview;
+
+  /// No description provided for @groupSeasonPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Games that move to this season'**
+  String get groupSeasonPreviewTitle;
+
+  /// No description provided for @groupSeasonNoMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'No games will move.'**
+  String get groupSeasonNoMoves;
+
+  /// No description provided for @groupSeasonStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start season'**
+  String get groupSeasonStart;
+
+  /// No description provided for @groupSeasonDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete season'**
+  String get groupSeasonDelete;
+
+  /// No description provided for @groupSeasonDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete season {name}?'**
+  String groupSeasonDeleteTitle(String name);
+
+  /// No description provided for @groupSeasonDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its games return to the calendar-year season.'**
+  String get groupSeasonDeleteBody;
+
+  /// No description provided for @groupMergeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge names'**
+  String get groupMergeSection;
+
+  /// No description provided for @groupMergeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge this name'**
+  String get groupMergeFrom;
+
+  /// No description provided for @groupMergeInto.
+  ///
+  /// In en, this message translates to:
+  /// **'into'**
+  String get groupMergeInto;
+
+  /// No description provided for @groupMergeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get groupMergeButton;
+
+  /// No description provided for @groupPlayerEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} ({games} games)'**
+  String groupPlayerEntry(String name, int games);
+
+  /// No description provided for @groupMergesCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current merges'**
+  String get groupMergesCurrent;
+
+  /// No description provided for @groupMergeUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get groupMergeUndo;
+
+  /// No description provided for @groupMergeHiddenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden players stay hidden after merges are undone.'**
+  String get groupMergeHiddenNote;
+
+  /// No description provided for @groupPlayerSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove or anonymise a player'**
+  String get groupPlayerSection;
+
+  /// No description provided for @groupPlayerPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Player'**
+  String get groupPlayerPick;
+
+  /// No description provided for @groupPlayerRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get groupPlayerRemove;
+
+  /// No description provided for @groupPlayerAnonymise.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymise'**
+  String get groupPlayerAnonymise;
+
+  /// No description provided for @groupPlayerRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String groupPlayerRemoveTitle(String name);
+
+  /// No description provided for @groupPlayerRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Their results disappear from the scoreboard.'**
+  String get groupPlayerRemoveBody;
+
+  /// No description provided for @groupPlayerAnonymiseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymise {name}?'**
+  String groupPlayerAnonymiseTitle(String name);
+
+  /// No description provided for @groupPlayerAnonymiseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Their name is hidden but their results stay.'**
+  String get groupPlayerAnonymiseBody;
+
+  /// No description provided for @groupRemovedGamesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed games'**
+  String get groupRemovedGamesSection;
+
+  /// No description provided for @groupRemovedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No removed games.'**
+  String get groupRemovedNone;
+
+  /// No description provided for @groupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get groupRestore;
+
+  /// No description provided for @groupRemoveGameSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove a game'**
+  String get groupRemoveGameSection;
+
+  /// No description provided for @groupRemoveGameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this game?'**
+  String get groupRemoveGameTitle;
+
+  /// No description provided for @groupRemoveGameBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It disappears from the scoreboard. You can restore it from Removed games.'**
+  String get groupRemoveGameBody;
+
+  /// No description provided for @groupRemoveGameNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No games in this season.'**
+  String get groupRemoveGameNone;
+
+  /// No description provided for @groupRebindSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebind a game to this phone'**
+  String get groupRebindSection;
+
+  /// No description provided for @groupRebindNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No games are hosted on another phone.'**
+  String get groupRebindNone;
+
+  /// No description provided for @groupRebindButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebind'**
+  String get groupRebindButton;
+
+  /// No description provided for @groupResetKeySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset group key'**
+  String get groupResetKeySection;
+
+  /// No description provided for @groupResetKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the group key?'**
+  String get groupResetKeyTitle;
+
+  /// No description provided for @groupResetKeyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The old join link stops working. Members must join again with the new one.'**
+  String get groupResetKeyBody;
+
+  /// No description provided for @groupResetKeyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset key'**
+  String get groupResetKeyButton;
+
+  /// No description provided for @groupNewJoinLink.
+  ///
+  /// In en, this message translates to:
+  /// **'New join link'**
+  String get groupNewJoinLink;
+
+  /// No description provided for @groupNewJoinNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The old join link no longer works. Share this one with members.'**
+  String get groupNewJoinNote;
+
+  /// No description provided for @groupCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get groupCopy;
+
+  /// No description provided for @groupCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get groupCopied;
+
+  /// No description provided for @groupShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get groupShare;
+
+  /// No description provided for @groupRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get groupRemoveConfirm;
+
+  /// No description provided for @groupConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get groupConfirmButton;
 }
 
 class _AppLocalizationsDelegate

@@ -153,6 +153,15 @@ describe("seasons", () => {
 });
 
 describe("aliases", () => {
+  it("GET lists merges for the owner only", async () => {
+    const k = await mk("alget");
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "Al", to: "alice" });
+    const r = await call(k, "GET", "/aliases", k.ownerKey);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual([{ from: "al", to: "alice" }]);
+    expect((await call(k, "GET", "/aliases", k.groupKey)).status).toBe(403);
+  });
+
   it("merges names in stats immediately; chain flattens; cycle rejected", async () => {
     const k = await mk("ow-alias");
     await upload(k, G1());

@@ -602,4 +602,213 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupLeave => 'Leave group';
+
+  @override
+  String get groupStatusAllSent => 'All games sent';
+
+  @override
+  String groupStatusWaiting(int n) {
+    return '$n waiting to send';
+  }
+
+  @override
+  String get groupStatusRejected => 'Couldn\'t upload: check the group link';
+
+  @override
+  String groupStatusHostedElsewhere(int n) {
+    return '$n hosted on another phone';
+  }
+
+  @override
+  String get groupViewScoreboard => 'View scoreboard';
+
+  @override
+  String get groupShareScoreboard => 'Share scoreboard';
+
+  @override
+  String get groupAllTime => 'All-time';
+
+  @override
+  String get groupOwnerTools => 'Owner tools';
+
+  @override
+  String get groupLeaveConfirmTitle => 'Leave this group?';
+
+  @override
+  String get groupLeaveConfirmBody =>
+      'Games already on the scoreboard stay there. You can rejoin with the link.';
+
+  @override
+  String get groupCancel => 'Cancel';
+
+  @override
+  String get groupActionFailed =>
+      'That didn\'t work. Check your connection and try again.';
+
+  @override
+  String get groupOwnerToolsTitle => 'Owner tools';
+
+  @override
+  String get groupPublicSwitch => 'Public scoreboard';
+
+  @override
+  String get groupPublicHint => 'Anyone with the scoreboard link can view it.';
+
+  @override
+  String get groupSeasonSection => 'Start a season';
+
+  @override
+  String get groupSeasonName => 'Season name';
+
+  @override
+  String groupSeasonStarts(String date) {
+    return 'Starts on $date';
+  }
+
+  @override
+  String get groupSeasonPreview => 'Preview';
+
+  @override
+  String get groupSeasonPreviewTitle => 'Games that move to this season';
+
+  @override
+  String get groupSeasonNoMoves => 'No games will move.';
+
+  @override
+  String get groupSeasonStart => 'Start season';
+
+  @override
+  String get groupSeasonDelete => 'Delete season';
+
+  @override
+  String groupSeasonDeleteTitle(String name) {
+    return 'Delete season $name?';
+  }
+
+  @override
+  String get groupSeasonDeleteBody =>
+      'Its games return to the calendar-year season.';
+
+  @override
+  String get groupMergeSection => 'Merge names';
+
+  @override
+  String get groupMergeFrom => 'Merge this name';
+
+  @override
+  String get groupMergeInto => 'into';
+
+  @override
+  String get groupMergeButton => 'Merge';
+
+  @override
+  String groupPlayerEntry(String name, int games) {
+    return '$name ($games games)';
+  }
+
+  @override
+  String get groupMergesCurrent => 'Current merges';
+
+  @override
+  String get groupMergeUndo => 'Undo';
+
+  @override
+  String get groupMergeHiddenNote =>
+      'Hidden players stay hidden after merges are undone.';
+
+  @override
+  String get groupPlayerSection => 'Remove or anonymise a player';
+
+  @override
+  String get groupPlayerPick => 'Player';
+
+  @override
+  String get groupPlayerRemove => 'Remove';
+
+  @override
+  String get groupPlayerAnonymise => 'Anonymise';
+
+  @override
+  String groupPlayerRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get groupPlayerRemoveBody =>
+      'Their results disappear from the scoreboard.';
+
+  @override
+  String groupPlayerAnonymiseTitle(String name) {
+    return 'Anonymise $name?';
+  }
+
+  @override
+  String get groupPlayerAnonymiseBody =>
+      'Their name is hidden but their results stay.';
+
+  @override
+  String get groupRemovedGamesSection => 'Removed games';
+
+  @override
+  String get groupRemovedNone => 'No removed games.';
+
+  @override
+  String get groupRestore => 'Restore';
+
+  @override
+  String get groupRemoveGameSection => 'Remove a game';
+
+  @override
+  String get groupRemoveGameTitle => 'Remove this game?';
+
+  @override
+  String get groupRemoveGameBody =>
+      'It disappears from the scoreboard. You can restore it from Removed games.';
+
+  @override
+  String get groupRemoveGameNone => 'No games in this season.';
+
+  @override
+  String get groupRebindSection => 'Rebind a game to this phone';
+
+  @override
+  String get groupRebindNone => 'No games are hosted on another phone.';
+
+  @override
+  String get groupRebindButton => 'Rebind';
+
+  @override
+  String get groupResetKeySection => 'Reset group key';
+
+  @override
+  String get groupResetKeyTitle => 'Reset the group key?';
+
+  @override
+  String get groupResetKeyBody =>
+      'The old join link stops working. Members must join again with the new one.';
+
+  @override
+  String get groupResetKeyButton => 'Reset key';
+
+  @override
+  String get groupNewJoinLink => 'New join link';
+
+  @override
+  String get groupNewJoinNote =>
+      'The old join link no longer works. Share this one with members.';
+
+  @override
+  String get groupCopy => 'Copy';
+
+  @override
+  String get groupCopied => 'Copied';
+
+  @override
+  String get groupShare => 'Share';
+
+  @override
+  String get groupRemoveConfirm => 'Remove';
+
+  @override
+  String get groupConfirmButton => 'Confirm';
 }

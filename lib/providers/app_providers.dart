@@ -1,6 +1,10 @@
+import 'dart:ui' show Rect;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/group_settings.dart';
 import '../services/group_sync.dart';
 import '../services/embedded_server.dart';
@@ -37,6 +41,19 @@ final httpClientProvider = Provider<http.Client>((ref) {
   ref.onDispose(c.close);
   return c;
 });
+
+/// Opens a URL in the external browser. Overridden in tests.
+typedef UrlLauncher = Future<bool> Function(Uri uri);
+
+final urlLauncherProvider = Provider<UrlLauncher>(
+    (ref) => (Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication));
+
+/// Shares text through the system share sheet. Overridden in tests.
+typedef TextSharer = Future<void> Function(String text, Rect? origin);
+
+final textSharerProvider = Provider<TextSharer>((ref) =>
+    (String text, Rect? origin) =>
+        Share.share(text, sharePositionOrigin: origin));
 
 final groupSyncProvider = Provider<GroupSync>((ref) {
   final sync = GroupSync(

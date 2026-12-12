@@ -581,4 +581,204 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupLeave => '退出群组';
+
+  @override
+  String get groupStatusAllSent => '所有对局已发送';
+
+  @override
+  String groupStatusWaiting(int n) {
+    return '$n 局等待发送';
+  }
+
+  @override
+  String get groupStatusRejected => '无法上传：请检查群组链接';
+
+  @override
+  String groupStatusHostedElsewhere(int n) {
+    return '$n 局由其他手机主持';
+  }
+
+  @override
+  String get groupViewScoreboard => '查看记分板';
+
+  @override
+  String get groupShareScoreboard => '分享记分板';
+
+  @override
+  String get groupAllTime => '历史总榜';
+
+  @override
+  String get groupOwnerTools => '管理工具';
+
+  @override
+  String get groupLeaveConfirmTitle => '退出此群组？';
+
+  @override
+  String get groupLeaveConfirmBody => '已在记分板上的对局会保留。你可以用链接重新加入。';
+
+  @override
+  String get groupCancel => '取消';
+
+  @override
+  String get groupActionFailed => '操作失败。请检查网络后重试。';
+
+  @override
+  String get groupOwnerToolsTitle => '管理工具';
+
+  @override
+  String get groupPublicSwitch => '公开记分板';
+
+  @override
+  String get groupPublicHint => '任何拿到记分板链接的人都能查看。';
+
+  @override
+  String get groupSeasonSection => '开始新赛季';
+
+  @override
+  String get groupSeasonName => '赛季名称';
+
+  @override
+  String groupSeasonStarts(String date) {
+    return '开始日期 $date';
+  }
+
+  @override
+  String get groupSeasonPreview => '预览';
+
+  @override
+  String get groupSeasonPreviewTitle => '将移入此赛季的对局';
+
+  @override
+  String get groupSeasonNoMoves => '没有对局会被移动。';
+
+  @override
+  String get groupSeasonStart => '开始赛季';
+
+  @override
+  String get groupSeasonDelete => '删除赛季';
+
+  @override
+  String groupSeasonDeleteTitle(String name) {
+    return '删除赛季 $name？';
+  }
+
+  @override
+  String get groupSeasonDeleteBody => '其中的对局会回到按年份划分的赛季。';
+
+  @override
+  String get groupMergeSection => '合并名字';
+
+  @override
+  String get groupMergeFrom => '要合并的名字';
+
+  @override
+  String get groupMergeInto => '合并到';
+
+  @override
+  String get groupMergeButton => '合并';
+
+  @override
+  String groupPlayerEntry(String name, int games) {
+    return '$name（$games 局）';
+  }
+
+  @override
+  String get groupMergesCurrent => '当前合并';
+
+  @override
+  String get groupMergeUndo => '撤销';
+
+  @override
+  String get groupMergeHiddenNote => '撤销合并后，已隐藏的玩家仍保持隐藏。';
+
+  @override
+  String get groupPlayerSection => '移除或匿名玩家';
+
+  @override
+  String get groupPlayerPick => '玩家';
+
+  @override
+  String get groupPlayerRemove => '移除';
+
+  @override
+  String get groupPlayerAnonymise => '匿名';
+
+  @override
+  String groupPlayerRemoveTitle(String name) {
+    return '移除 $name？';
+  }
+
+  @override
+  String get groupPlayerRemoveBody => '其成绩将从记分板中消失。';
+
+  @override
+  String groupPlayerAnonymiseTitle(String name) {
+    return '匿名 $name？';
+  }
+
+  @override
+  String get groupPlayerAnonymiseBody => '名字将被隐藏，成绩保留。';
+
+  @override
+  String get groupRemovedGamesSection => '已移除的对局';
+
+  @override
+  String get groupRemovedNone => '没有已移除的对局。';
+
+  @override
+  String get groupRestore => '恢复';
+
+  @override
+  String get groupRemoveGameSection => '移除对局';
+
+  @override
+  String get groupRemoveGameTitle => '移除此对局？';
+
+  @override
+  String get groupRemoveGameBody => '它将从记分板消失。你可以在“已移除的对局”中恢复。';
+
+  @override
+  String get groupRemoveGameNone => '本赛季没有对局。';
+
+  @override
+  String get groupRebindSection => '将对局改由本机主持';
+
+  @override
+  String get groupRebindNone => '没有由其他手机主持的对局。';
+
+  @override
+  String get groupRebindButton => '改由本机';
+
+  @override
+  String get groupResetKeySection => '重置群组密钥';
+
+  @override
+  String get groupResetKeyTitle => '重置群组密钥？';
+
+  @override
+  String get groupResetKeyBody => '旧的加入链接将失效，成员需用新链接重新加入。';
+
+  @override
+  String get groupResetKeyButton => '重置密钥';
+
+  @override
+  String get groupNewJoinLink => '新的加入链接';
+
+  @override
+  String get groupNewJoinNote => '旧的加入链接已失效。请把这个链接发给成员。';
+
+  @override
+  String get groupCopy => '复制';
+
+  @override
+  String get groupCopied => '已复制';
+
+  @override
+  String get groupShare => '分享';
+
+  @override
+  String get groupRemoveConfirm => '移除';
+
+  @override
+  String get groupConfirmButton => '确认';
 }

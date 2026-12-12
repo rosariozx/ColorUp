@@ -9,11 +9,10 @@ import '../services/group_status.dart';
 import '../services/group_sync.dart';
 import '../theme/app_palette.dart';
 import '../widgets/primary_button.dart';
-import '../widgets/secondary_button.dart';
+import 'group_screen.dart';
 
 /// `/group`: join a group by invite link, then pick which past games to add.
-/// When already joined it shows a minimal placeholder (replaced by the full
-/// Group screen later).
+/// When already joined it shows the [GroupScreen].
 class GroupJoinScreen extends ConsumerStatefulWidget {
   const GroupJoinScreen({super.key});
 
@@ -57,11 +56,6 @@ class _GroupJoinScreenState extends ConsumerState<GroupJoinScreen> {
     });
   }
 
-  Future<void> _leave() async {
-    await ref.read(groupSettingsProvider).leave();
-    if (mounted) setState(() {});
-  }
-
   @override
   Widget build(BuildContext context) {
     final AppLocalizations t = AppLocalizations.of(context);
@@ -71,10 +65,7 @@ class _GroupJoinScreenState extends ConsumerState<GroupJoinScreen> {
     if (joined && _picking) {
       body = _HistoryPicker(onDone: () => setState(() => _picking = false));
     } else if (joined) {
-      body = _JoinedPlaceholder(
-        name: settings.groupName ?? t.groupFallbackName,
-        onLeave: _leave,
-      );
+      body = GroupScreen(onLeft: () => setState(() {}));
     } else {
       body = _JoinForm(
         controller: _link,
@@ -127,25 +118,6 @@ class _JoinForm extends StatelessWidget {
           label: t.groupJoinButton,
           onPressed: busy ? null : onJoin,
         ),
-      ],
-    );
-  }
-}
-
-class _JoinedPlaceholder extends StatelessWidget {
-  final String name;
-  final VoidCallback onLeave;
-  const _JoinedPlaceholder({required this.name, required this.onLeave});
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations t = AppLocalizations.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(18),
-      children: <Widget>[
-        Text(name, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 20),
-        SecondaryButton(label: t.groupLeave, onPressed: onLeave),
       ],
     );
   }
