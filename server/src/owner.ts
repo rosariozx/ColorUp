@@ -281,7 +281,7 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
       if (to === undefined) return json({ error: "not found" }, 404);
       // If the target is hidden, the detached name must stay hidden with the same mode.
       const hr = await env.DB.prepare("SELECT key, mode FROM hidden_players WHERE group_id = ?").bind(g.id).all<any>();
-      const modes = (hr.results as { key: string; mode: string }[]).filter((x) => x.key === to || x.key === from).map((x) => x.mode);
+      const modes = (hr.results as { key: string; mode: string }[]).filter((x) => x.key === from || (alias.get(x.key) ?? x.key) === to).map((x) => x.mode);
       const mode = modes.includes("remove") ? "remove" : modes.length ? "anonymise" : null;
       const stmts = [env.DB.prepare("DELETE FROM aliases WHERE group_id = ? AND from_key = ?").bind(g.id, from)];
       if (mode)
@@ -292,8 +292,7 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
         );
       stmts.push(env.DB.prepare("UPDATE groups SET version = version + 1 WHERE id = ?").bind(g.id));
       await env.DB.batch(stmts);
-      const c = 1;
-      return c ? json({ status: "deleted" }) : json({ error: "not found" }, 404);
+      return json({ status: "deleted" });
     };
   } else if (r0 === "settings" && n === 1 && m === "PUT") {
     h = async (_r, g) => {

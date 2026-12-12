@@ -245,6 +245,37 @@ describe("hide vs alias changes never leak a hidden name", () => {
     await call(k2, "DELETE", "/aliases/zorgon", k2.ownerKey);
     expect(await leaks(k2, "Zorgon")).toBe(false);
   });
+  it("alias delete: hidden rows that resolve to the target apply to the detached name", async () => {
+    const k = await mk("ow-leak5");
+    await upload(k, game(1, "2027-01-03T12:00:00Z", [["Zorgon", 1000], ["Zorgy", -1000]]));
+    await call(k, "POST", "/players/zorgon/hide", k.ownerKey, { mode: "anonymise" });
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "zorgon", to: "zed" });
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "zorgy", to: "zed" });
+    await call(k, "DELETE", "/aliases/zorgy", k.ownerKey);
+    expect(await leaks(k, "Zorgy")).toBe(false);
+    expect(await leaks(k, "Zorgon")).toBe(false);
+    const k2 = await mk("ow-leak6");
+    await upload(k2, game(1, "2027-01-03T12:00:00Z", [["Zorgon", 1000], ["Zorgy", -1000]]));
+    await call(k2, "POST", "/players/zorgon/hide", k2.ownerKey, { mode: "remove" });
+    await call(k2, "POST", "/aliases", k2.ownerKey, { from: "zorgon", to: "zed" });
+    await call(k2, "POST", "/aliases", k2.ownerKey, { from: "zed", to: "zack" });
+    await call(k2, "POST", "/aliases", k2.ownerKey, { from: "zorgy", to: "zack" });
+    await call(k2, "DELETE", "/aliases/zorgy", k2.ownerKey);
+    expect(await leaks(k2, "Zorgy")).toBe(false);
+    expect(await leaks(k2, "Zorgon")).toBe(false);
+  });
+  it("alias delete: strictest mode wins for the detached name", async () => {
+    const k = await mk("ow-leak7");
+    await upload(k, game(1, "2027-01-03T12:00:00Z", [["Zorgon", 1000], ["Zorgy", -1000]]));
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "zorgy", to: "zed" });
+    await call(k, "POST", "/players/zed/hide", k.ownerKey, { mode: "anonymise" });
+    await env.DB.prepare("INSERT INTO hidden_players (group_id, key, mode) VALUES (?, 'zorgon', 'remove')").bind(k.id).run();
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "zorgon", to: "zed" });
+    await call(k, "DELETE", "/aliases/zorgy", k.ownerKey);
+    const row = await env.DB.prepare("SELECT mode FROM hidden_players WHERE group_id = ? AND key = 'zorgy'").bind(k.id).first<any>();
+    expect(row.mode).toBe("remove");
+    expect(await leaks(k, "Zorgy")).toBe(false);
+  });
   it("identical alias re-post does not bump; hide DELETE bumps; remove beats anonymise", async () => {
     const k = await mk("ow-leak4");
     await call(k, "POST", "/aliases", k.ownerKey, { from: "a", to: "b" });
