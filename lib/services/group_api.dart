@@ -28,6 +28,14 @@ enum UploadResult {
 Iterable<Player> playedPlayers(Room room) => room.players
     .where((p) => p.submission != null && !p.submission!.markedAbsent);
 
+/// False when a played player has no stored net (legacy room): uploading
+/// zeros would be wrong, so such a game is not sent.
+bool hasCompleteNets(Room room) {
+  final Map<String, int> nets =
+      room.settlement?.netsCents ?? const <String, int>{};
+  return playedPlayers(room).every((p) => nets.containsKey(p.name));
+}
+
 /// The upload body for a settled [room]. `addToGroup` is not part of it.
 Map<String, Object?> gamePayload(Room room) {
   final Map<String, int> nets =
@@ -133,8 +141,9 @@ class GroupApi {
   /// `GET /stats`: validates the key and returns the group's display name.
   Future<StatsResult> stats() async {
     try {
-      final http.Response r =
-          await _client.get(_uri('/stats'), headers: _headers).timeout(_timeout);
+      final http.Response r = await _client
+          .get(_uri('/stats'), headers: _headers)
+          .timeout(_timeout);
       if (r.statusCode == 200) {
         final Object? d = jsonDecode(r.body);
         if (d is! Map) return const StatsResult(StatsStatus.offline);

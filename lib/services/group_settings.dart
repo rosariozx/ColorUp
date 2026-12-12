@@ -55,33 +55,49 @@ class GroupSettings {
 
   Future<void> join(GroupLink link, {String? groupName, DateTime? now}) async {
     // Upload records belong to one group; joining another starts fresh.
-    if (_prefs.getString(kUploadedSlug) != link.slug) {
+    // Re-joining the same group (rotated key, leave and join) keeps the
+    // original joinedAt so games settled since then stay eligible.
+    final bool sameGroup = _prefs.getString(kUploadedSlug) == link.slug;
+    if (!sameGroup) {
       await _prefs.remove(kUploaded);
+      await _prefs.remove(kJoinedAt);
     }
     await _prefs.setString(kUploadedSlug, link.slug);
     await _prefs.setString(kBase, link.base.toString());
     await _prefs.setString(kSlug, link.slug);
     await _prefs.setString(kKey, link.key);
     await _prefs.setBool(kOwner, link.isOwner);
-    if (groupName != null) await _prefs.setString(kName, groupName);
-    await _prefs.setString(
-        kJoinedAt, (now ?? DateTime.now()).toUtc().toIso8601String());
+    if (groupName != null) {
+      await _prefs.setString(kName, groupName);
+    } else {
+      await _prefs.remove(kName);
+    }
+    if (_prefs.getString(kJoinedAt) == null) {
+      await _prefs.setString(
+          kJoinedAt, (now ?? DateTime.now()).toUtc().toIso8601String());
+    }
     await _prefs.remove(kRejected);
     await _prefs.remove(kState);
   }
 
-  /// Forgets the group but keeps [deviceId] and the uploaded record.
+  /// Forgets the group but keeps [deviceId], the uploaded record and joinedAt
+  /// (so re-joining the same group does not orphan games).
   Future<void> leave() async {
     for (final String k in <String>[
-      kBase, kSlug, kKey, kOwner, kName, kJoinedAt, kRejected, kState,
+      kBase,
+      kSlug,
+      kKey,
+      kOwner,
+      kName,
+      kRejected,
+      kState,
     ]) {
       await _prefs.remove(k);
     }
   }
 
-  Future<void> setRejected(bool value) => value
-      ? _prefs.setBool(kRejected, true)
-      : _prefs.remove(kRejected);
+  Future<void> setRejected(bool value) =>
+      value ? _prefs.setBool(kRejected, true) : _prefs.remove(kRejected);
 
   /// game id -> clientRevision last stored by the server.
   Map<String, int> get uploaded {
@@ -102,7 +118,8 @@ class GroupSettings {
     for (final e in m.entries) {
       final Object? v = e.value;
       if (v is Map && v['state'] is String && v['revision'] is num) {
-        out[e.key] = GameState(v['state'] as String, (v['revision'] as num).toInt());
+        out[e.key] =
+            GameState(v['state'] as String, (v['revision'] as num).toInt());
       }
     }
     return out;

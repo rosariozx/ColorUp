@@ -91,7 +91,15 @@ class GroupSync {
       if (room.revision <= (uploaded[room.id] ?? -1)) continue;
 
       final int sent = room.revision;
+      if (!hasCompleteNets(room)) {
+        liveStates[room.id] = GameState('invalid', sent);
+        await _settings.setStates(liveStates);
+        continue;
+      }
+      if (!_stillOn(link)) return;
       final UploadResult result = await api.putGame(room);
+      // The group may have changed during the request: drop the result.
+      if (!_stillOn(link)) return;
       switch (result) {
         case UploadResult.stored:
         case UploadResult.unchanged:
@@ -116,6 +124,8 @@ class GroupSync {
     _retry?.cancel();
     _retry = null;
   }
+
+  bool _stillOn(GroupLink link) => _settings.link?.slug == link.slug;
 
   bool _eligible(Room room, DateTime? joinedAt) {
     if (room.status != RoomStatus.settled || room.settlement == null) {

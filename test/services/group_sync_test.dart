@@ -1,81 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:colorup/models/player.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/models/transfer.dart';
 import 'package:colorup/services/group_api.dart';
 import 'package:colorup/services/group_link.dart';
 import 'package:colorup/services/group_settings.dart';
 import 'package:colorup/services/group_sync.dart';
-import 'package:colorup/services/room_store.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '_group_fixtures.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-class FakeStore implements RoomStore {
-  final Map<String, Room> rooms = <String, Room>{};
-  @override
-  Future<List<Room>> loadSettledRooms() async => rooms.values.toList();
-  @override
-  Future<Room?> loadActiveRoom() async => null;
-  @override
-  Future<void> saveRoom(Room room) async => rooms[room.id] = room;
-  @override
-  Future<void> markSettled(Room room) async => rooms[room.id] = room;
-  @override
-  Future<void> deleteRoom(String id) async => rooms.remove(id);
-  @override
-  Future<void> migrateLegacy() async {}
-  @override
-  Future<Set<String>> openRoomCodes() async => <String>{};
-}
-
-Room game(String id, {int revision = 0, bool? addToGroup, DateTime? settledAt}) {
-  final r = Room(
-    id: id,
-    revision: revision,
-    code: id.toUpperCase(),
-    createdAt: DateTime.utc(2026, 12, 1, 20),
-    status: RoomStatus.settled,
-    settledAt: settledAt ?? DateTime.utc(2026, 12, 2),
-    addToGroup: addToGroup,
-    config: const RoomConfig(
-        startingAmount: 1000,
-        chipsPerUnit: 50,
-        currencySymbol: CurrencySymbol.dollar),
-    players: <Player>[
-      Player(
-          name: 'Ann',
-          joinedAt: DateTime.utc(2026, 12, 1),
-          submission: PlayerSubmission(
-              buyInCount: 1,
-              remainingChips: 120,
-              submittedAt: DateTime.utc(2026, 12, 1))),
-      Player(
-          name: 'Bob',
-          joinedAt: DateTime.utc(2026, 12, 1),
-          submission: PlayerSubmission(
-              buyInCount: 1,
-              remainingChips: 80,
-              submittedAt: DateTime.utc(2026, 12, 1))),
-      Player(
-          name: 'Cy',
-          joinedAt: DateTime.utc(2026, 12, 1),
-          submission: PlayerSubmission(
-              buyInCount: 0,
-              remainingChips: 0,
-              submittedAt: DateTime.utc(2026, 12, 1),
-              markedAbsent: true)),
-      Player(name: 'Di', joinedAt: DateTime.utc(2026, 12, 1)),
-    ],
-  );
-  r.settlement = Settlement(
-      transfers: <Transfer>[],
-      netsCents: <String, int>{'Ann': 200, 'Bob': -200});
-  return r;
-}
 
 const String joinUrl = 'https://colorup.example.com/j/abc#KEY1';
 
@@ -89,10 +25,9 @@ void main() {
     store = FakeStore();
   }
 
-  Future<void> joined({DateTime? at}) async => settings.join(
-      GroupLink.parse(joinUrl)!,
-      groupName: 'G',
-      now: at ?? DateTime.utc(2026, 1, 1));
+  Future<void> joined({DateTime? at}) async =>
+      settings.join(GroupLink.parse(joinUrl)!,
+          groupName: 'G', now: at ?? DateTime.utc(2026, 1, 1));
 
   GroupSync syncWith(http.Client c) => GroupSync(
       client: c,
@@ -190,7 +125,8 @@ void main() {
     final calls = <http.Request>[];
     final s = syncWith(MockClient((req) async {
       calls.add(req);
-      return http.Response(jsonEncode({'status': 'stored', 'revision': 1}), 200);
+      return http.Response(
+          jsonEncode({'status': 'stored', 'revision': 1}), 200);
     }));
     await s.run();
     await s.run();
@@ -217,7 +153,8 @@ void main() {
         store.rooms['g1'] = game('g1', revision: 1);
         s.run();
       }
-      return http.Response(jsonEncode({'status': 'stored', 'revision': 1}), 200);
+      return http.Response(
+          jsonEncode({'status': 'stored', 'revision': 1}), 200);
     }));
     await s.run();
     expect(sent, <int>[0, 1]);
@@ -228,7 +165,8 @@ void main() {
     store.rooms['g1'] = game('g1', revision: 2);
     await syncWith(MockClient((req) async {
       sent.add((jsonDecode(req.body) as Map)['clientRevision'] as int);
-      return http.Response(jsonEncode({'status': 'replaced', 'revision': 2}), 200);
+      return http.Response(
+          jsonEncode({'status': 'replaced', 'revision': 2}), 200);
     })).run();
     expect(sent, <int>[0, 1, 2]);
   });
@@ -262,7 +200,8 @@ void main() {
       if (req.url.path.endsWith('/g1')) {
         return http.Response(jsonEncode({'status': 'hostedElsewhere'}), 409);
       }
-      return http.Response(jsonEncode({'status': 'stored', 'revision': 1}), 200);
+      return http.Response(
+          jsonEncode({'status': 'stored', 'revision': 1}), 200);
     }));
     await s.run();
     expect(settings.states['g1']!.state, 'hostedElsewhere');
@@ -328,7 +267,8 @@ void main() {
     final ids = <String>[];
     await syncWith(MockClient((req) async {
       ids.add(req.url.pathSegments.last);
-      return http.Response(jsonEncode({'status': 'stored', 'revision': 1}), 200);
+      return http.Response(
+          jsonEncode({'status': 'stored', 'revision': 1}), 200);
     })).run();
     expect(ids.toSet(), <String>{'picked', 'new'});
   });
@@ -342,10 +282,75 @@ void main() {
     final s = syncWith(MockClient((req) async {
       ids.add(req.url.pathSegments.last);
       await Future<void>.delayed(const Duration(milliseconds: 5));
-      return http.Response(jsonEncode({'status': 'stored', 'revision': 1}), 200);
+      return http.Response(
+          jsonEncode({'status': 'stored', 'revision': 1}), 200);
     }));
     await Future.wait(<Future<void>>[s.run(), s.run(), s.run()]);
     expect(ids..sort(), <String>['g1', 'g2']);
+  });
+
+  test('re-join same slug with a rotated key keeps joinedAt: game uploads',
+      () async {
+    await setUpPrefs();
+    await joined(at: DateTime.utc(2026, 12, 1));
+    store.rooms['g1'] = game('g1', settledAt: DateTime.utc(2026, 12, 3));
+    var rotated = false;
+    final s = syncWith(MockClient((req) async {
+      if (!rotated) return http.Response('{}', 401);
+      expect(req.headers['Authorization'], 'Bearer NEWKEY');
+      return http.Response(
+          jsonEncode({'status': 'stored', 'revision': 1}), 200);
+    }));
+    await s.run();
+    expect(settings.rejected, isTrue);
+    rotated = true;
+    await settings.join(
+        GroupLink.parse('https://colorup.example.com/j/abc#NEWKEY')!,
+        now: DateTime.utc(2026, 12, 10));
+    await s.run();
+    expect(settings.uploaded['g1'], 0);
+    // leave then re-join the same group also keeps it
+    await settings.leave();
+    await settings.join(GroupLink.parse(joinUrl)!,
+        now: DateTime.utc(2026, 12, 20));
+    expect(settings.joinedAt, DateTime.utc(2026, 12, 1));
+  });
+
+  test('join without a name removes the previous group name', () async {
+    await setUpPrefs();
+    await joined();
+    expect(settings.groupName, 'G');
+    await settings.join(GroupLink.parse(joinUrl)!);
+    expect(settings.groupName, isNull);
+  });
+
+  test('legacy room without nets is not uploaded; state invalid', () async {
+    await setUpPrefs();
+    await joined();
+    final r = game('g1');
+    r.settlement = Settlement(transfers: <Transfer>[]);
+    store.rooms['g1'] = r;
+    final s = syncWith(MockClient((_) async => fail('no request expected')));
+    await s.run();
+    expect(settings.states['g1']!.state, 'invalid');
+  });
+
+  test('group switched mid-pass: nothing written for the old group', () async {
+    await setUpPrefs();
+    await joined();
+    store.rooms['g1'] = game('g1');
+    store.rooms['g2'] = game('g2');
+    var n = 0;
+    final s = syncWith(MockClient((_) async {
+      n++;
+      await settings
+          .join(GroupLink.parse('https://colorup.example.com/j/other#K')!);
+      return http.Response(
+          jsonEncode({'status': 'stored', 'revision': 1}), 200);
+    }));
+    await s.run();
+    expect(n, 1);
+    expect(settings.uploaded, isEmpty);
   });
 
   group('joinFromLink', () {
@@ -354,7 +359,10 @@ void main() {
       final s = syncWith(MockClient((req) async {
         expect(req.url.path, '/api/g/abc/stats');
         return http.Response(
-            jsonEncode({'group': {'name': 'Friday Poker', 'slug': 'abc'}}), 200);
+            jsonEncode({
+              'group': {'name': 'Friday Poker', 'slug': 'abc'}
+            }),
+            200);
       }));
       expect(await s.joinFromLink(joinUrl), JoinOutcome.joined);
       expect(settings.groupName, 'Friday Poker');
@@ -363,8 +371,10 @@ void main() {
     });
     test('bad link, 401 and offline do not join', () async {
       await setUpPrefs();
-      expect(await syncWith(MockClient((_) async => fail('no call')))
-          .joinFromLink('nonsense'), JoinOutcome.invalidLink);
+      expect(
+          await syncWith(MockClient((_) async => fail('no call')))
+              .joinFromLink('nonsense'),
+          JoinOutcome.invalidLink);
       expect(
           await syncWith(MockClient((_) async => http.Response('', 401)))
               .joinFromLink(joinUrl),
