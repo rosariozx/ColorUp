@@ -1,5 +1,6 @@
 import { hashKey, isAdmin, newKey } from "./auth";
 import { putGame } from "./games";
+import { statsRoute } from "./stats";
 import type { Env } from "./types";
 
 export { resetRateLimit } from "./games";
@@ -83,6 +84,9 @@ export default {
       req.method === "PUT" && parts.length === 5 && parts[0] === "api" && parts[1] === "g" && parts[3] === "games"
     ) {
       return putGame(req, env, parts[2]!, parts[4]!);
+    }
+    if (req.method === "GET" && parts.length === 4 && parts[0] === "api" && parts[1] === "g" && parts[3] === "stats") {
+      return statsRoute(req, env, parts[2]!);
     }
     return json({ error: "not found" }, 404);
   },

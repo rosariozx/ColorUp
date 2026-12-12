@@ -1,0 +1,30 @@
+/** Cache API wrapper keyed on a synthetic URL; falls back to computing when unavailable. */
+export async function cachedJson<T>(key: string, compute: () => Promise<T>, ttlSeconds = 300): Promise<T> {
+  const cache: Cache | undefined = typeof caches !== "undefined" ? (caches as any).default : undefined;
+  const req = new Request(key);
+  if (cache) {
+    try {
+      const hit = await cache.match(req);
+      if (hit) return (await hit.json()) as T;
+    } catch {
+      /* fall through to compute */
+    }
+  }
+  const value = await compute();
+  if (cache) {
+    try {
+      await cache.put(
+        req,
+        new Response(JSON.stringify(value), {
+          headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttlSeconds}` },
+        }),
+      );
+    } catch {
+      /* caching is best effort */
+    }
+  }
+  return value;
+}
+
+export const statsCacheKey = (groupId: string, version: number, seasonId: string) =>
+  `https://cache.internal/stats/${groupId}/${version}/${encodeURIComponent(seasonId)}`;

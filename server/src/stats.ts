@@ -1,0 +1,276 @@
+import { roleFor } from "./auth";
+import { cachedJson, statsCacheKey } from "./cache";
+import { playerKey } from "./names";
+import { currentSeason, localDate, seasonOf, seasonsFor, todayIn, type ManualSeason, type Season } from "./seasons";
+import type { Env, GamePayload, GroupRow } from "./types";
+
+const PALETTE = ["#5B5BD6", "#0E9F9B", "#D97706", "#DB2777", "#0284C7", "#7C3AED", "#65A30D", "#DC2626"];
+
+export function colorFor(key: string): string {
+  let h = 0x811c9dc5;
+  for (const b of new TextEncoder().encode(key)) {
+    h ^= b;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return PALETTE[h % 8]!;
+}
+
+export interface AliasRow { from_key: string; to_key: string }
+export interface HiddenRow { key: string; mode: "remove" | "anonymise" }
+
+export interface StatsPlayer {
+  key: string;
+  name: string;
+  color: string;
+  games: number;
+  netCents: number;
+  buyIns: number;
+  wins: number;
+  bestCents: number;
+  worstCents: number;
+  streak: string;
+  last5: number[];
+  perGame: (number | null)[];
+  cumulative: (number | null)[];
+}
+
+export interface Stats {
+  group?: { name: string; slug: string };
+  season: { id: string; name: string; startsOn?: string };
+  seasons: { id: string; name: string }[];
+  currency: string;
+  games: { id: string; date: string; players: { key: string; name: string; netCents: number; buyIns: number }[] }[];
+  totals: { games: number; movedCents: number; avgPlayers: number };
+  players: StatsPlayer[];
+  awards: {
+    hotStreak: { names: string[]; count: number } | null;
+    biggestNight: { names: string[]; cents: number } | null;
+    mostBuyIns: { names: string[]; count: number } | null;
+    neverMisses: { names: string[]; games: number } | null;
+  };
+  bySeason?: { id: string; name: string; nets: Record<string, number> }[];
+}
+
+interface Appearance { gameIdx: number; netCents: number; buyIns: number }
+interface Resolved {
+  key: string;
+  name: string;
+  appearances: Appearance[]; // chronological
+}
+
+const streakOf = (nets: number[]): string => {
+  const last = nets[nets.length - 1];
+  if (last === undefined || last === 0) return "";
+  const sign = last > 0;
+  let n = 0;
+  for (let i = nets.length - 1; i >= 0 && nets[i]! !== 0 && nets[i]! > 0 === sign; i--) n++;
+  return `${sign ? "W" : "L"}${n}`;
+};
+
+/** Players with the maximum value (> 0), in standings order; null when nobody qualifies. */
+function top(players: StatsPlayer[], val: (p: StatsPlayer) => number, min = 1) {
+  let best = 0;
+  for (const p of players) best = Math.max(best, val(p));
+  if (best < min) return null;
+  return { value: best, names: players.filter((p) => val(p) === best).map((p) => p.name) };
+}
+
+export function computeStats(
+  allGames: GamePayload[],
+  seasonId: string,
+  seasons: Season[],
+  aliases: AliasRow[],
+  hidden: HiddenRow[],
+  currency: string,
+): Stats {
+  const alias = new Map(aliases.map((a) => [a.from_key, a.to_key]));
+  const hide = new Map(hidden.map((h) => [h.key, h.mode]));
+  const resolve = (name: string) => {
+    const k = playerKey(name);
+    return alias.get(k) ?? k;
+  };
+
+  const ordered = [...allGames].sort(
+    (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id),
+  );
+
+  // Stable "Player N" numbering by first appearance across the whole history.
+  const anon = new Map<string, number>();
+  for (const g of ordered)
+    for (const p of g.players) {
+      const k = resolve(p.name);
+      if (hide.get(k) === "anonymise" && !anon.has(k)) anon.set(k, anon.size + 1);
+    }
+
+  const all = seasonId === "all";
+  const inScope = ordered.filter((g) => all || seasonOf(g, seasons) === seasonId);
+
+  // Newest spelling per key (across the whole history).
+  const newest = new Map<string, string>();
+  for (const g of ordered) for (const p of g.players) newest.set(resolve(p.name), p.name);
+  const displayName = (k: string) => (anon.has(k) ? `Player ${anon.get(k)}` : newest.get(k) ?? k);
+
+  const byKey = new Map<string, Resolved>();
+  const games: Stats["games"] = [];
+  inScope.forEach((g, gameIdx) => {
+    const merged = new Map<string, { netCents: number; buyIns: number }>();
+    for (const p of g.players) {
+      const k = resolve(p.name);
+      if (hide.get(k) === "remove") continue;
+      const m = merged.get(k) ?? { netCents: 0, buyIns: 0 };
+      m.netCents += p.netCents;
+      m.buyIns += p.buyInCount;
+      merged.set(k, m);
+    }
+    games.push({
+      id: g.id,
+      date: localDate(g),
+      players: [...merged].map(([key, m]) => ({ key, name: displayName(key), ...m })),
+    });
+    for (const [key, m] of merged) {
+      let r = byKey.get(key);
+      if (!r) byKey.set(key, (r = { key, name: displayName(key), appearances: [] }));
+      r.appearances.push({ gameIdx, ...m });
+    }
+  });
+
+  const players: StatsPlayer[] = [...byKey.values()].map((r) => {
+    const nets = r.appearances.map((a) => a.netCents);
+    const perGame: (number | null)[] = games.map(() => null);
+    for (const a of r.appearances) perGame[a.gameIdx] = a.netCents;
+    let run = 0;
+    let started = false;
+    const cumulative = perGame.map((v) => {
+      if (v !== null) {
+        run += v;
+        started = true;
+      }
+      return started ? run : null;
+    });
+    return {
+      key: r.key,
+      name: r.name,
+      color: colorFor(r.key),
+      games: nets.length,
+      netCents: run,
+      buyIns: r.appearances.reduce((s, a) => s + a.buyIns, 0),
+      wins: nets.filter((n) => n > 0).length,
+      bestCents: Math.max(...nets),
+      worstCents: Math.min(...nets),
+      streak: streakOf(nets),
+      last5: nets.slice(-5),
+      perGame,
+      cumulative,
+    };
+  });
+  players.sort((a, b) => b.netCents - a.netCents || a.name.localeCompare(b.name));
+
+  const hot = top(
+    players,
+    (p) => (p.streak.startsWith("W") ? Number(p.streak.slice(1)) : 0),
+    2,
+  );
+  const night = top(players, (p) => p.bestCents);
+  const buys = top(players, (p) => p.buyIns);
+  const never = games.length >= 3 ? top(players, (p) => (p.games === games.length ? p.games : 0), 3) : null;
+
+  const stats: Stats = {
+    season: all
+      ? { id: "all", name: "All time" }
+      : (() => {
+          const s = seasons.find((x) => x.id === seasonId);
+          return { id: seasonId, name: s?.name ?? seasonId, startsOn: s?.startsOn };
+        })(),
+    seasons: seasons.map((s) => ({ id: s.id, name: s.name })),
+    currency,
+    games,
+    totals: {
+      games: games.length,
+      movedCents: players.reduce((s, p) => s + p.perGame.reduce<number>((t, v) => t + (v !== null && v > 0 ? v : 0), 0), 0),
+      avgPlayers: games.length
+        ? Math.round((games.reduce((s, g) => s + g.players.length, 0) / games.length) * 10) / 10
+        : 0,
+    },
+    players,
+    awards: {
+      hotStreak: hot && { names: hot.names, count: hot.value },
+      biggestNight: night && { names: night.names, cents: night.value },
+      mostBuyIns: buys && { names: buys.names, count: buys.value },
+      neverMisses: never && { names: never.names, games: never.value },
+    },
+  };
+
+  if (all) {
+    stats.bySeason = [];
+    for (const s of [...seasons].reverse()) {
+      const nets: Record<string, number> = {};
+      let any = false;
+      for (const g of ordered) {
+        if (seasonOf(g, seasons) !== s.id) continue;
+        any = true;
+        for (const p of g.players) {
+          const k = resolve(p.name);
+          if (hide.get(k) === "remove") continue;
+          nets[k] = (nets[k] ?? 0) + p.netCents;
+        }
+      }
+      if (any) stats.bySeason.push({ id: s.id, name: s.name, nets });
+    }
+  }
+  return stats;
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+async function loadStats(env: Env, group: GroupRow, seasonParam: string | null): Promise<Stats | null> {
+  const [gr, sr, ar, hr] = await env.DB.batch([
+    env.DB.prepare("SELECT payload FROM games WHERE group_id = ? AND deleted_at IS NULL").bind(group.id),
+    env.DB.prepare("SELECT id, name, starts_on FROM seasons WHERE group_id = ?").bind(group.id),
+    env.DB.prepare("SELECT from_key, to_key FROM aliases WHERE group_id = ?").bind(group.id),
+    env.DB.prepare("SELECT key, mode FROM hidden_players WHERE group_id = ?").bind(group.id),
+  ]);
+  const games = (gr!.results as { payload: string }[]).map((r) => JSON.parse(r.payload) as GamePayload);
+  const manual = (sr!.results as { id: number; name: string; starts_on: string }[]).map(
+    (r): ManualSeason => ({ id: r.id, name: r.name, startsOn: r.starts_on }),
+  );
+  const today = todayIn(group.tz);
+  // Games dated after "today" (clock skew, odd device clocks) still get their own season.
+  const latest = games.reduce((m, x) => (localDate(x) > m ? localDate(x) : m), today);
+  const todayMarker = { createdAt: `${today}T12:00:00.000Z`, tzOffsetMinutes: 0 };
+  const seasons = seasonsFor([...games, todayMarker], manual, latest);
+  const id = seasonParam ?? currentSeason(seasons, today).id;
+  if (id !== "all" && !seasons.some((s) => s.id === id)) return null;
+  const stats = computeStats(
+    games,
+    id,
+    seasons,
+    ar!.results as unknown as AliasRow[],
+    hr!.results as unknown as HiddenRow[],
+    group.currency,
+  );
+  stats.group = { name: group.name, slug: group.slug };
+  return stats;
+}
+
+/** Cached by (group, version, season). The default season is keyed by today's date so rollover refreshes. */
+export async function getStats(env: Env, group: GroupRow, seasonParam: string | null): Promise<Stats | null> {
+  const keyPart = seasonParam ?? `cur:${todayIn(group.tz)}`;
+  const out = await cachedJson<Stats | null>(statsCacheKey(group.id, group.version, keyPart), () =>
+    loadStats(env, group, seasonParam),
+  );
+  return out;
+}
+
+export async function statsRoute(req: Request, env: Env, slug: string): Promise<Response> {
+  const group = await env.DB.prepare("SELECT * FROM groups WHERE slug = ?").bind(slug).first<GroupRow>();
+  if (!group) return json({ error: "not found" }, 404);
+  const role = await roleFor(req, group);
+  if (!group.public && role === null) return json({ error: "unauthorized" }, 401);
+  const season = new URL(req.url).searchParams.get("season");
+  if (season !== null && season.length > 40) return json({ error: "unknown season" }, 404);
+  if (season === "all" && role !== "owner") return json({ error: "forbidden" }, 403);
+  const stats = await getStats(env, group, season);
+  if (!stats) return json({ error: "unknown season" }, 404);
+  return json(stats);
+}
