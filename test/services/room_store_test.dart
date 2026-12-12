@@ -184,4 +184,54 @@ void main() {
     expect(list.single.revision, 7);
     expect(File('${tmpDir.path}/rooms/4444.json').existsSync(), isFalse);
   });
+
+  test('corrupt existing target: legacy content survives', () async {
+    final store = RoomStore.create();
+    final r = game('5555', DateTime.utc(2026, 1, 1));
+    await writeLegacy('5555.json', r);
+    await File('${tmpDir.path}/rooms/${r.id}.json').writeAsString('{"par');
+    await store.migrateLegacy();
+    expect(File('${tmpDir.path}/rooms/5555.json').existsSync(), isFalse);
+    final list = await store.loadSettledRooms();
+    expect(list.single.id, r.id);
+    expect(list.single.code, '5555');
+  });
+
+  test('non-UUID id: file kept', () async {
+    final store = RoomStore.create();
+    final r = Room(
+      id: 'not-a-uuid',
+      code: '6666',
+      createdAt: DateTime.utc(2026, 1, 1),
+      status: RoomStatus.settled,
+      settledAt: DateTime.utc(2026, 1, 2),
+      config: const RoomConfig(
+        startingAmount: 1000,
+        chipsPerUnit: 50,
+        currencySymbol: CurrencySymbol.dollar,
+      ),
+      players: <Player>[],
+      settlement: const Settlement(transfers: <Transfer>[]),
+    );
+    await writeLegacy('6666.json', r);
+    await store.migrateLegacy();
+    expect(File('${tmpDir.path}/rooms/6666.json').existsSync(), isTrue);
+  });
+
+  test('active pointer already holding an id is unchanged', () async {
+    final store = RoomStore.create();
+    final r = game('7777', DateTime.utc(2026, 1, 1), settled: false);
+    await store.saveRoom(r);
+    await store.migrateLegacy();
+    expect(File('${tmpDir.path}/rooms/active').readAsStringSync(), r.id);
+  });
+
+  test('unresolvable code pointer is deleted', () async {
+    final store = RoomStore.create();
+    await Directory('${tmpDir.path}/rooms').create(recursive: true);
+    final ptr = File('${tmpDir.path}/rooms/active')
+      ..writeAsStringSync('8888');
+    await store.migrateLegacy();
+    expect(ptr.existsSync(), isFalse);
+  });
 }

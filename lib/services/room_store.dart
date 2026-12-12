@@ -99,11 +99,17 @@ class _FileRoomStore implements RoomStore {
     return rooms;
   }
 
+  Future<void> _atomicWrite(File f, String content) async {
+    final tmp = File('${f.path}.tmp');
+    await tmp.writeAsString(content, flush: true);
+    await tmp.rename(f.path);
+  }
+
   @override
   Future<void> saveRoom(Room room) async {
     final dir = await _dir();
     final f = _roomFile(dir, room.id);
-    await f.writeAsString(jsonEncode(room.toJson()));
+    await _atomicWrite(f, jsonEncode(room.toJson()));
     if (room.status == RoomStatus.open) {
       await _activeFile(dir).writeAsString(room.id);
     }
@@ -164,9 +170,19 @@ class _FileRoomStore implements RoomStore {
           if (_uuidRe.hasMatch(base)) continue;
           final room = Room.fromJson(
               jsonDecode(await f.readAsString()) as Map<String, Object?>);
+          if (!_uuidRe.hasMatch(room.id)) continue;
           final target = _roomFile(dir, room.id);
-          if (!target.existsSync()) {
-            await target.writeAsString(jsonEncode(room.toJson()));
+          if (target.path == f.path) continue;
+          var targetOk = false;
+          if (target.existsSync()) {
+            try {
+              Room.fromJson(jsonDecode(await target.readAsString())
+                  as Map<String, Object?>);
+              targetOk = true;
+            } catch (_) {}
+          }
+          if (!targetOk) {
+            await _atomicWrite(target, jsonEncode(room.toJson()));
           }
           await f.delete();
         } catch (e) {
