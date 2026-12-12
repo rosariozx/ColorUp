@@ -1,1 +1,2 @@
 ADMIN_TOKEN=replace-with-a-long-random-string
+OWNER_VIEW_SECRET=replace-with-another-long-random-string

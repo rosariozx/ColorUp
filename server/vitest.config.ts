@@ -16,7 +16,11 @@ export default defineWorkersConfig(async () => {
           singleWorker: true,
           wrangler: { configPath: "./wrangler.jsonc" },
           miniflare: {
-            bindings: { ADMIN_TOKEN: "test-admin", TEST_MIGRATIONS: migrations },
+            bindings: {
+              ADMIN_TOKEN: "test-admin",
+              OWNER_VIEW_SECRET: "test-owner-view-secret",
+              TEST_MIGRATIONS: migrations,
+            },
           },
         },
       },

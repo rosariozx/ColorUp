@@ -1,5 +1,6 @@
 import { hashKey, isAdmin, newKey } from "./auth";
 import { putGame } from "./games";
+import { allTimeRoute, appLinkPage, ownerViewRoute, publicPage } from "./page";
 import { statsRoute } from "./stats";
 import type { Env } from "./types";
 
@@ -73,6 +74,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const parts = url.pathname.split("/").filter(Boolean);
+    const isGet = req.method === "GET" || req.method === "HEAD";
 
     if (parts[0] === "api" && parts[1] === "admin" && parts[2] === "groups") {
       if (!(await isAdmin(req, env.ADMIN_TOKEN))) return json({ error: "unauthorized" }, 401);
@@ -88,6 +90,14 @@ export default {
     if (req.method === "GET" && parts.length === 4 && parts[0] === "api" && parts[1] === "g" && parts[3] === "stats") {
       return statsRoute(req, env, parts[2]!);
     }
+    if (req.method === "POST" && parts.length === 4 && parts[0] === "api" && parts[1] === "g" && parts[3] === "owner-view") {
+      return ownerViewRoute(req, env, parts[2]!);
+    }
+    if (isGet && parts[0] === "s" && parts.length === 2) return publicPage(req, env, parts[1]!);
+    if (isGet && parts[0] === "s" && parts.length === 3 && parts[2] === "all")
+      return allTimeRoute(req, env, parts[1]!);
+    if (isGet && (parts[0] === "j" || parts[0] === "o") && parts.length === 2)
+      return appLinkPage(req, env, parts[1]!);
     return json({ error: "not found" }, 404);
   },
 } satisfies ExportedHandler<Env>;

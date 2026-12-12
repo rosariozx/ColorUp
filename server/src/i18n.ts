@@ -1,0 +1,177 @@
+/** Copy for the public web pages. Strings come from the approved mockup (build/season_mockup.html). */
+export type Lang = "en" | "zh";
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** 'YYYY-MM-DD' → [month 1-12, day]. */
+const md = (d: string): [number, number] => [Number(d.slice(5, 7)), Number(d.slice(8, 10))];
+
+export interface Copy {
+  htmlLang: string;
+  title: (group: string) => string;
+  leader: string;
+  hot: string;
+  hotv: (name: string, n: number) => string;
+  big: string;
+  most: string;
+  never: string;
+  games: string;
+  since: (d: string) => string;
+  moved: string;
+  pern: (money: string) => string;
+  players: string;
+  ppn: (n: number) => string;
+  race: string;
+  running: string;
+  stand: string;
+  last5: string;
+  ng: (n: number) => string;
+  rankline: (r: number, n: number) => string;
+  every: string;
+  won: (w: number, n: number) => string;
+  wr: string;
+  avg: string;
+  bi: string;
+  best: string;
+  worst: string;
+  streak: string;
+  streakv: (s: string) => string;
+  recent: string;
+  gl: (n: number) => string;
+  np: (n: number) => string;
+  all: string;
+  allLead: string;
+  allSub: (seasons: number, games: number) => string;
+  sbs: string;
+  net: (glyph: string) => string;
+  allCol: string;
+  day: (d: string) => string;
+  mon: (d: string) => string;
+  empty: (season: string) => string;
+  lastLeader: string;
+  back: string;
+  otherLang: string;
+  otherLangLabel: string;
+  notFound: string;
+  notFoundSub: string;
+  forbidden: string;
+  forbiddenSub: string;
+}
+
+export const T: Record<Lang, Copy> = {
+  en: {
+    htmlLang: "en",
+    title: (g) => `The ${g} season scoreboard`,
+    leader: "Season leader",
+    hot: "Hot streak",
+    hotv: (n, c) => `${n} · ${c} wins`,
+    big: "Biggest night",
+    most: "Most buy-ins",
+    never: "Never misses",
+    games: "GAMES",
+    since: (d) => "since " + d,
+    moved: "MONEY MOVED",
+    pern: (m) => `${m} a night`,
+    players: "PLAYERS",
+    ppn: (n) => `${n} a night`,
+    race: "The race",
+    running: "running total",
+    stand: "Standings",
+    last5: "last 5 games",
+    ng: (n) => n + " games",
+    rankline: (r, n) => "#" + r + " this season · " + n + " games",
+    every: "Every night",
+    won: (w, n) => "won " + w + " of " + n,
+    wr: "Win rate",
+    avg: "Avg night",
+    bi: "Buy-ins",
+    best: "Best night",
+    worst: "Worst night",
+    streak: "Streak",
+    streakv: (s) => s || "–",
+    recent: "Recent games",
+    gl: (n) => n + " buy-ins",
+    np: (n) => n + " players",
+    all: "All-time",
+    allLead: "All-time leader",
+    allSub: (s, g) => `${s} seasons · ${g} games`,
+    sbs: "Season by season",
+    net: (g) => `${g} net`.trim(),
+    allCol: "All",
+    day: (d) => `${MON[md(d)[0] - 1]} ${md(d)[1]}`,
+    mon: (d) => MON[md(d)[0] - 1]!.toUpperCase(),
+    empty: (s) => `No games yet in ${s}`,
+    lastLeader: "Last season’s leader",
+    back: "Back to the season",
+    otherLang: "中",
+    otherLangLabel: "中文",
+    notFound: "Not found",
+    notFoundSub: "This scoreboard doesn’t exist or isn’t public.",
+    forbidden: "Link expired",
+    forbiddenSub: "Open the all-time view again from the ColorUp app.",
+  },
+  zh: {
+    htmlLang: "zh-CN",
+    title: (g) => `${g} 赛季记分板`,
+    leader: "赛季领先",
+    hot: "连胜中",
+    hotv: (n, c) => `${n} · ${c} 连胜`,
+    big: "单晚最多",
+    most: "买入最多",
+    never: "全勤",
+    games: "局数",
+    since: (d) => "自 " + d + " 起",
+    moved: "流转金额",
+    pern: (m) => `每晚 ${m}`,
+    players: "玩家",
+    ppn: (n) => `每晚 ${n} 人`,
+    race: "赛季走势",
+    running: "累计输赢",
+    stand: "排名",
+    last5: "最近 5 局",
+    ng: (n) => n + " 局",
+    rankline: (r, n) => "本赛季第 " + r + " 名 · " + n + " 局",
+    every: "每晚战绩",
+    won: (w, n) => n + " 局赢 " + w + " 局",
+    wr: "胜率",
+    avg: "场均",
+    bi: "买入",
+    best: "最佳一晚",
+    worst: "最差一晚",
+    streak: "连胜",
+    streakv: (s) => (s ? `${s.slice(1)} ${s[0] === "W" ? "连胜" : "连败"}` : "–"),
+    recent: "最近牌局",
+    gl: (n) => "买入 " + n + " 次",
+    np: (n) => n + " 人",
+    all: "历史总计",
+    allLead: "历史领先",
+    allSub: (s, g) => `${s} 个赛季 · ${g} 局`,
+    sbs: "各赛季输赢",
+    net: (g) => `净输赢 ${g}`.trim(),
+    allCol: "总计",
+    day: (d) => `${md(d)[0]}月${md(d)[1]}日`,
+    mon: (d) => `${md(d)[0]}月`,
+    empty: (s) => `${s} 赛季还没有牌局`,
+    lastLeader: "上赛季领先",
+    back: "返回赛季",
+    otherLang: "EN",
+    otherLangLabel: "English",
+    notFound: "未找到",
+    notFoundSub: "这个记分板不存在或未公开。",
+    forbidden: "链接已过期",
+    forbiddenSub: "请在 ColorUp 应用中重新打开历史总计。",
+  },
+};
+
+/** `lang` query wins; otherwise the first Accept-Language tag decides (zh* → zh). */
+export function pickLang(url: URL, req: Request): Lang {
+  const q = url.searchParams.get("lang");
+  if (q === "zh" || q === "en") return q;
+  const first = (req.headers.get("Accept-Language") ?? "").split(",")[0]!.trim().toLowerCase();
+  return first.startsWith("zh") ? "zh" : "en";
+}
+
+/** Bilingual "open in the app" page copy (shown in both languages at once). */
+export const APP_LINK = {
+  en: { h: "Open this link in the ColorUp app", p: "This link is meant for the ColorUp app on your phone. Open it on a phone that has ColorUp installed, or copy it and paste it into the app." },
+  zh: { h: "请在 ColorUp 应用中打开此链接", p: "此链接需要用手机上的 ColorUp 应用打开。请在装有 ColorUp 的手机上打开，或复制链接粘贴到应用中。" },
+};

@@ -1,6 +1,8 @@
 export interface Env {
   DB: D1Database;
   ADMIN_TOKEN: string;
+  /** HMAC key for short-lived owner all-time links. */
+  OWNER_VIEW_SECRET?: string;
 }
 
 export interface PlayerResult {

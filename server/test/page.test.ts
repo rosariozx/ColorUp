@@ -1,0 +1,269 @@
+import { SELF, env } from "cloudflare:test";
+import { beforeEach, describe, expect, it } from "vitest";
+import { resetRateLimit } from "../src/index";
+import { ownerToken } from "../src/page";
+import type { GamePayload } from "../src/types";
+import { earlierSeasons, gameId, season2027 } from "./fixtures";
+
+const ADMIN = { Authorization: "Bearer test-admin", "Content-Type": "application/json" };
+
+async function mk(slug: string, isPublic = 1, name = "Arrowfest") {
+  const r = await SELF.fetch("https://h.test/api/admin/groups", {
+    method: "POST",
+    headers: ADMIN,
+    body: JSON.stringify({ slug, name: "x", currency: "dollar", tz: "Asia/Taipei" }),
+  });
+  const b = (await r.json()) as any;
+  await env.DB.prepare("UPDATE groups SET public = ?, name = ? WHERE slug = ?").bind(isPublic, name, slug).run();
+  const row = await env.DB.prepare("SELECT id FROM groups WHERE slug = ?").bind(slug).first<any>();
+  return { ...b, id: row.id as string };
+}
+async function seed(id: string, games: GamePayload[]) {
+  for (const p of games)
+    await env.DB.prepare(
+      "INSERT INTO games (group_id, id, device_id, revision, client_revision, created_at, payload, updated_at) VALUES (?,?,?,?,?,?,?,?)",
+    ).bind(id, p.id, "d", 1, 1, Date.parse(p.createdAt), JSON.stringify(p), 0).run();
+}
+function game(n: number, createdAt: string, rows: [string, number][]): GamePayload {
+  return {
+    schema: 1, id: gameId(n), code: "X", createdAt, tzOffsetMinutes: 480, clientRevision: 1,
+    config: { startingAmount: 50, chipsPerUnit: 100 },
+    players: rows.map(([name, c]) => ({ name, buyInCount: 1, remainingChips: 5000 + c, netCents: c })),
+  };
+}
+const page = (path: string, headers: Record<string, string> = {}) => SELF.fetch(`https://h.test${path}`, { headers });
+/** Order of first occurrence of each needle after `from`. */
+const ordered = (html: string, from: string, needles: string[]) => {
+  const start = html.indexOf(from);
+  const idx = needles.map((n) => html.indexOf(n, start));
+  return idx.every((v) => v > start) && idx.every((v, i) => i === 0 || v > idx[i - 1]!);
+};
+
+beforeEach(() => resetRateLimit());
+
+describe("GET /s/:slug overview", () => {
+  it("shows leader, awards and standings in net order with security headers", async () => {
+    const k = await mk("pg-over");
+    await seed(k.id, [...earlierSeasons(), ...season2027()]);
+    const r = await page("/s/pg-over?season=2027&lang=en");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Content-Type")).toMatch(/^text\/html/);
+    expect(r.headers.get("X-Robots-Tag")).toBe("noindex");
+    expect(r.headers.get("Cache-Control")).toBe("public, max-age=60");
+    const csp = r.headers.get("Content-Security-Policy")!;
+    expect(csp).toContain("https://fonts.googleapis.com");
+    expect(csp).toContain("https://fonts.gstatic.com");
+    expect(csp).not.toContain("script-src *");
+    const h = await r.text();
+    expect(h).toContain('<meta name="robots" content="noindex">');
+    expect(h).toContain("Season leader");
+    expect(h).toMatch(/class="m">\+\$128\.00</);
+    expect(h).toContain("Hot streak");
+    expect(h).toContain("Alice · 2 wins");
+    expect(h).toContain("Alice +$40<");
+    expect(h).toContain("Marcus ×24");
+    expect(h).toContain("Sam · 12/12");
+    expect(h).toContain("The race");
+    expect(ordered(h, "Standings", ["Alice", "Sam", "Priya", "Nina", "Marcus", "Leo"])).toBe(true);
+    expect(h).toContain("-$109.00");
+    expect(h).toContain('href="?season=2026&amp;lang=en"');
+    expect(h).toContain('href="?p=sam&amp;season=2027&amp;lang=en"');
+    expect(h).not.toContain("<script");
+  });
+  it("zh labels via lang and via Accept-Language", async () => {
+    const k = await mk("pg-zh");
+    await seed(k.id, season2027());
+    for (const r of [
+      await page("/s/pg-zh?season=2027&lang=zh"),
+      await page("/s/pg-zh?season=2027", { "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8" }),
+    ]) {
+      const h = await r.text();
+      expect(h).toContain('lang="zh-CN"');
+      for (const s of ["赛季领先", "排名", "赛季走势", "最近 5 局", "1月3日"]) expect(h).toContain(s);
+    }
+    const en = await (await page("/s/pg-zh?season=2027", { "Accept-Language": "en-US,zh;q=0.5" })).text();
+    expect(en).toContain("Standings");
+  });
+  it("unknown season, missing group and private group are 404 pages", async () => {
+    const k = await mk("pg-priv", 0);
+    await seed(k.id, season2027());
+    for (const p of ["/s/pg-priv", "/s/pg-nope", "/s/pg-priv?season=1999"]) {
+      const r = await page(p);
+      expect(r.status).toBe(404);
+      expect(r.headers.get("Cache-Control")).toBe("no-store");
+      expect(r.headers.get("X-Robots-Tag")).toBe("noindex");
+      expect(await r.text()).toContain("noindex");
+    }
+    await mk("pg-pub404");
+    expect((await page("/s/pg-pub404?season=cur:2026-01-01")).status).toBe(404);
+  });
+  it("escapes user-supplied strings", async () => {
+    const k = await mk("pg-esc", 1, `<script>alert(1)</script>`);
+    await seed(k.id, [
+      game(1, "2027-02-01T12:00:00.000Z", [[`<script>x</script>`, 500], [`a"b'c`, -500]]),
+      game(2, "2027-02-08T12:00:00.000Z", [[`<script>x</script>`, 500], [`a"b'c`, -500]]),
+    ]);
+    const h = await (await page("/s/pg-esc?season=2027&lang=en")).text();
+    expect(h).not.toContain("<script");
+    expect(h).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(h).toContain("&lt;script&gt;x&lt;/script&gt;");
+    expect(h).not.toContain(`a"b'c`);
+    expect(h).toContain("a&quot;b&#39;c");
+  });
+  it("empty season shows the message and last season's leader", async () => {
+    const k = await mk("pg-empty");
+    await seed(k.id, [earlierSeasons()[0]!]);
+    const r = await page("/s/pg-empty?season=2026&lang=en");
+    expect(r.status).toBe(200);
+    const h = await r.text();
+    expect(h).toContain("No games yet in 2026");
+    expect(h).toContain("Last season’s leader");
+    expect(h).toContain("Alice");
+    expect(h).not.toContain("Standings");
+    const zh = await (await page("/s/pg-empty?season=2026&lang=zh")).text();
+    expect(zh).toContain("2026 赛季还没有牌局");
+    const none = await (await page("/s/pg-empty?season=2025&lang=en")).text();
+    expect(none).not.toContain("Last season");
+  });
+  it("one-game season has no awards row", async () => {
+    const k = await mk("pg-one");
+    await seed(k.id, earlierSeasons());
+    const h = await (await page("/s/pg-one?season=2025&lang=en")).text();
+    expect(h).toContain("Standings");
+    expect(h).toContain("Season leader");
+    for (const s of ["Hot streak", "Biggest night", "Most buy-ins", "Never misses"]) expect(h).not.toContain(s);
+  });
+  it("long and CJK names carry the ellipsis class", async () => {
+    const long = "Bartholomew Montgomery-Fitzgerald the Third";
+    const cjk = "王小明的超级长名字测试";
+    const k = await mk("pg-ell", 1, "一个非常非常长的群组名称用于测试省略号效果");
+    await seed(k.id, [game(1, "2027-02-01T12:00:00.000Z", [[long, 500], [cjk, -500]])]);
+    const h = await (await page("/s/pg-ell?season=2027&lang=en")).text();
+    expect(h).toContain(`<span class="ell">${long}</span>`);
+    expect(h).toContain(`<span class="ell">${cjk}</span>`);
+    expect(h).toMatch(/<h2 class="ell">一个非常/);
+  });
+});
+
+describe("GET /s/:slug?p=", () => {
+  it("player page bars and stats", async () => {
+    const k = await mk("pg-player");
+    await seed(k.id, season2027());
+    const r = await page("/s/pg-player?season=2027&p=sam&lang=en");
+    expect(r.status).toBe(200);
+    const h = await r.text();
+    expect(h).toContain("#2 this season · 12 games");
+    expect(h).toContain("Every night");
+    expect(h).toContain("won 8 of 12");
+    expect(h.match(/<rect class="b /g)).toHaveLength(12);
+    expect(h).toContain(">67%<");
+    expect(h).toContain(">+$92.00<");
+    expect(h).toContain(">+$7.67<"); // avg 9200/12
+    expect(h).toContain(">13<");
+    expect(h).toContain(">+$25.00<");
+    expect(h).toContain(">-$15.00<");
+    expect(h).toContain(">W1<");
+    expect(h).toContain("Recent games");
+    expect(h).toContain("Mar 21");
+    expect(h).toContain('href="?season=2027&amp;lang=en"');
+    // Alice missed one game: a gap marker instead of a bar.
+    const a = await (await page("/s/pg-player?season=2027&p=alice&lang=zh")).text();
+    expect(a.match(/<rect class="b /g)).toHaveLength(11);
+    expect(a).toContain("每晚战绩");
+    expect(a).toContain("11 局赢 8 局");
+    expect(a).toContain("2 连胜");
+  });
+  it("unknown player is a 404 page; anonymised keys are url-encoded", async () => {
+    const k = await mk("pg-anon");
+    await seed(k.id, season2027());
+    await env.DB.prepare("INSERT INTO hidden_players (group_id, key, mode) VALUES (?, 'leo', 'anonymise')").bind(k.id).run();
+    const r = await page("/s/pg-anon?season=2027&p=nobody");
+    expect(r.status).toBe(404);
+    expect(r.headers.get("Cache-Control")).toBe("no-store");
+    const h = await (await page("/s/pg-anon?season=2027&lang=en")).text();
+    expect(h).toContain("Player 1");
+    expect(h).not.toContain("Leo");
+    expect(h).toContain("?p=anon%3A1&amp;season=2027");
+    expect((await page("/s/pg-anon?season=2027&p=anon%3A1")).status).toBe(200);
+    expect((await page("/s/pg-anon?season=2027&p=leo")).status).toBe(404);
+  });
+});
+
+describe("owner all-time view", () => {
+  const post = (slug: string, key?: string) =>
+    SELF.fetch(`https://h.test/api/g/${slug}/owner-view`, {
+      method: "POST",
+      headers: key ? { Authorization: `Bearer ${key}` } : {},
+    });
+  it("owner key mints a working URL; others cannot", async () => {
+    const k = await mk("pg-own", 0);
+    await seed(k.id, [...earlierSeasons(), ...season2027()]);
+    expect((await post("pg-own")).status).toBe(401);
+    expect((await post("pg-own", k.groupKey)).status).toBe(403);
+    expect((await post("pg-nobody", k.ownerKey)).status).toBe(404);
+    const r = await post("pg-own", k.ownerKey);
+    expect(r.status).toBe(200);
+    const { url } = (await r.json()) as any;
+    expect(url).toMatch(/^https:\/\/h\.test\/s\/pg-own\/all\?t=[A-Za-z0-9_-]{43}\.\d+$/);
+    const v = await SELF.fetch(url, { headers: { "Accept-Language": "en" } });
+    expect(v.status).toBe(200);
+    expect(v.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(v.headers.get("X-Robots-Tag")).toBe("noindex");
+    const h = await v.text();
+    expect(h).toContain("All-time leader");
+    expect(h).toContain("3 seasons · 14 games");
+    expect(h).toContain("Season by season");
+    expect(h).toContain("+$428.00");
+    expect(ordered(h, "Season by season", ["2025", "2026", "2027"])).toBe(true);
+    const zh = await (await SELF.fetch(url + "&lang=zh")).text();
+    expect(zh).toContain("历史领先");
+    expect(zh).toContain("各赛季输赢");
+  });
+  it("rejects expired, forged, other-slug and missing tokens", async () => {
+    await mk("pg-tok");
+    const secret = env.OWNER_VIEW_SECRET;
+    const now = Math.floor(Date.now() / 1000);
+    const expired = await ownerToken(secret, "pg-tok", now - 1);
+    const other = await ownerToken(secret, "pg-other", now + 600);
+    const farFuture = await ownerToken(secret, "pg-tok", now + 86400);
+    const good = await ownerToken(secret, "pg-tok", now + 600);
+    const forged = (good[0] === "A" ? "B" : "A") + good.slice(1);
+    const wrongKey = await ownerToken("not-the-secret", "pg-tok", now + 600);
+    const extended = good.replace(/\.\d+$/, `.${now + 700}`);
+    for (const t of [expired, other, farFuture, forged, wrongKey, extended, "", "garbage", "a.b"]) {
+      const r = await page(`/s/pg-tok/all?t=${encodeURIComponent(t)}`);
+      expect(r.status, t).toBe(403);
+      expect(r.headers.get("Cache-Control")).toBe("no-store");
+    }
+    expect((await page("/s/pg-tok/all")).status).toBe(403);
+    expect((await page(`/s/pg-tok/all?t=${good}`)).status).toBe(200);
+  });
+});
+
+describe("app-link pages", () => {
+  it("/j and /o show the bilingual open-in-app page; missing group 404", async () => {
+    await mk("pg-link", 0);
+    for (const p of ["/j/pg-link", "/o/pg-link"]) {
+      const r = await page(p);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("X-Robots-Tag")).toBe("noindex");
+      const h = await r.text();
+      expect(h).toContain("Open this link in the ColorUp app");
+      expect(h).toContain("请在 ColorUp 应用中打开此链接");
+      expect(h).not.toContain("<script");
+    }
+    expect((await page("/j/pg-missing")).status).toBe(404);
+  });
+});
+
+describe("local seed", () => {
+  it("seed-local.sql loads and renders the Arrowfest 2027 season", async () => {
+    const sql = (await import("../scripts/seed-local.sql?raw")).default as string;
+    const stmts = sql.split("\n").filter((l) => l.trim() && !l.startsWith("--"));
+    for (const s of stmts) await env.DB.prepare(s).run();
+    const h = await (await page("/s/arrowfest-sbsz?season=2027&lang=en")).text();
+    expect(h).toContain("Arrowfest");
+    expect(h).toMatch(/class="m">\+\$128\.00</);
+    expect(h).toContain('href="?season=2025&amp;lang=en"');
+  });
+});
