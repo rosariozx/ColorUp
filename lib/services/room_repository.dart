@@ -216,6 +216,46 @@ class RoomRepository {
     });
   }
 
+  /// Commits an edited copy of a settled game over the saved one.
+  ///
+  /// Keeps [original]'s code, createdAt, settledAt and config; takes the
+  /// players and settlement from [edited]. A history game may not be in
+  /// memory: it is only written to the store then. If the code is held in
+  /// memory by a different game (createdAt differs), nothing is written.
+  Future<Room> replaceSettled({
+    required Room original,
+    required Room edited,
+  }) async {
+    if (edited.settlement == null) {
+      throw ArgumentError('edited room must be settled');
+    }
+    return _mutex.protect(() async {
+      final Room? existing = _rooms[original.code];
+      if (existing != null &&
+          !existing.createdAt.isAtSameMomentAs(original.createdAt)) {
+        throw RoomError(
+          RoomErrorCode.roomNotFound,
+          'a different game is using this code',
+        );
+      }
+      final Room result = Room(
+        code: original.code,
+        createdAt: original.createdAt,
+        status: RoomStatus.settled,
+        config: original.config,
+        players: edited.players
+            .map((p) => Player.fromJson(p.toJson()))
+            .toList(),
+        settlement: edited.settlement,
+        settledAt: original.settledAt,
+      );
+      if (existing != null) _rooms[original.code] = result;
+      // saveRoom on a settled room leaves the active-room pointer alone.
+      await _store?.saveRoom(result);
+      return result;
+    });
+  }
+
   Future<void> removeRoom(String code) async {
     return _mutex.protect(() async {
       _rooms.remove(code);

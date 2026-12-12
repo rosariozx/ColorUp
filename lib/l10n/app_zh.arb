@@ -144,5 +144,10 @@
   "buttonAddToRoster": "加入名单",
   "menuRemove": "移除",
   "badgeHost": "主持",
-  "labelNet": "净盈亏"
+  "labelNet": "净盈亏",
+  "buttonEditResult": "修改结果",
+  "buttonRecalculate": "重新结算",
+  "editResultTitle": "修改结果",
+  "dialogDiscardEditsTitle": "放弃修改？",
+  "dialogDiscardEditsBody": "原结果将保持不变。"
 }

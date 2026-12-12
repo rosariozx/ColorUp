@@ -244,5 +244,10 @@
   "buttonAddToRoster": "Add to roster",
   "menuRemove": "Remove",
   "badgeHost": "Host",
-  "labelNet": "Net"
+  "labelNet": "Net",
+  "buttonEditResult": "Edit results",
+  "buttonRecalculate": "Recalculate",
+  "editResultTitle": "Edit results",
+  "dialogDiscardEditsTitle": "Discard changes?",
+  "dialogDiscardEditsBody": "The original result stays as it was."
 }

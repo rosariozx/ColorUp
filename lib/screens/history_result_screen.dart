@@ -3,15 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
+import '../services/edit_draft.dart';
 import '../services/result_share.dart';
 import '../widgets/language_picker_button.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/result_body.dart';
 import '../widgets/secondary_button.dart';
+import 'host_screen.dart';
 
-/// Read-only Result screen reached from History. Same body content as
+/// Result screen reached from History. Same body content as
 /// HostResultScreen but minimal chrome: native back-arrow leading,
-/// LanguagePickerButton only, single Share button footer.
+/// LanguagePickerButton only, Share / Copy / Edit footer.
 class HistoryResultScreen extends ConsumerStatefulWidget {
   final String code;
   const HistoryResultScreen({super.key, required this.code});
@@ -52,6 +54,18 @@ class _HistoryResultScreenState extends ConsumerState<HistoryResultScreen> {
     shareResultImage(context, _room!);
   }
 
+  Future<void> _edit() async {
+    final Room? room = _room;
+    if (room == null) return;
+    final Room? updated = await Navigator.of(context).push<Room>(
+      MaterialPageRoute<Room>(
+        builder: (_) => HostScreen(draft: EditDraft.from(room)),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    setState(() => _room = updated);
+  }
+
   void _copyText() {
     if (_room == null) return;
     copyResultText(context, _room!);
@@ -87,6 +101,11 @@ class _HistoryResultScreenState extends ConsumerState<HistoryResultScreen> {
                               SecondaryButton(
                                 label: t.buttonCopyAsText,
                                 onPressed: _copyText,
+                              ),
+                              const SizedBox(height: 10),
+                              SecondaryButton(
+                                label: t.buttonEditResult,
+                                onPressed: _edit,
                               ),
                             ],
                           ),

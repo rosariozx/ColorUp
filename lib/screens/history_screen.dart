@@ -131,7 +131,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       onDismissed: (_) => _delete(r, i),
                       child: HistoryRow(
                         room: r,
-                        onTap: () => context.push('/result/${r.code}'),
+                        onTap: () async {
+                          await context.push('/result/${r.code}');
+                          // The game may have been edited there.
+                          if (mounted) _load();
+                        },
                       ),
                     );
                   },

@@ -967,6 +967,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Net'**
   String get labelNet;
+
+  /// No description provided for @buttonEditResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit results'**
+  String get buttonEditResult;
+
+  /// No description provided for @buttonRecalculate.
+  ///
+  /// In en, this message translates to:
+  /// **'Recalculate'**
+  String get buttonRecalculate;
+
+  /// No description provided for @editResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit results'**
+  String get editResultTitle;
+
+  /// No description provided for @dialogDiscardEditsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get dialogDiscardEditsTitle;
+
+  /// No description provided for @dialogDiscardEditsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The original result stays as it was.'**
+  String get dialogDiscardEditsBody;
 }
 
 class _AppLocalizationsDelegate

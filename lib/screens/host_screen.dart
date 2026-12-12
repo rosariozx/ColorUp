@@ -11,6 +11,7 @@ import '../models/player.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
 import '../providers/currency_provider.dart';
+import '../services/edit_draft.dart';
 import '../services/host_view.dart';
 import '../services/room_defaults.dart';
 import '../services/room_repository.dart';
@@ -53,8 +54,13 @@ String _localizedRoomError(AppLocalizations t, RoomError e) {
   }
 }
 
+/// The host's live game screen. With a [draft], the same screen edits a copy
+/// of a settled game instead: no server, QR or polling, and Settle becomes
+/// Recalculate, which replaces the saved result and pops it as the route's
+/// result. Back pops null and never deletes anything.
 class HostScreen extends ConsumerStatefulWidget {
-  const HostScreen({super.key});
+  final EditDraft? draft;
+  const HostScreen({super.key, this.draft});
   @override
   ConsumerState<HostScreen> createState() => _HostScreenState();
 }
@@ -71,9 +77,29 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   String? _addError;
   int _addFormGen = 0;
 
+  EditDraft? get _draft => widget.draft;
+  bool get _editing => widget.draft != null;
+
+  /// Repository for every read and mutation on this screen: the draft's own
+  /// store-less repo in edit mode, the real one otherwise.
+  RoomRepository get _repo =>
+      _draft?.repo ?? ref.read(roomRepositoryProvider);
+
+  String? get _code => _draft?.code ?? ref.read(hostSessionProvider).code;
+
+  /// Re-reads the room after a mutation.
+  void _refresh() {
+    if (_editing) {
+      if (mounted) setState(() {});
+    } else {
+      ref.read(hostSessionProvider.notifier).bump();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    if (_editing) return;
     WakelockPlus.enable();
     // Covers the restored-room path too, where main() swallowed a start error.
     Future.microtask(_ensureServerThenResolve);
@@ -87,7 +113,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   void dispose() {
     _rosterPoll?.cancel();
     _connectTimeout?.cancel();
-    WakelockPlus.disable();
+    if (!_editing) WakelockPlus.disable();
     super.dispose();
   }
 
@@ -140,16 +166,16 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   }
 
   Future<void> _addPlayer(String name, int buyIns, int chips) async {
-    final String? code = ref.read(hostSessionProvider).code;
+    final String? code = _code;
     if (code == null) return;
     final AppLocalizations t = AppLocalizations.of(context);
     final RoomDefaults defaults = ref.read(roomDefaultsProvider);
     try {
-      final RoomRepository repo = ref.read(roomRepositoryProvider);
+      final RoomRepository repo = _repo;
       await repo.joinRoom(code: code, name: name);
       await repo.submitPlayer(
           code: code, name: name, buyInCount: buyIns, remainingChips: chips);
-      if (defaults.hostName.isEmpty) {
+      if (!_editing && defaults.hostName.isEmpty) {
         await defaults.saveHostName(name);
       }
       if (!mounted) return;
@@ -157,7 +183,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         _addError = null;
         _addFormGen += 1;
       });
-      ref.read(hostSessionProvider.notifier).bump();
+      _refresh();
     } on RoomError catch (e) {
       if (!mounted) return;
       setState(() => _addError = _localizedRoomError(t, e));
@@ -172,11 +198,11 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   }
 
   Future<void> _editGuest(String playerName) async {
-    final String? code = ref.read(hostSessionProvider).code;
+    final String? code = _code;
     if (code == null) return;
     // Re-read a fresh snapshot: the guest may have re-submitted from their
     // browser since this row was last built, so prefill from current values.
-    final Room? room = ref.read(roomRepositoryProvider).snapshot(code);
+    final Room? room = _repo.snapshot(code);
     if (room == null) return;
     Player? fresh;
     for (final Player p in room.players) {
@@ -215,13 +241,13 @@ class _HostScreenState extends ConsumerState<HostScreen> {
               config: room.config,
               submitLabel: AppLocalizations.of(ctx).buttonUpdate,
               onSubmit: (name, buyIns, chips) async {
-                await ref.read(roomRepositoryProvider).submitPlayer(
+                await _repo.submitPlayer(
                       code: code,
                       name: p.name,
                       buyInCount: buyIns,
                       remainingChips: chips,
                     );
-                ref.read(hostSessionProvider.notifier).bump();
+                _refresh();
                 if (ctx.mounted) Navigator.of(ctx).pop();
               },
             ),
@@ -232,21 +258,23 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   }
 
   Future<void> _removePlayer(String name) async {
-    final String? code = ref.read(hostSessionProvider).code;
+    final String? code = _code;
     if (code == null) return;
-    await ref.read(roomRepositoryProvider).removePlayer(code: code, name: name);
-    ref.read(hostSessionProvider.notifier).bump();
+    await _repo.removePlayer(code: code, name: name);
+    _refresh();
   }
 
   Future<void> _settle({bool override = false}) async {
-    final String? code = ref.read(hostSessionProvider).code;
+    final String? code = _code;
     if (code == null) return;
     final AppLocalizations t = AppLocalizations.of(context);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     try {
-      await ref
-          .read(roomRepositoryProvider)
-          .settleRoom(code: code, override: override);
+      await _repo.settleRoom(code: code, override: override);
+      if (_editing) {
+        await _commitEdit(messenger, t);
+        return;
+      }
       ref.read(hostSessionProvider.notifier).bump();
       if (mounted) context.go('/result');
     } on RoomError catch (e) {
@@ -263,6 +291,55 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         );
       }
     }
+  }
+
+  /// Edit mode: the draft just settled. Write it over the saved game and pop
+  /// the updated room. On failure, reopen the draft so Recalculate can retry.
+  Future<void> _commitEdit(
+      ScaffoldMessengerState messenger, AppLocalizations t) async {
+    final EditDraft draft = _draft!;
+    try {
+      final Room updated = await ref
+          .read(roomRepositoryProvider)
+          .replaceSettled(original: draft.original, edited: draft.room);
+      if (mounted) Navigator.of(context).pop(updated);
+    } catch (e) {
+      draft.reopen();
+      if (!mounted) return;
+      setState(() {});
+      messenger.showSnackBar(SnackBar(
+        content: Text(e is RoomError ? _localizedRoomError(t, e) : '$e'),
+      ));
+    }
+  }
+
+  /// Edit mode back (app-bar arrow or system gesture). Leaves without saving;
+  /// confirms only when something changed. Never deletes the game.
+  Future<void> _backFromEdit() async {
+    if (_draft!.hasChanges) {
+      final AppLocalizations t = AppLocalizations.of(context);
+      final AppPalette palette = Theme.of(context).extension<AppPalette>()!;
+      final bool? discard = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t.dialogDiscardEditsTitle),
+          content: Text(t.dialogDiscardEditsBody),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(t.buttonCancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: palette.loss),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(t.buttonDiscard),
+            ),
+          ],
+        ),
+      );
+      if (discard != true) return;
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
   void _showOverridePrompt(int delta) {
@@ -294,6 +371,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   /// without ending it, the host just leaves the app open / backgrounds it;
   /// the Resume banner only reappears after a kill + relaunch.
   Future<void> _back() async {
+    if (_editing) return _backFromEdit();
     final AppLocalizations t = AppLocalizations.of(context);
     final AppPalette palette = Theme.of(context).extension<AppPalette>()!;
     final bool? discard = await showDialog<bool>(
@@ -353,10 +431,12 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     final AppLocalizations t = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final AppPalette palette = theme.extension<AppPalette>()!;
-    final session = ref.watch(hostSessionProvider);
-    final String? code = session.code;
-    final Room? room =
-        code == null ? null : ref.read(roomRepositoryProvider).snapshot(code);
+    final bool editing = _editing;
+    // Edit mode rebuilds via setState; only the live screen follows the
+    // session tick.
+    if (!editing) ref.watch(hostSessionProvider);
+    final String? code = _code;
+    final Room? room = code == null ? null : _repo.snapshot(code);
     if (room == null) {
       return Scaffold(body: Center(child: Text(t.errorNoActiveRoom)));
     }
@@ -372,15 +452,15 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     final String configLabel =
         t.configPillLabel(room.config.startingAmount, buyInPriceLabel(room.config));
 
-    return Scaffold(
+    final Widget scaffold = Scaffold(
       appBar: AppBar(
-        title: Text(t.appTitle),
+        title: Text(editing ? t.editResultTitle : t.appTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: _back,
         ),
         actions: <Widget>[
-          CurrencyPickerButton(onPicked: _onCurrencyPicked),
+          if (!editing) CurrencyPickerButton(onPicked: _onCurrencyPicked),
           const LanguagePickerButton(),
         ],
       ),
@@ -388,7 +468,9 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: <Widget>[
-            if (joinUrl != null)
+            if (editing)
+              const SizedBox.shrink()
+            else if (joinUrl != null)
               HostHero(
                 code: room.code,
                 joinUrl: joinUrl!,
@@ -403,7 +485,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                 t.loaderStartingRoom,
                 t.loaderFindingWifi,
               ]),
-            const SizedBox(height: 16),
+            if (!editing) const SizedBox(height: 16),
 
             // Add-player card
             AppCard(
@@ -446,11 +528,12 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                   child: Text(t.rosterTitle(roster.length),
                       style: theme.textTheme.titleMedium),
                 ),
-                TextButton(
-                  onPressed: () =>
-                      ref.read(hostSessionProvider.notifier).bump(),
-                  child: Text(t.buttonRefresh),
-                ),
+                if (!editing)
+                  TextButton(
+                    onPressed: () =>
+                        ref.read(hostSessionProvider.notifier).bump(),
+                    child: Text(t.buttonRefresh),
+                  ),
               ],
             ),
             if (prog.active > 0) ...<Widget>[
@@ -485,12 +568,14 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                 child: Column(
                   children: <Widget>[
                     Text(t.rosterEmpty, style: TextStyle(color: palette.muted)),
-                    const SizedBox(height: 4),
-                    Text(
-                      t.playersAppearAutomatically,
-                      style: TextStyle(fontSize: 11, color: palette.muted),
-                      textAlign: TextAlign.center,
-                    ),
+                    if (!editing) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        t.playersAppearAutomatically,
+                        style: TextStyle(fontSize: 11, color: palette.muted),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ],
                 ),
               )
@@ -520,10 +605,20 @@ class _HostScreenState extends ConsumerState<HostScreen> {
       bottomNavigationBar: _SettleBar(
         rec: rec,
         showRec: activeSubmissions > 0,
-        settleLabel: t.buttonSettle,
+        settleLabel: editing ? t.buttonRecalculate : t.buttonSettle,
         helper: canSettle ? t.settleHelpReady : t.settleHelpWaiting,
         onSettle: canSettle ? () => _settle() : null,
       ),
+    );
+    if (!editing) return scaffold;
+    // The system back gesture must go through the same discard check as the
+    // app-bar arrow, and must never fall through to live-mode removeRoom.
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? _) {
+        if (!didPop) _backFromEdit();
+      },
+      child: scaffold,
     );
   }
 }

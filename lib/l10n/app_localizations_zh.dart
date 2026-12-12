@@ -482,4 +482,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get labelNet => '净盈亏';
+
+  @override
+  String get buttonEditResult => '修改结果';
+
+  @override
+  String get buttonRecalculate => '重新结算';
+
+  @override
+  String get editResultTitle => '修改结果';
+
+  @override
+  String get dialogDiscardEditsTitle => '放弃修改？';
+
+  @override
+  String get dialogDiscardEditsBody => '原结果将保持不变。';
 }

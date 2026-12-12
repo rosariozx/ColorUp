@@ -499,4 +499,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelNet => 'Net';
+
+  @override
+  String get buttonEditResult => 'Edit results';
+
+  @override
+  String get buttonRecalculate => 'Recalculate';
+
+  @override
+  String get editResultTitle => 'Edit results';
+
+  @override
+  String get dialogDiscardEditsTitle => 'Discard changes?';
+
+  @override
+  String get dialogDiscardEditsBody => 'The original result stays as it was.';
 }

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
 import '../providers/currency_provider.dart';
+import 'host_screen.dart';
+import '../services/edit_draft.dart';
 import '../services/result_share.dart';
 import '../widgets/currency_picker_button.dart';
 import '../widgets/language_picker_button.dart';
@@ -22,6 +24,14 @@ class HostResultScreen extends ConsumerWidget {
     final CurrencySymbol effective = ref.read(effectiveCurrencyProvider);
     await ref.read(roomRepositoryProvider)
         .updateRoomCurrency(code: code, symbol: effective);
+    ref.read(hostSessionProvider.notifier).bump();
+  }
+
+  Future<void> _edit(BuildContext context, WidgetRef ref, Room room) async {
+    await Navigator.of(context).push<Room>(MaterialPageRoute<Room>(
+      builder: (_) => HostScreen(draft: EditDraft.from(room)),
+    ));
+    // Recalculate replaced the room in the repository; re-read it.
     ref.read(hostSessionProvider.notifier).bump();
   }
 
@@ -68,6 +78,11 @@ class HostResultScreen extends ConsumerWidget {
                     SecondaryButton(
                       label: t.buttonCopyAsText,
                       onPressed: () => copyResultText(context, room),
+                    ),
+                    const SizedBox(height: 10),
+                    SecondaryButton(
+                      label: t.buttonEditResult,
+                      onPressed: () => _edit(context, ref, room),
                     ),
                     const SizedBox(height: 10),
                     Center(
