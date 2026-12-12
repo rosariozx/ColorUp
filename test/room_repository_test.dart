@@ -206,8 +206,8 @@ void main() {
         chipsPerUnit: 50,
         currencySymbol: CurrencySymbol.dollar,
       );
-      await repo.joinRoom(code: code, name: 'Alice');
-      await repo.joinRoom(code: code, name: 'Bob');
+      await repo.joinRoom(code: code, name: 'Alice', fromBrowser: true);
+      await repo.joinRoom(code: code, name: 'Bob', fromBrowser: true);
     });
 
     List<Player> players() => repo.snapshot(code)!.players;
@@ -225,6 +225,7 @@ void main() {
       expect(players().first.joinedAt, before.joinedAt);
       expect(players().first.submission, same(before.submission));
       expect(players().first.formerNames, ['Alice']);
+      expect(players().first.joinedFromBrowser, isTrue);
     });
 
     test('rejects another player\'s name and leaves state unchanged', () async {
@@ -279,23 +280,43 @@ void main() {
       expect(players().first.submission!.buyInCount, 3);
     });
 
-    test('a new join with the old name is a separate player', () async {
+    test('a former name is reserved against a new join', () async {
       await repo.renamePlayer(code: code, name: 'Alice', newName: 'Alicia');
-      await repo.joinRoom(code: code, name: 'alice');
-      expect(players().map((p) => p.name), ['Alicia', 'Bob', 'alice']);
-      expect(players().first.formerNames, isEmpty);
-
-      await repo.submitPlayer(
-          code: code, name: 'Alice', buyInCount: 1, remainingChips: 700);
-      expect(players().first.submission, isNull);
-      expect(players().last.submission!.remainingChips, 700);
+      for (final fromBrowser in [true, false]) {
+        await expectLater(
+            repo.joinRoom(code: code, name: 'ALICE', fromBrowser: fromBrowser),
+            roomError(RoomErrorCode.nameTaken));
+      }
+      expect(players().map((p) => p.name), ['Alicia', 'Bob']);
+      expect(players().first.formerNames, ['Alice']);
     });
 
-    test('taking another player\'s former name removes it from them', () async {
+    test('another player cannot be renamed onto a former name', () async {
       await repo.renamePlayer(code: code, name: 'Alice', newName: 'Alicia');
-      await repo.renamePlayer(code: code, name: 'Bob', newName: 'alice');
-      expect(players().first.formerNames, isEmpty);
-      expect(players().last.formerNames, ['Bob']);
+      await expectLater(
+          repo.renamePlayer(code: code, name: 'Bob', newName: 'alice'),
+          roomError(RoomErrorCode.nameTaken));
+      expect(players().map((p) => p.name), ['Alicia', 'Bob']);
+      expect(players().first.formerNames, ['Alice']);
+      expect(players().last.formerNames, isEmpty);
+
+      // So Alice's phone still writes to her own row.
+      await repo.submitPlayer(
+          code: code, name: 'Alice', buyInCount: 1, remainingChips: 700);
+      expect(players().first.submission!.remainingChips, 700);
+      expect(players().last.submission, isNull);
+    });
+
+    test('hand-typed players keep no former name and can swap', () async {
+      await repo.joinRoom(code: code, name: 'Carl');
+      await repo.joinRoom(code: code, name: 'Dee');
+      await repo.renamePlayer(code: code, name: 'Carl', newName: 'Temp');
+      await repo.renamePlayer(code: code, name: 'Dee', newName: 'Carl');
+      await repo.renamePlayer(code: code, name: 'Temp', newName: 'Dee');
+      expect(players().map((p) => p.name), ['Alice', 'Bob', 'Dee', 'Carl']);
+      expect(players()[2].formerNames, isEmpty);
+      expect(players()[3].formerNames, isEmpty);
+      expect(players()[2].joinedFromBrowser, isFalse);
     });
 
     test('renaming back drops the name from its own former names', () async {

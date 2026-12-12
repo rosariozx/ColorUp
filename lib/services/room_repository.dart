@@ -86,7 +86,11 @@ class RoomRepository {
     });
   }
 
-  Future<void> joinRoom({required String code, required String name}) async {
+  Future<void> joinRoom({
+    required String code,
+    required String name,
+    bool fromBrowser = false,
+  }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty || trimmed.length > 24) {
       throw RoomError(RoomErrorCode.nameInvalid, 'name must be 1–24 characters');
@@ -100,12 +104,14 @@ class RoomRepository {
         throw RoomError(RoomErrorCode.roomClosed, 'room is closed');
       }
       final lower = trimmed.toLowerCase();
-      if (room.players.any((p) => p.name.toLowerCase() == lower)) {
+      if (room.players.any((p) => _holdsName(p, lower))) {
         throw RoomError(RoomErrorCode.nameTaken, 'name taken');
       }
-      // Current names win over former ones.
-      _forgetFormerName(room, lower);
-      room.players.add(Player(name: trimmed, joinedAt: DateTime.now()));
+      room.players.add(Player(
+        name: trimmed,
+        joinedAt: DateTime.now(),
+        joinedFromBrowser: fromBrowser,
+      ));
       await _store?.saveRoom(room);
     });
   }
@@ -154,8 +160,8 @@ class RoomRepository {
     });
   }
 
-  /// Renames a player in place, remembering the old name in
-  /// [Player.formerNames].
+  /// Renames a player in place. A browser player's old name is kept in
+  /// [Player.formerNames] so their phone still finds them.
   Future<void> renamePlayer({
     required String code,
     required String name,
@@ -181,30 +187,32 @@ class RoomRepository {
       }
       final newLower = trimmed.toLowerCase();
       final player = room.players[index];
-      if (room.players.any(
-          (p) => !identical(p, player) && p.name.toLowerCase() == newLower)) {
+      if (room.players
+          .any((p) => !identical(p, player) && _holdsName(p, newLower))) {
         throw RoomError(RoomErrorCode.nameTaken, 'name taken');
       }
       final renamed = Player(
         name: trimmed,
         joinedAt: player.joinedAt,
         submission: player.submission,
+        joinedFromBrowser: player.joinedFromBrowser,
         formerNames: [
-          ...player.formerNames,
-          if (player.name.toLowerCase() != newLower) player.name,
+          // Renaming back to an own former name makes it current again.
+          ...player.formerNames.where((n) => n.toLowerCase() != newLower),
+          if (player.joinedFromBrowser &&
+              player.name.toLowerCase() != newLower)
+            player.name,
         ],
       );
       room.players[index] = renamed;
-      _forgetFormerName(room, newLower);
       await _store?.saveRoom(room);
     });
   }
 
-  void _forgetFormerName(Room room, String lower) {
-    for (final p in room.players) {
-      p.formerNames.removeWhere((n) => n.toLowerCase() == lower);
-    }
-  }
+  /// Whether [p] is using, or still reserves, the lower-cased name [lower].
+  bool _holdsName(Player p, String lower) =>
+      p.name.toLowerCase() == lower ||
+      p.formerNames.any((n) => n.toLowerCase() == lower);
 
   Future<void> removePlayer({required String code, required String name}) async {
     return _mutex.protect(() async {

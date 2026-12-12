@@ -153,8 +153,10 @@ void main() {
       chipsPerUnit: 50,
       currencySymbol: CurrencySymbol.dollar,
     );
-    await repo.joinRoom(code: code, name: 'Alice');
+    await hit('POST', '/api/join', body: {'code': code, 'name': 'Alice'});
     await repo.joinRoom(code: code, name: 'Bob');
+    expect(repo.snapshot(code)!.players.map((p) => p.joinedFromBrowser),
+        [true, false]);
     await repo.renamePlayer(code: code, name: 'Alice', newName: 'Alicia');
     final res = await hit('GET', '/r/$code/status');
     final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;

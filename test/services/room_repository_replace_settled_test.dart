@@ -38,6 +38,8 @@ Room makeSettled(String code, DateTime created) {
       Player(
           name: 'Alice',
           joinedAt: created,
+          joinedFromBrowser: true,
+          formerNames: ['Al'],
           submission: PlayerSubmission(
               buyInCount: 1, remainingChips: 1500, submittedAt: created)),
       Player(
@@ -81,6 +83,8 @@ void main() {
     expect(result.config.currencySymbol, CurrencySymbol.euro);
     expect(result.config.hostLocale, 'en');
     expect(result.players[0].submission!.remainingChips, 1800);
+    expect(result.players[0].joinedFromBrowser, isTrue);
+    expect(result.players[0].formerNames, ['Al']);
     expect(result.settlement!.transfers.single.amount, 16.0);
     expect(identical(repo.snapshot('1234'), result), isTrue);
     expect(store.saved.single.code, '1234');

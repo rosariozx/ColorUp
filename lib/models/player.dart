@@ -31,14 +31,19 @@ class Player {
   final DateTime joinedAt;
   PlayerSubmission? submission;
 
-  /// Earlier names of a renamed player, so a guest still using one of them is
-  /// recognised.
+  /// True when the player joined from a guest's browser rather than being
+  /// typed in by the host.
+  final bool joinedFromBrowser;
+
+  /// Earlier names of a renamed browser player, so a guest still using one of
+  /// them is recognised. Reserved: no other player may take them.
   final List<String> formerNames;
 
   Player({
     required this.name,
     required this.joinedAt,
     this.submission,
+    this.joinedFromBrowser = false,
     List<String>? formerNames,
   }) : formerNames = List<String>.of(formerNames ?? const <String>[]);
 
@@ -46,6 +51,7 @@ class Player {
         'name': name,
         'joinedAt': joinedAt.toUtc().toIso8601String(),
         'submission': submission?.toJson(),
+        if (joinedFromBrowser) 'joinedFromBrowser': true,
         if (formerNames.isNotEmpty) 'formerNames': formerNames,
       };
 
@@ -53,6 +59,7 @@ class Player {
     final player = Player(
       name: j['name'] as String,
       joinedAt: DateTime.parse(j['joinedAt'] as String),
+      joinedFromBrowser: j['joinedFromBrowser'] as bool? ?? false,
       formerNames: (j['formerNames'] as List<Object?>?)?.cast<String>(),
     );
     final s = j['submission'];

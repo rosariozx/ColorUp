@@ -105,7 +105,11 @@ class ColorUpServer {
     });
 
     router.post('/api/join', (Request req) => _handleJson(req, (body) async {
-          await repo.joinRoom(code: body['code'] as String, name: body['name'] as String);
+          await repo.joinRoom(
+            code: body['code'] as String,
+            name: body['name'] as String,
+            fromBrowser: true,
+          );
           return {'ok': true};
         }));
 

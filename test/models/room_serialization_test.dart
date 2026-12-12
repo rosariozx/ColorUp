@@ -111,6 +111,16 @@ void main() {
       expect(decoded.formerNames, ['Alice']);
 
       final json = Player(name: 'Solo', joinedAt: t).toJson();
+      expect(json.containsKey('joinedFromBrowser'), isFalse);
+      expect(Player.fromJson(json).joinedFromBrowser, isFalse);
+
+      final browser =
+          Player(name: 'Web', joinedAt: t, joinedFromBrowser: true);
+      expect(
+          Player.fromJson(jsonDecode(jsonEncode(browser.toJson()))
+                  as Map<String, Object?>)
+              .joinedFromBrowser,
+          isTrue);
       expect(json.containsKey('formerNames'), isFalse);
       final loaded = Player.fromJson(json);
       expect(loaded.formerNames, isEmpty);
