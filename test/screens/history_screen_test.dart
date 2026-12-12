@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:colorup/l10n/app_localizations.dart';
@@ -77,6 +78,7 @@ void main() {
   Future<void> pump(WidgetTester tester, FakeStore store) async {
     await tester.pumpWidget(ProviderScope(
       overrides: <Override>[
+        sharedPreferencesProvider.overrideWithValue(await _prefs()),
         roomStoreProvider.overrideWithValue(store),
       ],
       child: MaterialApp(
@@ -131,4 +133,9 @@ void main() {
     expect(rows, findsNWidgets(2));
     expect(store.deleted, <String>[deletedId]);
   });
+}
+
+Future<SharedPreferences> _prefs() async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  return SharedPreferences.getInstance();
 }

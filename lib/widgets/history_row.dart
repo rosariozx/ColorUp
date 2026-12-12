@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import '../format.dart';
 import '../models/room.dart';
+import '../services/group_status.dart';
 import '../services/result_view.dart';
 import '../theme/app_palette.dart';
 import 'calendar_tile.dart';
@@ -12,8 +13,14 @@ import 'calendar_tile.dart';
 class HistoryRow extends StatelessWidget {
   final Room room;
   final VoidCallback onTap;
+  final GameMark mark;
 
-  const HistoryRow({super.key, required this.room, required this.onTap});
+  const HistoryRow({
+    super.key,
+    required this.room,
+    required this.onTap,
+    this.mark = GameMark.none,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +104,10 @@ class HistoryRow extends StatelessWidget {
                 ],
               ),
             ),
+            if (mark != GameMark.none) ...<Widget>[
+              const SizedBox(width: 8),
+              _markIcon(t, palette),
+            ],
             const SizedBox(width: 12),
             Container(
               padding:
@@ -123,5 +134,29 @@ class HistoryRow extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _markIcon(AppLocalizations t, AppPalette palette) {
+    switch (mark) {
+      case GameMark.pending:
+        return Tooltip(
+          message: t.groupMarkPending,
+          child: Icon(Icons.cloud_upload_outlined,
+              size: 18, color: palette.muted),
+        );
+      case GameMark.hostedElsewhere:
+        return Tooltip(
+          message: t.groupMarkHostedElsewhere,
+          child: Icon(Icons.warning_amber_rounded,
+              size: 18, color: palette.loss),
+        );
+      case GameMark.invalid:
+        return Tooltip(
+          message: t.groupMarkInvalid,
+          child: Icon(Icons.error_outline, size: 18, color: palette.loss),
+        );
+      case GameMark.none:
+        return const SizedBox.shrink();
+    }
   }
 }

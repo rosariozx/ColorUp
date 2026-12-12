@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
+import '../services/group_status.dart';
 import '../theme/app_palette.dart';
 import '../widgets/history_row.dart';
 
@@ -17,6 +18,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   List<Room> _rooms = <Room>[];
   bool _loading = true;
+  GroupStatus? _status;
 
   @override
   void initState() {
@@ -28,6 +30,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final list = await ref.read(roomStoreProvider).loadSettledRooms();
     if (!mounted) return;
     setState(() {
+      _status = GroupStatus.of(ref.read(groupSettingsProvider));
       _rooms = list;
       _loading = false;
     });
@@ -37,11 +40,17 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final t = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final store = ref.read(roomStoreProvider);
+    final GroupStatus? status = _status;
+    final bool staysOnBoard =
+        status != null && status.isJoined && status.isUploaded(room);
+    final String deletedText = staysOnBoard
+        ? t.historyDeletedStays(status.groupName ?? t.groupFallbackName)
+        : t.historyDeleted;
     setState(() => _rooms.removeAt(index));
     await store.deleteRoom(room.id);
     messenger.showSnackBar(
       SnackBar(
-        content: Text(t.historyDeleted),
+        content: Text(deletedText),
         duration: const Duration(seconds: 4),
         action: SnackBarAction(
           label: t.historyUndo,
@@ -129,6 +138,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       onDismissed: (_) => _delete(r, i),
                       child: HistoryRow(
                         room: r,
+                        mark: _status?.markFor(r) ?? GameMark.none,
                         onTap: () async {
                           await context.push('/result/${r.id}');
                           // The game may have been edited there.

@@ -531,4 +531,75 @@ class AppLocalizationsEn extends AppLocalizations {
   String addedToRoster(String name) {
     return 'Added $name';
   }
+
+  @override
+  String get hubMenuGroup => 'Group';
+
+  @override
+  String get groupFallbackName => 'the group';
+
+  @override
+  String groupAddSwitch(String name) {
+    return 'Add to $name';
+  }
+
+  @override
+  String get groupStaysNote =>
+      'It stays on the scoreboard until the owner removes it.';
+
+  @override
+  String historyDeletedStays(String name) {
+    return 'Deleted. It stays on the $name scoreboard.';
+  }
+
+  @override
+  String get groupMarkPending => 'Waiting to upload to the scoreboard';
+
+  @override
+  String get groupMarkHostedElsewhere => 'Hosted on another phone';
+
+  @override
+  String get groupMarkInvalid => 'Can\'t be added to the scoreboard';
+
+  @override
+  String get groupJoinTitle => 'Join a group';
+
+  @override
+  String get groupJoinHint => 'Paste the invite link';
+
+  @override
+  String get groupJoinButton => 'Join';
+
+  @override
+  String get groupErrorInvalidLink => 'That is not a valid group link.';
+
+  @override
+  String get groupErrorRejected =>
+      'Couldn\'t join. Check the link and the key.';
+
+  @override
+  String get groupErrorOffline =>
+      'Couldn\'t reach the group. Check your connection.';
+
+  @override
+  String get groupPickerTitle => 'Add past games';
+
+  @override
+  String get groupPickerBody =>
+      'Choose which settled games go on the scoreboard. New games are added automatically.';
+
+  @override
+  String get groupPickerEmpty => 'No settled games yet.';
+
+  @override
+  String get groupSelectAll => 'Select all';
+
+  @override
+  String get groupContinue => 'Continue';
+
+  @override
+  String get groupScreenTitle => 'Group';
+
+  @override
+  String get groupLeave => 'Leave group';
 }

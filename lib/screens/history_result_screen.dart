@@ -5,6 +5,7 @@ import '../models/room.dart';
 import '../providers/app_providers.dart';
 import '../services/edit_draft.dart';
 import '../services/result_share.dart';
+import '../widgets/add_to_group_switch.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/result_body.dart';
 import '../widgets/secondary_button.dart';
@@ -95,6 +96,8 @@ class _HistoryResultScreenState extends ConsumerState<HistoryResultScreen> {
                       children: <Widget>[
                         ResultBody(room: _room!),
                         const SizedBox(height: 20),
+                        AddToGroupSwitch(
+                            key: ValueKey<String>(_room!.id), room: _room!),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Column(

@@ -72,6 +72,7 @@ void main() {
     final room = makeSettled('1234');
     await tester.pumpWidget(ProviderScope(
       overrides: <Override>[
+        sharedPreferencesProvider.overrideWithValue(await _prefs()),
         roomStoreProvider.overrideWithValue(OneRoomStore(room)),
       ],
       child: MaterialApp(
@@ -98,6 +99,7 @@ void main() {
     final repo = RoomRepository(store: store);
     await tester.pumpWidget(ProviderScope(
       overrides: <Override>[
+        sharedPreferencesProvider.overrideWithValue(await _prefs()),
         roomStoreProvider.overrideWithValue(store),
         roomRepositoryProvider.overrideWithValue(repo),
         roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
@@ -128,4 +130,9 @@ void main() {
     // The screen shows the recalculated transfer ($16 instead of $10).
     expect(find.textContaining('16', skipOffstage: false), findsWidgets);
   });
+}
+
+Future<SharedPreferences> _prefs() async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  return SharedPreferences.getInstance();
 }

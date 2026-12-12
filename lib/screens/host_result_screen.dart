@@ -8,6 +8,7 @@ import '../providers/currency_provider.dart';
 import 'host_screen.dart';
 import '../services/edit_draft.dart';
 import '../services/result_share.dart';
+import '../widgets/add_to_group_switch.dart';
 import '../widgets/currency_picker_button.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/result_body.dart';
@@ -69,6 +70,7 @@ class HostResultScreen extends ConsumerWidget {
             children: <Widget>[
               ResultBody(room: room),
               const SizedBox(height: 20),
+              AddToGroupSwitch(key: ValueKey<String>(room.id), room: room),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(

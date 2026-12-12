@@ -514,4 +514,71 @@ class AppLocalizationsZh extends AppLocalizations {
   String addedToRoster(String name) {
     return '已添加 $name';
   }
+
+  @override
+  String get hubMenuGroup => '群组';
+
+  @override
+  String get groupFallbackName => '群组';
+
+  @override
+  String groupAddSwitch(String name) {
+    return '加入 $name 记分板';
+  }
+
+  @override
+  String get groupStaysNote => '在群主移除之前，它会保留在记分板上。';
+
+  @override
+  String historyDeletedStays(String name) {
+    return '已删除。它仍保留在 $name 记分板上。';
+  }
+
+  @override
+  String get groupMarkPending => '等待上传到记分板';
+
+  @override
+  String get groupMarkHostedElsewhere => '已在另一部手机上主持';
+
+  @override
+  String get groupMarkInvalid => '无法加入记分板';
+
+  @override
+  String get groupJoinTitle => '加入群组';
+
+  @override
+  String get groupJoinHint => '粘贴邀请链接';
+
+  @override
+  String get groupJoinButton => '加入';
+
+  @override
+  String get groupErrorInvalidLink => '这不是有效的群组链接。';
+
+  @override
+  String get groupErrorRejected => '无法加入，请检查链接和密钥。';
+
+  @override
+  String get groupErrorOffline => '无法连接到群组，请检查网络。';
+
+  @override
+  String get groupPickerTitle => '添加过往牌局';
+
+  @override
+  String get groupPickerBody => '选择要放上记分板的已结算牌局。新牌局会自动加入。';
+
+  @override
+  String get groupPickerEmpty => '还没有已结算的牌局。';
+
+  @override
+  String get groupSelectAll => '全选';
+
+  @override
+  String get groupContinue => '继续';
+
+  @override
+  String get groupScreenTitle => '群组';
+
+  @override
+  String get groupLeave => '退出群组';
 }

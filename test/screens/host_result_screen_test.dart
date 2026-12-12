@@ -32,6 +32,7 @@ void main() {
 
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        sharedPreferencesProvider.overrideWithValue(await _prefs()),
         roomRepositoryProvider.overrideWithValue(repo),
         hostSessionProvider.overrideWith((ref) => HostSessionNotifier()..setCode(code)),
         currencyPreferenceProvider.overrideWith(
@@ -69,6 +70,7 @@ void main() {
 
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        sharedPreferencesProvider.overrideWithValue(await _prefs()),
         roomRepositoryProvider.overrideWithValue(repo),
         hostSessionProvider.overrideWith((ref) => HostSessionNotifier()..setCode(code)),
         currencyPreferenceProvider.overrideWith(
@@ -96,4 +98,9 @@ void main() {
     expect(repo.snapshot(code)!.settlement!.transfers.single.amount, 16.0);
     expect(find.textContaining('16', skipOffstage: false), findsWidgets);
   });
+}
+
+Future<SharedPreferences> _prefs() async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  return SharedPreferences.getInstance();
 }

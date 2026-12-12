@@ -113,6 +113,13 @@ class HubScreen extends ConsumerWidget {
                     icon: Icons.access_time,
                     onTap: () => context.push('/history'),
                   ),
+                  const SizedBox(height: 12),
+                  HubMenuButton(
+                    label: t.hubMenuGroup,
+                    variant: HubMenuVariant.outline,
+                    icon: Icons.groups_outlined,
+                    onTap: () => context.push('/group'),
+                  ),
                 ],
               ),
             ),

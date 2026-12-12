@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'screens/create_room_screen.dart';
+import 'screens/group_join_screen.dart';
 import 'screens/history_result_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/host_result_screen.dart';
@@ -20,6 +21,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           id: state.pathParameters['id']!,
         ),
       ),
+      GoRoute(path: '/group', builder: (_, __) => const GroupJoinScreen()),
       GoRoute(path: '/history', builder: (_, __) => const HistoryScreen()),
     ],
   );

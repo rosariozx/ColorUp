@@ -258,5 +258,28 @@
     "placeholders": {
       "name": {"type": "String"}
     }
-  }
+  },
+  "hubMenuGroup": "Group",
+  "groupFallbackName": "the group",
+  "groupAddSwitch": "Add to {name}",
+  "@groupAddSwitch": {"placeholders": {"name": {"type": "String"}}},
+  "groupStaysNote": "It stays on the scoreboard until the owner removes it.",
+  "historyDeletedStays": "Deleted. It stays on the {name} scoreboard.",
+  "@historyDeletedStays": {"placeholders": {"name": {"type": "String"}}},
+  "groupMarkPending": "Waiting to upload to the scoreboard",
+  "groupMarkHostedElsewhere": "Hosted on another phone",
+  "groupMarkInvalid": "Can't be added to the scoreboard",
+  "groupJoinTitle": "Join a group",
+  "groupJoinHint": "Paste the invite link",
+  "groupJoinButton": "Join",
+  "groupErrorInvalidLink": "That is not a valid group link.",
+  "groupErrorRejected": "Couldn't join. Check the link and the key.",
+  "groupErrorOffline": "Couldn't reach the group. Check your connection.",
+  "groupPickerTitle": "Add past games",
+  "groupPickerBody": "Choose which settled games go on the scoreboard. New games are added automatically.",
+  "groupPickerEmpty": "No settled games yet.",
+  "groupSelectAll": "Select all",
+  "groupContinue": "Continue",
+  "groupScreenTitle": "Group",
+  "groupLeave": "Leave group"
 }

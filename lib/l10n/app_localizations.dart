@@ -1027,6 +1027,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added {name}'**
   String addedToRoster(String name);
+
+  /// No description provided for @hubMenuGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get hubMenuGroup;
+
+  /// No description provided for @groupFallbackName.
+  ///
+  /// In en, this message translates to:
+  /// **'the group'**
+  String get groupFallbackName;
+
+  /// No description provided for @groupAddSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to {name}'**
+  String groupAddSwitch(String name);
+
+  /// No description provided for @groupStaysNote.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on the scoreboard until the owner removes it.'**
+  String get groupStaysNote;
+
+  /// No description provided for @historyDeletedStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted. It stays on the {name} scoreboard.'**
+  String historyDeletedStays(String name);
+
+  /// No description provided for @groupMarkPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to upload to the scoreboard'**
+  String get groupMarkPending;
+
+  /// No description provided for @groupMarkHostedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosted on another phone'**
+  String get groupMarkHostedElsewhere;
+
+  /// No description provided for @groupMarkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t be added to the scoreboard'**
+  String get groupMarkInvalid;
+
+  /// No description provided for @groupJoinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a group'**
+  String get groupJoinTitle;
+
+  /// No description provided for @groupJoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the invite link'**
+  String get groupJoinHint;
+
+  /// No description provided for @groupJoinButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get groupJoinButton;
+
+  /// No description provided for @groupErrorInvalidLink.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a valid group link.'**
+  String get groupErrorInvalidLink;
+
+  /// No description provided for @groupErrorRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t join. Check the link and the key.'**
+  String get groupErrorRejected;
+
+  /// No description provided for @groupErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the group. Check your connection.'**
+  String get groupErrorOffline;
+
+  /// No description provided for @groupPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add past games'**
+  String get groupPickerTitle;
+
+  /// No description provided for @groupPickerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which settled games go on the scoreboard. New games are added automatically.'**
+  String get groupPickerBody;
+
+  /// No description provided for @groupPickerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No settled games yet.'**
+  String get groupPickerEmpty;
+
+  /// No description provided for @groupSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get groupSelectAll;
+
+  /// No description provided for @groupContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get groupContinue;
+
+  /// No description provided for @groupScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get groupScreenTitle;
+
+  /// No description provided for @groupLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get groupLeave;
 }
 
 class _AppLocalizationsDelegate
