@@ -449,7 +449,13 @@ void main() {
                   find.byKey(const ValueKey<String>('hide-player')))
               .value,
           isNull);
-      expect(find.text('Removed'), findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.ancestor(
+                  of: find.byKey(const ValueKey<String>('unhide-ann')),
+                  matching: find.byType(ListTile)),
+              matching: find.text('Removed')),
+          findsOneWidget);
       expect(find.byKey(const ValueKey<String>('unhide-ann')), findsOneWidget);
     });
 
