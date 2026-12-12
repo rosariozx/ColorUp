@@ -1,6 +1,7 @@
 import { SELF, env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetRateLimit } from "../src/index";
+import { todayIn } from "../src/seasons";
 import { colorFor, computeStats } from "../src/stats";
 import { seasonsFor } from "../src/seasons";
 import type { GamePayload } from "../src/types";
@@ -101,7 +102,9 @@ describe("computeStats rules", () => {
     const games = [g(1, 1, [["A", 100], ["B", -50], ["C", -50]]), g(2, 2, [["A", 100], ["D", -100]])];
     const s = calc(games, "2027", [], [{ key: "c", mode: "remove" }, { key: "b", mode: "anonymise" }, { key: "d", mode: "anonymise" }]);
     expect(s.players.map((p) => p.name).sort()).toEqual(["A", "Player 1", "Player 2"]);
-    expect(JSON.stringify(s)).not.toMatch(/"C"|"B"|"D"/);
+    expect(JSON.stringify(s)).not.toMatch(/"[bcd]"|"anon:3"/i);
+    expect(s.players.map((p) => p.key).sort()).toEqual(["a", "anon:1", "anon:2"]);
+    expect(by(s, "Player 1").color).toBe(colorFor("anon:1"));
     expect(s.games).toHaveLength(2);
     expect(s.games[0]!.players).toHaveLength(2);
     expect(s.totals.movedCents).toBe(200);
@@ -154,9 +157,17 @@ describe("GET /api/g/:slug/stats", () => {
     const k = await mk("def-one");
     await seed(k.id, season2027());
     const b = (await (await get("def-one")).json()) as any;
-    expect(b.season.id).toBe(String(new Date().getFullYear()));
+    expect(b.season.id).toBe(todayIn("Asia/Shanghai").slice(0, 4));
     expect(b.games).toEqual([]);
     expect(b.seasons.map((s: any) => s.id)).toContain("2027");
+  });
+  it("forged cur: season is 404 and cannot poison the default page", async () => {
+    const k = await mk("forge-one");
+    await seed(k.id, season2027());
+    const d = todayIn("Asia/Shanghai");
+    expect((await get("forge-one", `?season=cur:${d}`)).status).toBe(404);
+    expect((await get("forge-one", "?season=2099")).status).toBe(404);
+    expect((await get("forge-one")).status).toBe(200);
   });
   it("private requires a key; 404s; all is owner only", async () => {
     const k = await mk("priv-one", 0);

@@ -1,5 +1,5 @@
 /** Cache API wrapper keyed on a synthetic URL; falls back to computing when unavailable. */
-export async function cachedJson<T>(key: string, compute: () => Promise<T>, ttlSeconds = 300): Promise<T> {
+export async function cachedJson<T>(key: string, compute: () => Promise<T | null>, ttlSeconds = 300): Promise<T | null> {
   const cache: Cache | undefined = typeof caches !== "undefined" ? (caches as any).default : undefined;
   const req = new Request(key);
   if (cache) {
@@ -11,7 +11,7 @@ export async function cachedJson<T>(key: string, compute: () => Promise<T>, ttlS
     }
   }
   const value = await compute();
-  if (cache) {
+  if (cache && value !== null) {
     try {
       await cache.put(
         req,

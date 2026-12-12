@@ -85,7 +85,7 @@ export function computeStats(
 ): Stats {
   const alias = new Map(aliases.map((a) => [a.from_key, a.to_key]));
   const hide = new Map(hidden.map((h) => [h.key, h.mode]));
-  const resolve = (name: string) => {
+  const realKey = (name: string) => {
     const k = playerKey(name);
     return alias.get(k) ?? k;
   };
@@ -98,9 +98,15 @@ export function computeStats(
   const anon = new Map<string, number>();
   for (const g of ordered)
     for (const p of g.players) {
-      const k = resolve(p.name);
+      const k = realKey(p.name);
       if (hide.get(k) === "anonymise" && !anon.has(k)) anon.set(k, anon.size + 1);
     }
+  // Anonymised players get an opaque key everywhere so nothing derived from the real name leaks.
+  const resolve = (name: string) => {
+    const k = realKey(name);
+    const n = anon.get(k);
+    return n ? `anon:${n}` : k;
+  };
 
   const all = seasonId === "all";
   const inScope = ordered.filter((g) => all || seasonOf(g, seasons) === seasonId);
@@ -108,15 +114,15 @@ export function computeStats(
   // Newest spelling per key (across the whole history).
   const newest = new Map<string, string>();
   for (const g of ordered) for (const p of g.players) newest.set(resolve(p.name), p.name);
-  const displayName = (k: string) => (anon.has(k) ? `Player ${anon.get(k)}` : newest.get(k) ?? k);
+  const displayName = (k: string) => (k.startsWith("anon:") ? `Player ${k.slice(5)}` : newest.get(k) ?? k);
 
   const byKey = new Map<string, Resolved>();
   const games: Stats["games"] = [];
   inScope.forEach((g, gameIdx) => {
     const merged = new Map<string, { netCents: number; buyIns: number }>();
     for (const p of g.players) {
+      if (hide.get(realKey(p.name)) === "remove") continue;
       const k = resolve(p.name);
-      if (hide.get(k) === "remove") continue;
       const m = merged.get(k) ?? { netCents: 0, buyIns: 0 };
       m.netCents += p.netCents;
       m.buyIns += p.buyInCount;
@@ -209,8 +215,8 @@ export function computeStats(
         if (seasonOf(g, seasons) !== s.id) continue;
         any = true;
         for (const p of g.players) {
+          if (hide.get(realKey(p.name)) === "remove") continue;
           const k = resolve(p.name);
-          if (hide.get(k) === "remove") continue;
           nets[k] = (nets[k] ?? 0) + p.netCents;
         }
       }
@@ -255,11 +261,10 @@ async function loadStats(env: Env, group: GroupRow, seasonParam: string | null):
 
 /** Cached by (group, version, season). The default season is keyed by today's date so rollover refreshes. */
 export async function getStats(env: Env, group: GroupRow, seasonParam: string | null): Promise<Stats | null> {
+  // Only syntactically valid season ids may reach the cache, so keys cannot be forged (e.g. "cur:...").
+  if (seasonParam !== null && !/^(all|\d{4}|m\d{1,10})$/.test(seasonParam)) return null;
   const keyPart = seasonParam ?? `cur:${todayIn(group.tz)}`;
-  const out = await cachedJson<Stats | null>(statsCacheKey(group.id, group.version, keyPart), () =>
-    loadStats(env, group, seasonParam),
-  );
-  return out;
+  return cachedJson<Stats>(statsCacheKey(group.id, group.version, keyPart), () => loadStats(env, group, seasonParam));
 }
 
 export async function statsRoute(req: Request, env: Env, slug: string): Promise<Response> {
@@ -268,7 +273,6 @@ export async function statsRoute(req: Request, env: Env, slug: string): Promise<
   const role = await roleFor(req, group);
   if (!group.public && role === null) return json({ error: "unauthorized" }, 401);
   const season = new URL(req.url).searchParams.get("season");
-  if (season !== null && season.length > 40) return json({ error: "unknown season" }, 404);
   if (season === "all" && role !== "owner") return json({ error: "forbidden" }, 403);
   const stats = await getStats(env, group, season);
   if (!stats) return json({ error: "unknown season" }, 404);
