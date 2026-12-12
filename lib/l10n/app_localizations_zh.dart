@@ -796,4 +796,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupShowAgain => '重新显示';
+
+  @override
+  String get groupHiddenRemoved => '已移除';
+
+  @override
+  String get groupHiddenAnonymised => '已匿名';
 }

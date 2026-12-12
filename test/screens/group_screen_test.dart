@@ -32,6 +32,7 @@ class _Env {
   final Map<String, int> failing = <String, int>{};
   final Set<String> throwing = <String>{};
   bool launchOk = true;
+  bool ahHidden = false;
   late final MockClient client;
   _Env(this.prefs) {
     client = MockClient((req) async {
@@ -65,7 +66,12 @@ class _Env {
           };
         case 'GET /players':
           body = <Object?>[
-            <String, Object?>{'key': 'ann', 'name': 'Ann', 'games': 3},
+            <String, Object?>{
+              'key': 'ann',
+              'name': 'Ann',
+              'games': 3,
+              if (ahHidden) 'hidden': 'remove'
+            },
             <String, Object?>{'key': 'al', 'name': 'Al', 'games': 1},
             <String, Object?>{
               'key': 'zed',
@@ -423,6 +429,28 @@ void main() {
       await _confirm(tester, 'Anonymise');
       final r = env.requests.firstWhere((r) => r.url.path.endsWith('/hide'));
       expect(jsonDecode(r.body), <String, Object?>{'mode': 'anonymise'});
+    });
+
+    testWidgets('hiding the selected player clears the selection',
+        (tester) async {
+      final env = await open(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('hide-player')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ann (3 games)').last);
+      await tester.pumpAndSettle();
+      env.ahHidden = true; // the server now reports Ann as hidden
+      await tester.tap(find.text('Remove').first);
+      await tester.pumpAndSettle();
+      await _confirm(tester, 'Remove');
+      expect(tester.takeException(), isNull);
+      expect(
+          tester
+              .widget<DropdownButton<String>>(
+                  find.byKey(const ValueKey<String>('hide-player')))
+              .value,
+          isNull);
+      expect(find.text('Removed'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('unhide-ann')), findsOneWidget);
     });
 
     testWidgets('remove a game confirms; restore removed game', (tester) async {

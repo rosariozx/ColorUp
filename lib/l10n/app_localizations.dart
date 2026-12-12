@@ -1555,6 +1555,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show again'**
   String get groupShowAgain;
+
+  /// No description provided for @groupHiddenRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get groupHiddenRemoved;
+
+  /// No description provided for @groupHiddenAnonymised.
+  ///
+  /// In en, this message translates to:
+  /// **'Anonymised'**
+  String get groupHiddenAnonymised;
 }
 
 class _AppLocalizationsDelegate

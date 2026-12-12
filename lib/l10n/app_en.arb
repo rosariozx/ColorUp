@@ -355,5 +355,7 @@
   "groupRetry": "Retry",
   "groupHiddenSection": "Hidden players",
   "groupHiddenNone": "No hidden players.",
-  "groupShowAgain": "Show again"
+  "groupShowAgain": "Show again",
+  "groupHiddenRemoved": "Removed",
+  "groupHiddenAnonymised": "Anonymised"
 }

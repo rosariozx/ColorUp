@@ -833,4 +833,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupShowAgain => 'Show again';
+
+  @override
+  String get groupHiddenRemoved => 'Removed';
+
+  @override
+  String get groupHiddenAnonymised => 'Anonymised';
 }

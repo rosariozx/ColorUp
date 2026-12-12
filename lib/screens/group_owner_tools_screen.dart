@@ -67,13 +67,13 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
       api.aliases(),
       api.removedGames(),
     ]);
-    _loadFailed = r.any((x) => !x.ok);
     final List<Room> rooms =
         await ref.read(roomStoreProvider).loadSettledRooms();
     if (!mounted) return;
     final GroupStatus status = GroupStatus.of(ref.read(groupSettingsProvider));
     setState(() {
       _loading = false;
+      _loadFailed = r.any((x) => !x.ok);
       _failed = !r[0].ok;
       if (r[0].ok) {
         final _Json s = r[0].map;
@@ -87,13 +87,13 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
       if (r[1].ok) _players = r[1].list;
       if (r[2].ok) _aliases = r[2].list;
       if (r[3].ok) _removed = r[3].list;
-      if (_mergeFrom != null && !_players.any((p) => p['key'] == _mergeFrom)) {
+      if (_mergeFrom != null && !_selectable(_mergeFrom!)) {
         _mergeFrom = null;
       }
-      if (_mergeTo != null && !_players.any((p) => p['key'] == _mergeTo)) {
+      if (_mergeTo != null && !_selectable(_mergeTo!)) {
         _mergeTo = null;
       }
-      if (_hideKey != null && !_players.any((p) => p['key'] == _hideKey)) {
+      if (_hideKey != null && !_selectable(_hideKey!)) {
         _hideKey = null;
       }
       _elsewhere = rooms
@@ -130,6 +130,10 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
     await _load();
     return true;
   }
+
+  /// A picker selection survives a reload only while it is still offered.
+  bool _selectable(String key) =>
+      _players.any((p) => p['key'] == key && p['hidden'] == null);
 
   String _nameOf(String key) {
     for (final _Json p in _players) {
@@ -470,8 +474,8 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
           contentPadding: EdgeInsets.zero,
           title: Text('${p['name']}'),
           subtitle: Text(p['hidden'] == 'remove'
-              ? t.groupPlayerRemove
-              : t.groupPlayerAnonymise),
+              ? t.groupHiddenRemoved
+              : t.groupHiddenAnonymised),
           trailing: TextButton(
             key: ValueKey<String>('unhide-${p['key']}'),
             onPressed: () => _do((a) => a.unhidePlayer('${p['key']}')),
