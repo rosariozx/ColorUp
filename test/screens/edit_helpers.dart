@@ -1,19 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:colorup/widgets/player_roster_row.dart';
 
-/// On an edit-mode HostScreen: opens [name]'s row menu and Edit numbers.
+/// On an edit-mode HostScreen: taps [name]'s row.
 Future<void> openEditSheet(WidgetTester tester, String name) async {
   final Finder label = find.text(name);
   await tester.scrollUntilVisible(label, 200,
       scrollable: find.byType(Scrollable).first);
-  final Finder row = find.ancestor(
-      of: label,
-      matching: find.byType(PlayerRosterRow));
-  await tester.tap(
-      find.descendant(of: row, matching: find.byKey(const Key('rowMenu'))));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Edit numbers'));
+  await tester.tap(label);
   await tester.pumpAndSettle();
 }
 

@@ -211,6 +211,21 @@ void main() {
     expect(find.text('Edit results'), findsOneWidget);
   });
 
+  testWidgets('swiping a row away in edit mode removes them from the draft only',
+      (tester) async {
+    final h = await _pump(tester);
+    await tester.drag(find.text('Bob'), const Offset(-700, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Bob'), findsNothing);
+    expect(find.text('Alice'), findsOneWidget);
+    expect(h.saved.players, hasLength(2));
+    expect(h.store.saved, isEmpty);
+  });
+
   testWidgets('a failed commit shows a snackbar and Recalculate can retry',
       (tester) async {
     final h = await _pump(tester);

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import '../format.dart';
 import '../models/player.dart';
@@ -7,14 +10,14 @@ import '../theme/app_palette.dart';
 import 'buy_in_pill.dart';
 
 /// A single roster row on the Host screen: name (+ buy-in pill when submitted,
-/// + optional HOST badge) + status + (signed net when submitted), with a ⋯
-/// admin menu (Edit numbers / Remove). Tapping the row itself edits.
+/// + optional HOST badge) + status + (signed net when submitted). Tap to edit,
+/// swipe left to remove.
 class PlayerRosterRow extends StatelessWidget {
   final Player player;
   final RoomConfig config;
   final bool isHost;
   final VoidCallback onEdit;
-  final VoidCallback onRemove;
+  final FutureOr<void> Function() onRemove;
 
   const PlayerRosterRow({
     super.key,
@@ -45,9 +48,9 @@ class PlayerRosterRow extends StatelessWidget {
           config.chipsPerUnit;
     }
 
-    // The transparent Material keeps the ink splash above the card's fill.
-    return Material(
-      type: MaterialType.transparency,
+    // An opaque Material hides the swipe background and carries the ink splash.
+    final Widget row = Material(
+      color: theme.colorScheme.surface,
       child: InkWell(
         onTap: onEdit,
         child: Padding(
@@ -117,28 +120,71 @@ class PlayerRosterRow extends StatelessWidget {
                     color: net >= 0 ? palette.win : palette.loss,
                   ),
                 ),
-              PopupMenuButton<String>(
-                key: const Key('rowMenu'),
-                icon: Icon(Icons.more_horiz, color: palette.muted),
-                onSelected: (v) {
-                  if (v == 'edit') onEdit();
-                  if (v == 'remove') onRemove();
-                },
-                itemBuilder: (context) => <PopupMenuEntry<String>>[
-                  PopupMenuItem<String>(
-                    value: 'edit',
-                    child: Text(t.menuEditNumbers),
-                  ),
-                  PopupMenuItem<String>(
-                    value: 'remove',
-                    child: Text(t.menuRemove),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
       ),
     );
+
+    return Semantics(
+      // Screen readers can't swipe-to-dismiss; give them the same action.
+      customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
+        CustomSemanticsAction(label: t.menuRemove): () => _confirmRemove(context),
+      },
+      child: Dismissible(
+        key: ValueKey<String>('swipe-${player.name}'),
+        direction: DismissDirection.endToStart,
+        // The host screen drops the row once the repository has removed the
+        // player, so the Dismissible itself never completes the dismissal.
+        confirmDismiss: (_) async {
+          await _confirmRemove(context);
+          return false;
+        },
+        background: Container(
+          color: palette.loss,
+          alignment: AlignmentDirectional.centerEnd,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(Icons.delete_outline, size: 18, color: Colors.white),
+              const SizedBox(width: 6),
+              Text(t.menuRemove,
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+        child: row,
+      ),
+    );
+  }
+
+  /// Removes the player, asking first if they have numbers to lose.
+  Future<void> _confirmRemove(BuildContext context) async {
+    if (player.submission != null) {
+      final AppLocalizations t = AppLocalizations.of(context);
+      final AppPalette palette = Theme.of(context).extension<AppPalette>()!;
+      final bool? remove = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t.dialogRemoveTitle(player.name)),
+          content: Text(t.dialogRemoveBody),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(t.buttonCancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: palette.loss),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(t.menuRemove),
+            ),
+          ],
+        ),
+      );
+      if (remove != true) return;
+    }
+    await onRemove();
   }
 }

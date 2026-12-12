@@ -290,9 +290,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusAbsent => 'Absent';
 
   @override
-  String get menuEditNumbers => 'Edit numbers';
-
-  @override
   String get menuMarkAbsent => 'Mark absent';
 
   @override
@@ -493,6 +490,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get buttonAddToRoster => 'Add to roster';
+
+  @override
+  String dialogRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get dialogRemoveBody =>
+      'Their numbers will be deleted from this game.';
 
   @override
   String get menuRemove => 'Remove';

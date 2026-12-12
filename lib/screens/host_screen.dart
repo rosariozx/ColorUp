@@ -580,20 +580,26 @@ class _HostScreenState extends ConsumerState<HostScreen> {
             else
               AppCard(
                 padding: EdgeInsets.zero,
-                child: Column(
-                  children: <Widget>[
-                    for (int i = 0; i < roster.length; i++) ...<Widget>[
-                      if (i > 0) Divider(height: 1, color: palette.border),
-                      PlayerRosterRow(
-                        player: roster[i],
-                        config: room.config,
-                        isHost:
-                            hostName.isNotEmpty && roster[i].name == hostName,
-                        onEdit: () => _editGuest(roster[i].name),
-                        onRemove: () => _removePlayer(roster[i].name),
-                      ),
+                // Keeps the rows' own fill and swipe background inside the
+                // card's rounded border.
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: Column(
+                    children: <Widget>[
+                      for (int i = 0; i < roster.length; i++) ...<Widget>[
+                        if (i > 0) Divider(height: 1, color: palette.border),
+                        PlayerRosterRow(
+                          key: ValueKey<String>(roster[i].name),
+                          player: roster[i],
+                          config: room.config,
+                          isHost:
+                              hostName.isNotEmpty && roster[i].name == hostName,
+                          onEdit: () => _editGuest(roster[i].name),
+                          onRemove: () => _removePlayer(roster[i].name),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             const SizedBox(height: 12),

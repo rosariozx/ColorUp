@@ -608,12 +608,6 @@ abstract class AppLocalizations {
   /// **'Absent'**
   String get statusAbsent;
 
-  /// No description provided for @menuEditNumbers.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit numbers'**
-  String get menuEditNumbers;
-
   /// No description provided for @menuMarkAbsent.
   ///
   /// In en, this message translates to:
@@ -955,6 +949,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to roster'**
   String get buttonAddToRoster;
+
+  /// No description provided for @dialogRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String dialogRemoveTitle(String name);
+
+  /// No description provided for @dialogRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Their numbers will be deleted from this game.'**
+  String get dialogRemoveBody;
 
   /// No description provided for @menuRemove.
   ///

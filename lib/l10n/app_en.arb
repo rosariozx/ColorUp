@@ -135,7 +135,6 @@
   "readyToScan": "Ready to scan",
   "statusWaiting": "Waiting",
   "statusAbsent": "Absent",
-  "menuEditNumbers": "Edit numbers",
   "menuMarkAbsent": "Mark absent",
   "rosterRowChips": "{chips} chips",
   "@rosterRowChips": {
@@ -242,6 +241,13 @@
   "discardActiveConfirm": "Discard & create",
   "addPlayerTitle": "Add player",
   "buttonAddToRoster": "Add to roster",
+  "dialogRemoveTitle": "Remove {name}?",
+  "@dialogRemoveTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "dialogRemoveBody": "Their numbers will be deleted from this game.",
   "menuRemove": "Remove",
   "badgeHost": "Host",
   "labelNet": "Net",

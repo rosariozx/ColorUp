@@ -8,46 +8,6 @@ import 'package:colorup/widgets/buy_in_pill.dart';
 import 'package:colorup/widgets/player_roster_row.dart';
 
 void main() {
-  testWidgets('submitted row shows signed net and Edit/Remove menu',
-      (tester) async {
-    String? action;
-    final player = Player(
-      name: 'Jake',
-      joinedAt: DateTime.utc(2026, 5, 30),
-      submission: PlayerSubmission(
-          buyInCount: 1,
-          remainingChips: 500,
-          submittedAt: DateTime.utc(2026, 5, 30)),
-    );
-    await tester.pumpWidget(MaterialApp(
-      theme: AppTheme.light,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: PlayerRosterRow(
-          player: player,
-          config: const RoomConfig(
-              startingAmount: 1000,
-              chipsPerUnit: 50,
-              currencySymbol: CurrencySymbol.dollar),
-          isHost: false,
-          onEdit: () => action = 'edit',
-          onRemove: () => action = 'remove',
-        ),
-      ),
-    ));
-    expect(find.text('Jake'), findsOneWidget);
-    expect(find.text(r'-$10.00'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('rowMenu')));
-    await tester.pumpAndSettle();
-    expect(find.text('Edit numbers'), findsOneWidget);
-    expect(find.text('Remove'), findsOneWidget);
-    expect(find.text('Mark absent'), findsNothing);
-    await tester.tap(find.text('Remove'));
-    await tester.pumpAndSettle();
-    expect(action, 'remove');
-  });
-
   testWidgets('host row shows the Host badge', (tester) async {
     final player = Player(name: 'William', joinedAt: DateTime.utc(2026, 5, 30));
     await tester.pumpWidget(MaterialApp(
@@ -76,6 +36,7 @@ void main() {
     PlayerSubmission? submission,
     bool isHost = false,
     VoidCallback? onEdit,
+    VoidCallback? onRemove,
   }) {
     return tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
@@ -93,7 +54,7 @@ void main() {
               currencySymbol: CurrencySymbol.dollar),
           isHost: isHost,
           onEdit: onEdit ?? () {},
-          onRemove: () {},
+          onRemove: onRemove ?? () {},
         ),
       ),
     ));
@@ -119,20 +80,53 @@ void main() {
     expect(find.byType(BuyInPill), findsNothing);
   });
 
-  testWidgets('tapping the row edits; opening the menu does not',
-      (tester) async {
+  Future<void> swipe(WidgetTester tester, double dx) async {
+    await tester.drag(find.text('Jake'), Offset(dx, 0));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('tapping the row edits; there is no row menu', (tester) async {
     var edits = 0;
     await pumpRow(tester, submission: submitted(), onEdit: () => edits++);
-    await tester.tap(find.byKey(const Key('rowMenu')));
-    await tester.pumpAndSettle();
-    expect(edits, 0);
-    await tester.tapAt(const Offset(2, 2)); // dismiss the menu
-    await tester.pumpAndSettle();
-    expect(edits, 0);
+    expect(find.byIcon(Icons.more_horiz), findsNothing);
     await tester.tap(find.text('Jake'));
-    expect(edits, 1);
     await tester.tap(find.text('2500 chips'));
     expect(edits, 2);
+  });
+
+  testWidgets('swiping left removes a waiting player at once', (tester) async {
+    var removes = 0;
+    await pumpRow(tester, onRemove: () => removes++);
+    await swipe(tester, -700);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(removes, 1);
+  });
+
+  testWidgets('swiping right or barely left removes nothing', (tester) async {
+    var removes = 0;
+    await pumpRow(tester, onRemove: () => removes++);
+    await swipe(tester, 700);
+    await swipe(tester, -100);
+    expect(removes, 0);
+  });
+
+  testWidgets('a player with numbers is removed only after confirming',
+      (tester) async {
+    var removes = 0;
+    await pumpRow(tester,
+        submission: submitted(), onRemove: () => removes++);
+
+    await swipe(tester, -700);
+    expect(find.text('Remove Jake?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(removes, 0);
+    expect(find.text('Jake'), findsOneWidget);
+
+    await swipe(tester, -700);
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pumpAndSettle();
+    expect(removes, 1);
   });
 
   testWidgets('long name ellipsizes beside pill and badge at 320 wide',
