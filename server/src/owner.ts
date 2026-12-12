@@ -90,7 +90,7 @@ async function addSeason(req: Request, env: Env, group: GroupRow): Promise<Respo
   const b = await readBody(req);
   if (b instanceof Response) return b;
   const name = typeof b.name === "string" ? normName(b.name) : "";
-  if (name.length < 1 || name.length > 40) return json({ error: "bad name" }, 400);
+  if ([...name].length < 1 || [...name].length > 40) return json({ error: "bad name" }, 400);
   if (!validDate(b.startsOn)) return json({ error: "bad startsOn" }, 400);
   const startsOn = b.startsOn;
 
@@ -125,12 +125,13 @@ async function addAlias(req: Request, env: Env, group: GroupRow): Promise<Respon
   if (typeof b.from !== "string" || typeof b.to !== "string") return json({ error: "bad alias" }, 400);
   const from = playerKey(b.from);
   const to = playerKey(b.to);
-  if (!from || !to || from.length > 80 || to.length > 80) return json({ error: "bad alias" }, 400);
+  if (!from || !to || [...from].length > 80 || [...to].length > 80) return json({ error: "bad alias" }, 400);
   if (from === to) return json({ error: "same player" }, 400);
   const alias = await allAliases(env, group.id);
   let root = to;
   for (let i = 0; i < 1000 && alias.has(root); i++) root = alias.get(root)!;
   if (root === from) return json({ error: "cycle" }, 400);
+  if (alias.get(from) === root && ![...alias.values()].includes(from)) return json({ from, to: root });
   await env.DB.batch([
     env.DB.prepare("UPDATE aliases SET to_key = ? WHERE group_id = ? AND to_key = ?").bind(root, group.id, from),
     env.DB.prepare("INSERT OR REPLACE INTO aliases (group_id, from_key, to_key) VALUES (?, ?, ?)").bind(
@@ -238,22 +239,36 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
       if (!raw) return json({ error: "bad key" }, 400);
       const alias = await allAliases(env, g.id);
       const key = alias.get(raw) ?? raw;
+      const hr = await env.DB.prepare("SELECT key, mode FROM hidden_players WHERE group_id = ?").bind(g.id).all<any>();
+      const rows = hr.results as { key: string; mode: string }[];
+      const same = (k: string) => (alias.get(k) ?? k) === key;
       if (m === "DELETE") {
-        await write(env, g.id, env.DB.prepare("DELETE FROM hidden_players WHERE group_id = ? AND key = ?").bind(g.id, key));
+        const del = rows.filter((x) => same(x.key));
+        if (del.length) {
+          await env.DB.batch([
+            ...del.map((x) => env.DB.prepare("DELETE FROM hidden_players WHERE group_id = ? AND key = ?").bind(g.id, x.key)),
+            env.DB.prepare("UPDATE groups SET version = version + 1 WHERE id = ?").bind(g.id),
+          ]);
+        }
         return json({ status: "unhidden", key });
       }
       const b = await readBody(req);
       if (b instanceof Response) return b;
       if (b.mode !== "remove" && b.mode !== "anonymise") return json({ error: "bad mode" }, 400);
-      await write(
-        env,
-        g.id,
-        env.DB.prepare("INSERT INTO hidden_players (group_id, key, mode) VALUES (?, ?, ?) ON CONFLICT(group_id, key) DO UPDATE SET mode = excluded.mode WHERE mode != excluded.mode").bind(
-          g.id,
-          key,
-          b.mode,
-        ),
-      );
+      // Store the resolved key plus every raw key aliasing to it, so removing an alias later keeps it hidden.
+      const targets = new Set<string>([key]);
+      for (const [f, t] of alias) if (t === key) targets.add(f);
+      const cur = new Map(rows.map((x) => [x.key, x.mode]));
+      const todo = [...targets].filter((t) => cur.get(t) !== b.mode);
+      if (todo.length)
+        await env.DB.batch([
+          ...todo.map((t) =>
+            env.DB.prepare(
+              "INSERT INTO hidden_players (group_id, key, mode) VALUES (?, ?, ?) ON CONFLICT(group_id, key) DO UPDATE SET mode = excluded.mode",
+            ).bind(g.id, t, b.mode as string),
+          ),
+          env.DB.prepare("UPDATE groups SET version = version + 1 WHERE id = ?").bind(g.id),
+        ]);
       return json({ status: "hidden", key, mode: b.mode });
     };
   } else if (r0 === "aliases" && n === 1 && m === "POST") {
@@ -261,7 +276,23 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
   } else if (r0 === "aliases" && n === 2 && m === "DELETE") {
     h = async (_r, g) => {
       const from = id === null ? "" : playerKey(id);
-      const c = await write(env, g.id, env.DB.prepare("DELETE FROM aliases WHERE group_id = ? AND from_key = ?").bind(g.id, from));
+      const alias = await allAliases(env, g.id);
+      const to = alias.get(from);
+      if (to === undefined) return json({ error: "not found" }, 404);
+      // If the target is hidden, the detached name must stay hidden with the same mode.
+      const hr = await env.DB.prepare("SELECT key, mode FROM hidden_players WHERE group_id = ?").bind(g.id).all<any>();
+      const modes = (hr.results as { key: string; mode: string }[]).filter((x) => x.key === to || x.key === from).map((x) => x.mode);
+      const mode = modes.includes("remove") ? "remove" : modes.length ? "anonymise" : null;
+      const stmts = [env.DB.prepare("DELETE FROM aliases WHERE group_id = ? AND from_key = ?").bind(g.id, from)];
+      if (mode)
+        stmts.push(
+          env.DB.prepare(
+            "INSERT INTO hidden_players (group_id, key, mode) VALUES (?, ?, ?) ON CONFLICT(group_id, key) DO UPDATE SET mode = excluded.mode",
+          ).bind(g.id, from, mode),
+        );
+      stmts.push(env.DB.prepare("UPDATE groups SET version = version + 1 WHERE id = ?").bind(g.id));
+      await env.DB.batch(stmts);
+      const c = 1;
       return c ? json({ status: "deleted" }) : json({ error: "not found" }, 404);
     };
   } else if (r0 === "settings" && n === 1 && m === "PUT") {

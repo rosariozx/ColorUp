@@ -75,7 +75,12 @@ export function computeStats(
   currency: string,
 ): Stats {
   const alias = new Map(aliases.map((a) => [a.from_key, a.to_key]));
-  const hide = new Map(hidden.map((h) => [h.key, h.mode]));
+  // A hidden row applies to the key it resolves to today; 'remove' beats 'anonymise'.
+  const hide = new Map<string, "remove" | "anonymise">();
+  for (const h of hidden) {
+    const k = alias.get(h.key) ?? h.key;
+    if (hide.get(k) !== "remove") hide.set(k, h.mode);
+  }
   const realKey = (name: string) => {
     const k = playerKey(name);
     return alias.get(k) ?? k;

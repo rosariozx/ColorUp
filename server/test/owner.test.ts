@@ -198,7 +198,7 @@ describe("hide", () => {
     expect(((await r.json()) as any).key).toBe("alice");
     expect(await version(k)).toBe(v0 + 1);
     expect((await stats(k)).players.map((p: any) => p.name)).toEqual(["Bob"]);
-    expect((await env.DB.prepare("SELECT key FROM hidden_players WHERE group_id = ?").bind(k.id).first<any>()).key).toBe("alice");
+    expect((await env.DB.prepare("SELECT key FROM hidden_players WHERE group_id = ? ORDER BY key").bind(k.id).all<any>()).results.map((x: any) => x.key)).toEqual(["al", "alice"]);
 
     await call(k, "POST", "/players/alice/hide", k.ownerKey, { mode: "anonymise" });
     expect((await stats(k)).players.map((p: any) => p.name).sort()).toEqual(["Bob", "Player 1"]);
@@ -210,6 +210,78 @@ describe("hide", () => {
     expect((await call(k, "DELETE", "/players/alice/hide", k.ownerKey)).status).toBe(200);
     expect((await stats(k)).players.map((p: any) => p.name).sort()).toEqual(["Al", "Bob"]);
     expect((await call(k, "POST", "/players/alice/hide", k.ownerKey, { mode: "nope" })).status).toBe(400);
+  });
+});
+
+describe("hide vs alias changes never leak a hidden name", () => {
+  const leaks = async (k: any, name: string) => {
+    const j = JSON.stringify(await stats(k));
+    const h = await (await SELF.fetch(`https://h.test/s/${k.slug}?season=2027&lang=en`)).text();
+    return j.includes(name) || h.includes(name);
+  };
+  it("alias added after anonymise", async () => {
+    const k = await mk("ow-leak1");
+    await upload(k, game(1, "2027-01-03T12:00:00Z", [["Zorgon", 1000], ["Bob", -1000]]));
+    await call(k, "POST", "/players/zorgon/hide", k.ownerKey, { mode: "anonymise" });
+    expect(await leaks(k, "Zorgon")).toBe(false);
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "zorgon", to: "zed" });
+    expect(await leaks(k, "Zorgon")).toBe(false);
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "zed", to: "zack" });
+    expect(await leaks(k, "Zorgon")).toBe(false);
+  });
+  it("alias removed after hide", async () => {
+    const k = await mk("ow-leak2");
+    await upload(k, game(1, "2027-01-03T12:00:00Z", [["Zorgon", 1000], ["Bob", -1000]]));
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "zorgon", to: "zed" });
+    await call(k, "POST", "/players/zed/hide", k.ownerKey, { mode: "anonymise" });
+    await call(k, "DELETE", "/aliases/zorgon", k.ownerKey);
+    expect(await leaks(k, "Zorgon")).toBe(false);
+    // alias added after the hide, then removed
+    const k2 = await mk("ow-leak3");
+    await upload(k2, game(1, "2027-01-03T12:00:00Z", [["Zorgon", 1000], ["Bob", -1000]]));
+    await call(k2, "POST", "/players/zed/hide", k2.ownerKey, { mode: "remove" });
+    await call(k2, "POST", "/aliases", k2.ownerKey, { from: "zorgon", to: "zed" });
+    expect(await leaks(k2, "Zorgon")).toBe(false);
+    await call(k2, "DELETE", "/aliases/zorgon", k2.ownerKey);
+    expect(await leaks(k2, "Zorgon")).toBe(false);
+  });
+  it("identical alias re-post does not bump; hide DELETE bumps; remove beats anonymise", async () => {
+    const k = await mk("ow-leak4");
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "a", to: "b" });
+    const v = await version(k);
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "a", to: "b" });
+    expect(await version(k)).toBe(v);
+    await call(k, "POST", "/players/b/hide", k.ownerKey, { mode: "anonymise" });
+    const v1 = await version(k);
+    expect((await call(k, "DELETE", "/players/a/hide", k.ownerKey)).status).toBe(200);
+    expect(await version(k)).toBe(v1 + 1);
+    expect(((await env.DB.prepare("SELECT count(*) c FROM hidden_players").first<any>()) as any).c).toBe(0);
+  });
+});
+
+describe("misc bumps and validation", () => {
+  it("restore, season delete and group-key reset bump the version", async () => {
+    const k = await mk("ow-bumps");
+    await upload(k, G1());
+    await call(k, "DELETE", `/games/${gameId(1)}`, k.ownerKey);
+    let v = await version(k);
+    await call(k, "POST", `/games/${gameId(1)}/restore`, k.ownerKey);
+    expect(await version(k)).toBe(v + 1);
+    const s = (await (await call(k, "POST", "/seasons", k.ownerKey, { name: "S", startsOn: "2027-01-02" })).json()) as any;
+    v = await version(k);
+    await call(k, "DELETE", `/seasons/${s.id}`, k.ownerKey);
+    expect(await version(k)).toBe(v + 1);
+    v = await version(k);
+    const before = await stats(k);
+    await call(k, "POST", "/group-key", k.ownerKey);
+    expect(await version(k)).toBe(v + 1);
+    expect(await stats(k)).toEqual(before);
+  });
+  it("whitespace-only season name and char-count limits", async () => {
+    const k = await mk("ow-names");
+    expect((await call(k, "POST", "/seasons", k.ownerKey, { name: "   ", startsOn: "2027-01-01" })).status).toBe(400);
+    expect((await call(k, "POST", "/seasons", k.ownerKey, { name: "😀".repeat(40), startsOn: "2027-01-01" })).status).toBe(200);
+    expect((await call(k, "POST", "/seasons", k.ownerKey, { name: "😀".repeat(41), startsOn: "2027-01-01" })).status).toBe(400);
   });
 });
 
