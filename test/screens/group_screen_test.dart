@@ -29,11 +29,16 @@ class _Env {
   final List<http.Request> requests = <http.Request>[];
   final List<Uri> launched = <Uri>[];
   final List<String> shared = <String>[];
+  final Map<String, int> failing = <String, int>{};
+  final Set<String> throwing = <String>{};
+  bool launchOk = true;
   late final MockClient client;
   _Env(this.prefs) {
     client = MockClient((req) async {
       requests.add(req);
       final String key = '${req.method} ${req.url.path.split('/api/g/s').last}';
+      if (throwing.contains(key)) throw http.ClientException('boom');
+      if (failing.containsKey(key)) return http.Response('{}', failing[key]!);
       Object body = <String, Object?>{'status': 'ok'};
       switch (key) {
         case 'GET /stats':
@@ -62,10 +67,16 @@ class _Env {
           body = <Object?>[
             <String, Object?>{'key': 'ann', 'name': 'Ann', 'games': 3},
             <String, Object?>{'key': 'al', 'name': 'Al', 'games': 1},
+            <String, Object?>{
+              'key': 'zed',
+              'name': 'Zed',
+              'games': 2,
+              'hidden': 'remove'
+            },
           ];
         case 'GET /aliases':
           body = <Object?>[
-            <String, Object?>{'from': 'bo', 'to': 'bob'}
+            <String, Object?>{'from': 'bo', 'to': 'ann'}
           ];
         case 'GET /removed':
           body = <Object?>[
@@ -122,7 +133,7 @@ Future<void> _pump(WidgetTester tester, _Env env, Widget home,
       httpClientProvider.overrideWithValue(env.client),
       urlLauncherProvider.overrideWithValue((u) async {
         env.launched.add(u);
-        return true;
+        return env.launchOk;
       }),
       textSharerProvider.overrideWithValue((text, _) async {
         env.shared.add(text);
@@ -226,6 +237,16 @@ void main() {
       expect(env.launched.single.toString(), 'https://x.test/s/s/all?t=abc');
     });
 
+    testWidgets('launcher failure shows a message', (tester) async {
+      final env = await _env();
+      env.launchOk = false;
+      await _pump(tester, env, GroupScreen(onLeft: () {}));
+      await tester.tap(find.text('View scoreboard'));
+      await tester.pumpAndSettle();
+      expect(find.text("That didn't work. Check your connection and try again."),
+          findsOneWidget);
+    });
+
     testWidgets('leave needs confirmation', (tester) async {
       final env = await _env();
       bool left = false;
@@ -261,10 +282,92 @@ void main() {
       expect(find.text('SECRETKEY'), findsNothing);
     });
 
+    const failText = "That didn't work. Check your connection and try again.";
+
+    testWidgets('action answered with 500 shows a message and reverts',
+        (tester) async {
+      final env = await _env(owner: true);
+      env.failing['PUT /settings'] = 500;
+      tester.view.physicalSize = const Size(800, 6000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pump(tester, env, const GroupOwnerToolsScreen());
+      await tester.tap(find.byKey(const ValueKey<String>('public-switch')));
+      await tester.pumpAndSettle();
+      expect(find.text(failText), findsOneWidget);
+      expect(
+          tester
+              .widget<SwitchListTile>(
+                  find.byKey(const ValueKey<String>('public-switch')))
+              .value,
+          isTrue);
+    });
+
+    testWidgets('action that throws shows a message', (tester) async {
+      final env = await open(tester);
+      env.throwing.add('DELETE /games/g1');
+      await tester.tap(find.byTooltip('Remove').first);
+      await tester.pumpAndSettle();
+      await _confirm(tester, 'Remove');
+      expect(find.text(failText), findsOneWidget);
+    });
+
+    testWidgets('initial load failures show a banner with retry',
+        (tester) async {
+      final env = await _env(owner: true);
+      env.failing['GET /players'] = 500;
+      env.throwing.add('GET /removed');
+      tester.view.physicalSize = const Size(800, 6000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pump(tester, env, const GroupOwnerToolsScreen());
+      expect(find.text("Couldn't load some group data. Check your connection."),
+          findsOneWidget);
+      env.failing.clear();
+      env.throwing.clear();
+      await tester.tap(find.byKey(const ValueKey<String>('retry-load')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('retry-load')), findsNothing);
+    });
+
+    testWidgets('delete season keeps selection when the call fails',
+        (tester) async {
+      final env = await open(tester);
+      env.failing['DELETE /seasons/m3'] = 500;
+      await tester.tap(find.byKey(const ValueKey<String>('del-season-m3')));
+      await tester.pumpAndSettle();
+      await _confirm(tester, 'Delete season');
+      expect(find.text(failText), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('del-season-m3')), findsOneWidget);
+    });
+
+    testWidgets('preview is disabled until a season name is entered',
+        (tester) async {
+      await open(tester);
+      OutlinedButton btn() => tester.widget<OutlinedButton>(find.ancestor(
+          of: find.text('Preview'), matching: find.byType(OutlinedButton)));
+      expect(btn().onPressed, isNull);
+      await tester.enterText(
+          find.byKey(const ValueKey<String>('season-name')), 'W');
+      await tester.pump();
+      expect(btn().onPressed, isNotNull);
+    });
+
+    testWidgets('hidden players list; Show again calls unhide; undo shows names',
+        (tester) async {
+      final env = await open(tester);
+      expect(find.text('bo → Ann'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('unhide-zed')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('unhide-zed')));
+      await tester.pumpAndSettle();
+      expect(env.calls, contains('DELETE /players/zed/hide'));
+    });
+
     testWidgets('start season previews then confirms', (tester) async {
       final env = await open(tester);
       await tester.enterText(
           find.byKey(const ValueKey<String>('season-name')), 'Winter');
+      await tester.pump();
       await tester.tap(find.text('Preview'));
       await tester.pumpAndSettle();
       expect(find.text('Games that move to this season'), findsOneWidget);
@@ -293,7 +396,7 @@ void main() {
           findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('merge-from')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Al (1 games)').last);
+      await tester.tap(find.text('Al (1 game)').last);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('merge-to')));
       await tester.pumpAndSettle();

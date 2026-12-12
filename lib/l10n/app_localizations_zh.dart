@@ -781,4 +781,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupConfirmButton => '确认';
+
+  @override
+  String get groupLoadFailed => '部分群组数据加载失败。请检查网络。';
+
+  @override
+  String get groupRetry => '重试';
+
+  @override
+  String get groupHiddenSection => '已隐藏的玩家';
+
+  @override
+  String get groupHiddenNone => '没有已隐藏的玩家。';
+
+  @override
+  String get groupShowAgain => '重新显示';
 }

@@ -239,5 +239,10 @@
   "groupCopied": "已复制",
   "groupShare": "分享",
   "groupRemoveConfirm": "移除",
-  "groupConfirmButton": "确认"
+  "groupConfirmButton": "确认",
+  "groupLoadFailed": "部分群组数据加载失败。请检查网络。",
+  "groupRetry": "重试",
+  "groupHiddenSection": "已隐藏的玩家",
+  "groupHiddenNone": "没有已隐藏的玩家。",
+  "groupShowAgain": "重新显示"
 }

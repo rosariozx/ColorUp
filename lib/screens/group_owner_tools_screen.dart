@@ -7,6 +7,7 @@ import '../models/room.dart';
 import '../providers/app_providers.dart';
 import '../services/group_api.dart';
 import '../services/group_settings.dart';
+import '../services/group_status.dart';
 import '../theme/app_palette.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/primary_button.dart';
@@ -27,6 +28,7 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
   GroupApi? _api;
   bool _loading = true;
   bool _failed = false;
+  bool _loadFailed = false;
 
   bool _public = true;
   String? _season;
@@ -65,10 +67,11 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
       api.aliases(),
       api.removedGames(),
     ]);
+    _loadFailed = r.any((x) => !x.ok);
     final List<Room> rooms =
         await ref.read(roomStoreProvider).loadSettledRooms();
     if (!mounted) return;
-    final Map<String, GameState> states = ref.read(groupSettingsProvider).states;
+    final GroupStatus status = GroupStatus.of(ref.read(groupSettingsProvider));
     setState(() {
       _loading = false;
       _failed = !r[0].ok;
@@ -93,12 +96,9 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
       if (_hideKey != null && !_players.any((p) => p['key'] == _hideKey)) {
         _hideKey = null;
       }
-      _elsewhere = rooms.where((room) {
-        final GameState? st = states[room.id];
-        return st != null &&
-            st.state == 'hostedElsewhere' &&
-            room.revision <= st.revision;
-      }).toList();
+      _elsewhere = rooms
+          .where((room) => status.markFor(room) == GameMark.hostedElsewhere)
+          .toList();
     });
   }
 
@@ -116,7 +116,12 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
   Future<bool> _do(Future<OwnerResult> Function(GroupApi api) call) async {
     final GroupApi? api = _api;
     if (api == null) return false;
-    final OwnerResult r = await call(api);
+    OwnerResult r;
+    try {
+      r = await call(api);
+    } catch (_) {
+      r = const OwnerResult(OwnerStatus.offline);
+    }
     if (!mounted) return false;
     if (!r.ok) {
       _toast(AppLocalizations.of(context).groupActionFailed);
@@ -124,6 +129,13 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
     }
     await _load();
     return true;
+  }
+
+  String _nameOf(String key) {
+    for (final _Json p in _players) {
+      if (p['key'] == key) return '${p['name']}';
+    }
+    return key;
   }
 
   String _names(Object? players) => players is List
@@ -195,8 +207,13 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
         body: t.groupSeasonDeleteBody,
         confirmLabel: t.groupSeasonDelete);
     if (ok && mounted) {
-      _season = null;
-      await _do((a) => a.deleteSeason('${s['id']}'));
+      if (await _do((a) => a.deleteSeason('${s['id']}')) && mounted) {
+        // The deleted season may have been the one on screen.
+        if (_season == '${s['id']}') {
+          _season = null;
+          await _load();
+        }
+      }
     }
   }
 
@@ -276,9 +293,14 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
             : ListView(
                 padding: const EdgeInsets.all(18),
                 children: <Widget>[
-                  if (_failed)
-                    Text(t.groupActionFailed,
+                  if (_failed || _loadFailed) ...<Widget>[
+                    Text(t.groupLoadFailed,
                         style: TextStyle(color: palette.loss)),
+                    TextButton(
+                        key: const ValueKey<String>('retry-load'),
+                        onPressed: () => _load(),
+                        child: Text(t.groupRetry)),
+                  ],
                   SwitchListTile(
                     key: const ValueKey<String>('public-switch'),
                     contentPadding: EdgeInsets.zero,
@@ -290,6 +312,7 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
                   _section(t.groupSeasonSection, _seasonSection(t)),
                   _section(t.groupMergeSection, _mergeSection(t, palette)),
                   _section(t.groupPlayerSection, _hideSection(t)),
+                  _section(t.groupHiddenSection, _hiddenSection(t, palette)),
                   _section(t.groupRemoveGameSection, _removeGameSection(t, palette)),
                   _section(t.groupRemovedGamesSection, _removedSection(t, palette)),
                   _section(t.groupRebindSection, _rebindSection(t, palette)),
@@ -320,6 +343,7 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
       TextField(
         key: const ValueKey<String>('season-name'),
         controller: _seasonName,
+        onChanged: (_) => setState(() {}),
         decoration: InputDecoration(hintText: t.groupSeasonName),
       ),
       TextButton(
@@ -334,7 +358,8 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
         child: Text(t.groupSeasonStarts(_date(_seasonDate))),
       ),
       SecondaryButton(
-          label: t.groupSeasonPreview, onPressed: _previewSeason),
+          label: t.groupSeasonPreview,
+          onPressed: _seasonName.text.trim().isEmpty ? null : _previewSeason),
       for (final _Json s in manual)
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -359,7 +384,7 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
       hint: Text(t.groupPlayerPick),
       items: <DropdownMenuItem<String>>[
         for (final _Json p in _players)
-          if (p['key'] != exclude)
+          if (p['key'] != exclude && p['hidden'] == null)
             DropdownMenuItem<String>(
               value: '${p['key']}',
               child: Text(t.groupPlayerEntry(
@@ -398,7 +423,7 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
         for (final _Json a in _aliases)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text('${a['from']} → ${a['to']}'),
+            title: Text('${a['from']} → ${_nameOf('${a['to']}')}'),
             trailing: TextButton(
               key: ValueKey<String>('undo-${a['from']}'),
               onPressed: () => _do((api) => api.deleteAlias('${a['from']}')),
@@ -433,6 +458,28 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
           ],
         ),
       ];
+
+  List<Widget> _hiddenSection(AppLocalizations t, AppPalette palette) {
+    final List<_Json> hidden =
+        _players.where((p) => p['hidden'] != null).toList();
+    return <Widget>[
+      if (hidden.isEmpty)
+        Text(t.groupHiddenNone, style: TextStyle(color: palette.muted)),
+      for (final _Json p in hidden)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('${p['name']}'),
+          subtitle: Text(p['hidden'] == 'remove'
+              ? t.groupPlayerRemove
+              : t.groupPlayerAnonymise),
+          trailing: TextButton(
+            key: ValueKey<String>('unhide-${p['key']}'),
+            onPressed: () => _do((a) => a.unhidePlayer('${p['key']}')),
+            child: Text(t.groupShowAgain),
+          ),
+        ),
+    ];
+  }
 
   List<Widget> _removeGameSection(AppLocalizations t, AppPalette palette) =>
       <Widget>[

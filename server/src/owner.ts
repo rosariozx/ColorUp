@@ -59,21 +59,24 @@ async function liveGames(env: Env, groupId: string): Promise<GamePayload[]> {
   return r.results.map((x) => JSON.parse(x.payload) as GamePayload);
 }
 
-async function listPlayers(env: Env, group: GroupRow): Promise<Response> {
+/** Members get the plain list; the owner also gets hidden players, each with its `hidden` mode. */
+async function listPlayers(env: Env, group: GroupRow, role: KeyRole): Promise<Response> {
   const [games, alias, hr] = await Promise.all([
     liveGames(env, group.id),
     allAliases(env, group.id),
     env.DB.prepare("SELECT key, mode FROM hidden_players WHERE group_id = ?").bind(group.id).all<any>(),
   ]);
+  const modes = new Map<string, string>(hr.results.map((h: any) => [h.key as string, h.mode as string]));
+  const owner = role === "owner";
   const removed = new Set(hr.results.filter((h: any) => h.mode === "remove").map((h: any) => h.key as string));
   games.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
-  const out = new Map<string, { key: string; name: string; games: number }>();
+  const out = new Map<string, { key: string; name: string; games: number; hidden?: string }>();
   for (const g of games) {
     const seen = new Set<string>();
     for (const p of g.players) {
       const raw = playerKey(p.name);
       const k = alias.get(raw) ?? raw;
-      if (removed.has(k)) continue;
+      if (removed.has(k) && !owner) continue;
       const e = out.get(k) ?? { key: k, name: p.name, games: 0 };
       e.name = p.name; // newest spelling wins
       if (!seen.has(k)) {
@@ -83,6 +86,7 @@ async function listPlayers(env: Env, group: GroupRow): Promise<Response> {
       out.set(k, e);
     }
   }
+  if (owner) for (const e of out.values()) if (modes.has(e.key)) e.hidden = modes.get(e.key);
   return json([...out.values()].sort((a, b) => b.games - a.games || a.name.localeCompare(b.name)));
 }
 
@@ -232,7 +236,7 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
     };
   } else if (r0 === "players" && n === 1 && m === "GET") {
     needOwner = false;
-    h = (_r, g) => listPlayers(env, g);
+    h = (r, g) => listPlayers(env, g, r);
   } else if (r0 === "players" && n === 3 && rest[2] === "hide" && (m === "POST" || m === "DELETE")) {
     h = async (_r, g) => {
       const raw = id === null ? "" : playerKey(id);

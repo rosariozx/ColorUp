@@ -220,6 +220,19 @@ describe("hide", () => {
     expect((await stats(k)).players.map((p: any) => p.name).sort()).toEqual(["Al", "Bob"]);
     expect((await call(k, "POST", "/players/alice/hide", k.ownerKey, { mode: "nope" })).status).toBe(400);
   });
+
+  it("GET /players lists hidden players with their mode for the owner only", async () => {
+    const k = await mk("ow-hlist");
+    await upload(k, G1());
+    await call(k, "POST", "/players/alice/hide", k.ownerKey, { mode: "remove" });
+    await call(k, "POST", "/players/bob/hide", k.ownerKey, { mode: "anonymise" });
+    const own = (await (await call(k, "GET", "/players", k.ownerKey)).json()) as any[];
+    expect(own.find((p) => p.key === "alice").hidden).toBe("remove");
+    expect(own.find((p) => p.key === "bob").hidden).toBe("anonymise");
+    const mem = (await (await call(k, "GET", "/players", k.groupKey)).json()) as any[];
+    expect(mem.map((p) => p.key)).not.toContain("alice");
+    expect(mem.every((p) => p.hidden === undefined)).toBe(true);
+  });
 });
 
 describe("hide vs alias changes never leak a hidden name", () => {

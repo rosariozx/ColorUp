@@ -315,7 +315,7 @@
   "groupMergeFrom": "Merge this name",
   "groupMergeInto": "into",
   "groupMergeButton": "Merge",
-  "groupPlayerEntry": "{name} ({games} games)",
+  "groupPlayerEntry": "{name} ({games, plural, =1{1 game} other{{games} games}})",
   "@groupPlayerEntry": {"placeholders": {"name": {"type": "String"}, "games": {"type": "int"}}},
   "groupMergesCurrent": "Current merges",
   "groupMergeUndo": "Undo",
@@ -350,5 +350,10 @@
   "groupCopied": "Copied",
   "groupShare": "Share",
   "groupRemoveConfirm": "Remove",
-  "groupConfirmButton": "Confirm"
+  "groupConfirmButton": "Confirm",
+  "groupLoadFailed": "Couldn't load some group data. Check your connection.",
+  "groupRetry": "Retry",
+  "groupHiddenSection": "Hidden players",
+  "groupHiddenNone": "No hidden players.",
+  "groupShowAgain": "Show again"
 }

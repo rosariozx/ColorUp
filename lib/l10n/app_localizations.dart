@@ -1331,7 +1331,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupPlayerEntry.
   ///
   /// In en, this message translates to:
-  /// **'{name} ({games} games)'**
+  /// **'{name} ({games, plural, =1{1 game} other{{games} games}})'**
   String groupPlayerEntry(String name, int games);
 
   /// No description provided for @groupMergesCurrent.
@@ -1525,6 +1525,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Confirm'**
   String get groupConfirmButton;
+
+  /// No description provided for @groupLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load some group data. Check your connection.'**
+  String get groupLoadFailed;
+
+  /// No description provided for @groupRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get groupRetry;
+
+  /// No description provided for @groupHiddenSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden players'**
+  String get groupHiddenSection;
+
+  /// No description provided for @groupHiddenNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No hidden players.'**
+  String get groupHiddenNone;
+
+  /// No description provided for @groupShowAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Show again'**
+  String get groupShowAgain;
 }
 
 class _AppLocalizationsDelegate

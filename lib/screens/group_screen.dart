@@ -98,7 +98,15 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     if (!mounted) return;
     final Object? url = r.map['url'];
     if (!r.ok || url is! String) return _toast(t.groupActionFailed);
-    await ref.read(urlLauncherProvider)(Uri.parse(url));
+    await _open(Uri.parse(url));
+  }
+
+  Future<void> _open(Uri uri) async {
+    bool ok = false;
+    try {
+      ok = await ref.read(urlLauncherProvider)(uri);
+    } catch (_) {}
+    if (!ok && mounted) _toast(AppLocalizations.of(context).groupActionFailed);
   }
 
   Future<void> _leave() async {
@@ -148,8 +156,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
           const SizedBox(height: 18),
           PrimaryButton(
             label: t.groupViewScoreboard,
-            onPressed: () => ref
-                .read(urlLauncherProvider)(Uri.parse(_publicUrl(link))),
+            onPressed: () => _open(Uri.parse(_publicUrl(link))),
           ),
           const SizedBox(height: 10),
           SecondaryButton(

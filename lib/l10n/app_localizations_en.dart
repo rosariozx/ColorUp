@@ -703,7 +703,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String groupPlayerEntry(String name, int games) {
-    return '$name ($games games)';
+    String _temp0 = intl.Intl.pluralLogic(
+      games,
+      locale: localeName,
+      other: '$games games',
+      one: '1 game',
+    );
+    return '$name ($_temp0)';
   }
 
   @override
@@ -811,4 +817,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupConfirmButton => 'Confirm';
+
+  @override
+  String get groupLoadFailed =>
+      'Couldn\'t load some group data. Check your connection.';
+
+  @override
+  String get groupRetry => 'Retry';
+
+  @override
+  String get groupHiddenSection => 'Hidden players';
+
+  @override
+  String get groupHiddenNone => 'No hidden players.';
+
+  @override
+  String get groupShowAgain => 'Show again';
 }
