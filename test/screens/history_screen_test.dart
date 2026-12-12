@@ -40,9 +40,10 @@ class FakeStore implements RoomStore {
   Future<Set<String>> openRoomCodes() async => <String>{};
 }
 
-Room makeSettled(String code, int day) {
+Room makeSettled(String code, int day, {String? id}) {
   final t = DateTime.utc(2026, 5, day);
   final r = Room(
+    id: id,
     code: code,
     createdAt: t,
     status: RoomStatus.settled,
@@ -110,5 +111,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Deleted'), findsOneWidget);
     expect(find.text('UNDO'), findsOneWidget);
+  });
+
+  testWidgets('deleting and undoing targets the right game when codes match',
+      (tester) async {
+    final a = makeSettled('1234', 10, id: 'game-a');
+    final b = makeSettled('1234', 20, id: 'game-b');
+    final store = FakeStore(<Room>[a, b]);
+    await pump(tester, store);
+    final rows = find.textContaining('#1234');
+    expect(rows, findsNWidgets(2));
+    await tester.drag(rows.first, const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(store.deleted.single, anyOf('game-a', 'game-b'));
+    final deletedId = store.deleted.single;
+    expect(rows, findsOneWidget);
+    await tester.tap(find.text('UNDO'));
+    await tester.pumpAndSettle();
+    expect(rows, findsNWidgets(2));
+    expect(store.deleted, <String>[deletedId]);
   });
 }

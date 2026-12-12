@@ -15,9 +15,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/room', builder: (_, __) => const HostScreen()),
       GoRoute(path: '/result', builder: (_, __) => const HostResultScreen()),
       GoRoute(
-        path: '/result/:code',
+        path: '/result/:id',
         builder: (_, state) => HistoryResultScreen(
-          code: state.pathParameters['code']!,
+          id: state.pathParameters['id']!,
         ),
       ),
       GoRoute(path: '/history', builder: (_, __) => const HistoryScreen()),

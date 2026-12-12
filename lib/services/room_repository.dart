@@ -281,9 +281,34 @@ class RoomRepository {
       if (room == null) {
         throw RoomError(RoomErrorCode.roomNotFound, 'room not found');
       }
+      if (room.status == RoomStatus.settled) {
+        await _updateSettledLocked(
+          room,
+          (r) => r.config = r.config.copyWith(currencySymbol: symbol),
+        );
+        return;
+      }
       room.config = room.config.copyWith(currencySymbol: symbol);
       await _store?.saveRoom(room);
     });
+  }
+
+  /// The only way to change a settled game: applies [change], bumps
+  /// `revision` and saves. Uses the in-memory instance when [room]'s code maps
+  /// to a game with the same id, otherwise [room] itself (a history game that
+  /// is only on disk).
+  Future<Room> updateSettled(Room room, void Function(Room) change) {
+    return _mutex.protect(() => _updateSettledLocked(room, change));
+  }
+
+  Future<Room> _updateSettledLocked(
+      Room room, void Function(Room) change) async {
+    final Room? held = _rooms[room.code];
+    final Room target = (held != null && held.id == room.id) ? held : room;
+    change(target);
+    target.revision += 1;
+    await _store?.saveRoom(target);
+    return target;
   }
 
   /// Commits an edited copy of a settled game over the saved one.
@@ -291,7 +316,8 @@ class RoomRepository {
   /// Keeps [original]'s code, createdAt, settledAt and config; takes the
   /// players and settlement from [edited]. A history game may not be in
   /// memory: it is only written to the store then. If the code is held in
-  /// memory by a different game (createdAt differs), nothing is written.
+  /// memory by a different game (id differs), nothing is written. Bumps the
+  /// revision.
   Future<Room> replaceSettled({
     required Room original,
     required Room edited,
@@ -301,8 +327,7 @@ class RoomRepository {
     }
     return _mutex.protect(() async {
       final Room? existing = _rooms[original.code];
-      if (existing != null &&
-          !existing.createdAt.isAtSameMomentAs(original.createdAt)) {
+      if (existing != null && existing.id != original.id) {
         throw RoomError(
           RoomErrorCode.roomNotFound,
           'a different game is using this code',
@@ -322,9 +347,9 @@ class RoomRepository {
         settledAt: original.settledAt,
       );
       if (existing != null) _rooms[original.code] = result;
-      // saveRoom on a settled room leaves the active-room pointer alone.
-      await _store?.saveRoom(result);
-      return result;
+      // updateSettled's path: bump revision and save (settled rooms leave the
+      // active-room pointer alone).
+      return _updateSettledLocked(result, (_) {});
     });
   }
 

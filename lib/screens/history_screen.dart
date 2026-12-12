@@ -117,7 +117,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   itemBuilder: (ctx, i) {
                     final r = _rooms[i];
                     return Dismissible(
-                      key: ValueKey<String>(r.code),
+                      key: ValueKey<String>(r.id),
                       direction: DismissDirection.endToStart,
                       background: Container(
                         color: palette.loss,
@@ -130,7 +130,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       child: HistoryRow(
                         room: r,
                         onTap: () async {
-                          await context.push('/result/${r.code}');
+                          await context.push('/result/${r.id}');
                           // The game may have been edited there.
                           if (mounted) _load();
                         },

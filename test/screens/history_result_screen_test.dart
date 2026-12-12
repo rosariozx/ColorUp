@@ -78,7 +78,7 @@ void main() {
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const HistoryResultScreen(code: '1234'),
+        home: HistoryResultScreen(id: room.id),
       ),
     ));
     await tester.pumpAndSettle();
@@ -106,7 +106,7 @@ void main() {
         theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const HistoryResultScreen(code: '1234'),
+        home: HistoryResultScreen(id: store.room.id),
       ),
     ));
     await tester.pumpAndSettle();

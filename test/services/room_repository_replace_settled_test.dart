@@ -98,6 +98,41 @@ void main() {
     expect(store.deleted, isEmpty);
   });
 
+  test('replaceSettled keeps id and increments revision', () async {
+    final store = RecordingStore();
+    final repo = RoomRepository(store: store);
+    final original = makeSettled('1234', created);
+    original.revision = 3;
+    repo.hydrate(original);
+    final edited = await editAndSettle(original);
+    final result = await repo.replaceSettled(original: original, edited: edited);
+    expect(result.id, original.id);
+    expect(result.revision, 4);
+    expect(store.saved.single.revision, 4);
+  });
+
+  test('changing currency after settle increments revision', () async {
+    final store = RecordingStore();
+    final repo = RoomRepository(store: store);
+    final room = makeSettled('1234', created);
+    repo.hydrate(room);
+    await repo.updateRoomCurrency(code: '1234', symbol: CurrencySymbol.dollar);
+    expect(repo.snapshot('1234')!.revision, 1);
+    expect(repo.snapshot('1234')!.config.currencySymbol, CurrencySymbol.dollar);
+    expect(store.saved.single.revision, 1);
+  });
+
+  test('currency change on an open room does not bump revision', () async {
+    final store = RecordingStore();
+    final repo = RoomRepository(store: store);
+    final room = makeSettled('1234', created)
+      ..status = RoomStatus.open
+      ..settlement = null;
+    repo.hydrate(room);
+    await repo.updateRoomCurrency(code: '1234', symbol: CurrencySymbol.dollar);
+    expect(room.revision, 0);
+  });
+
   test('works for a history game that is only on disk', () async {
     final store = RecordingStore();
     final repo = RoomRepository(store: store);
@@ -116,6 +151,7 @@ void main() {
     final store = RecordingStore();
     final repo = RoomRepository(store: store);
     final active = Room(
+      id: 'other-game',
       code: '1234',
       createdAt: created.add(const Duration(days: 2)),
       status: RoomStatus.open,

@@ -14,8 +14,8 @@ import 'host_screen.dart';
 /// HostResultScreen but minimal chrome: native back-arrow leading,
 /// Edit icon in the app bar, Share / Copy footer.
 class HistoryResultScreen extends ConsumerStatefulWidget {
-  final String code;
-  const HistoryResultScreen({super.key, required this.code});
+  final String id;
+  const HistoryResultScreen({super.key, required this.id});
 
   @override
   ConsumerState<HistoryResultScreen> createState() =>
@@ -36,7 +36,7 @@ class _HistoryResultScreenState extends ConsumerState<HistoryResultScreen> {
     final all = await ref.read(roomStoreProvider).loadSettledRooms();
     Room? hit;
     for (final r in all) {
-      if (r.code == widget.code) {
+      if (r.id == widget.id) {
         hit = r;
         break;
       }
