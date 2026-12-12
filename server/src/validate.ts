@@ -44,6 +44,7 @@ export function validatePayload(raw: unknown): Result<GamePayload> {
     if (!isCount(p.buyInCount)) return fail("bad buyInCount");
     if (!isCount(p.remainingChips)) return fail("bad remainingChips");
     if (!Number.isSafeInteger(p.netCents)) return fail("bad netCents");
+    if (Math.abs(p.netCents as number) > 1e12) return fail("netCents out of range");
     sum += p.netCents as number;
     players.push({
       name,

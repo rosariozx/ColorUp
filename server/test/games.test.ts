@@ -43,7 +43,7 @@ function put(slug: string, id: string, key: string, body: unknown, device = "dev
 beforeEach(() => resetRateLimit());
 
 describe("admin", () => {
-  it("401 without token, 201 with; links absolute", async () => {
+  it("401 without token, 200 with; links absolute", async () => {
     const no = await SELF.fetch("https://h.test/api/admin/groups", {
       method: "POST",
       body: JSON.stringify({ slug: "abc", name: "n", currency: "dollar", tz: "UTC" }),
@@ -159,6 +159,24 @@ describe("PUT game", () => {
     expect(noDev.status).toBe(400);
     const big = JSON.stringify(payload({ pad: "x".repeat(33 * 1024) }));
     expect((await put("err-test", GID, body.groupKey, null, "d", big)).status).toBe(413);
+  });
+
+  it("concurrent PUTs keep the highest clientRevision, never 500", async () => {
+    for (const order of [[3, 4], [4, 3]]) {
+      const slug = `conc-${order[0]}${order[1]}`;
+      const { body } = await mkGroup(slug);
+      const k = body.groupKey;
+      await put(slug, GID, k, payload({ clientRevision: 2 }));
+      const rs = await Promise.all(order.map((n) => put(slug, GID, k, payload({ clientRevision: n }))));
+      for (const r of rs) expect(r.status).toBe(200);
+      const g = await env.DB.prepare("SELECT client_revision c FROM games WHERE group_id=(SELECT id FROM groups WHERE slug=?)").bind(slug).first<any>();
+      expect(g.c).toBe(4);
+    }
+    const { body } = await mkGroup("conc-new");
+    const rs = await Promise.all([1, 2].map(() => put("conc-new", GID, body.groupKey, payload())));
+    for (const r of rs) expect(r.status).toBe(200);
+    const v = await env.DB.prepare("SELECT version v FROM groups WHERE slug='conc-new'").first<any>();
+    expect(v.v).toBe(1);
   });
 
   it("429 after 60 PUTs per minute", async () => {
