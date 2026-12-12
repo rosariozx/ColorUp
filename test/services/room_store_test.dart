@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -90,7 +91,7 @@ void main() {
     final r = buildRoom('1234', settled: true);
     await store.saveRoom(r);
     expect((await store.loadSettledRooms()).length, 1);
-    await store.deleteRoom('1234');
+    await store.deleteRoom(r.id);
     expect((await store.loadSettledRooms()), isEmpty);
   });
 
@@ -108,5 +109,79 @@ void main() {
     await File('${tmpDir.path}/rooms/active').writeAsString('9999');
     final loaded = await store.loadActiveRoom();
     expect(loaded, isNull);
+  });
+
+  Future<void> writeLegacy(String name, Room r) async {
+    await Directory('${tmpDir.path}/rooms').create(recursive: true);
+    await File('${tmpDir.path}/rooms/$name')
+        .writeAsString(jsonEncode(r.toJson()));
+  }
+
+  Room game(String code, DateTime t, {bool settled = true}) => Room(
+        code: code,
+        createdAt: t,
+        status: settled ? RoomStatus.settled : RoomStatus.open,
+        settledAt: settled ? t.add(const Duration(hours: 1)) : null,
+        config: const RoomConfig(
+          startingAmount: 1000,
+          chipsPerUnit: 50,
+          currencySymbol: CurrencySymbol.dollar,
+        ),
+        players: <Player>[Player(name: 'Solo', joinedAt: t)],
+        settlement: settled ? const Settlement(transfers: <Transfer>[]) : null,
+      );
+
+  test('two settled games with the same code are both kept', () async {
+    final store = RoomStore.create();
+    await store.saveRoom(game('1111', DateTime.utc(2026, 1, 1)));
+    await store.saveRoom(game('1111', DateTime.utc(2026, 2, 1)));
+    expect((await store.loadSettledRooms()).length, 2);
+  });
+
+  test('migration is idempotent', () async {
+    final store = RoomStore.create();
+    final r = game('1111', DateTime.utc(2026, 1, 1));
+    await writeLegacy('1111.json', r);
+    await store.migrateLegacy();
+    await store.migrateLegacy();
+    final names = Directory('${tmpDir.path}/rooms')
+        .listSync()
+        .map((e) => e.uri.pathSegments.last)
+        .toList();
+    expect(names, <String>['${r.id}.json']);
+    expect((await store.loadSettledRooms()).single.id, r.id);
+  });
+
+  test('migration keeps the active room resumable', () async {
+    final store = RoomStore.create();
+    final r = game('2222', DateTime.utc(2026, 1, 1), settled: false);
+    await writeLegacy('2222.json', r);
+    await File('${tmpDir.path}/rooms/active').writeAsString('2222');
+    await store.migrateLegacy();
+    final loaded = await store.loadActiveRoom();
+    expect(loaded?.code, '2222');
+    expect(loaded?.id, r.id);
+  });
+
+  test('corrupt legacy file is skipped and left in place', () async {
+    final store = RoomStore.create();
+    await Directory('${tmpDir.path}/rooms').create(recursive: true);
+    final bad = File('${tmpDir.path}/rooms/3333.json');
+    await bad.writeAsString('{not valid');
+    await store.migrateLegacy();
+    expect(bad.existsSync(), isTrue);
+  });
+
+  test('legacy and new file for the same game → one game', () async {
+    final store = RoomStore.create();
+    final r = game('4444', DateTime.utc(2026, 1, 1));
+    await writeLegacy('4444.json', r);
+    final newer = game('4444', DateTime.utc(2026, 1, 1))..revision = 7;
+    await writeLegacy('${r.id}.json', newer);
+    await store.migrateLegacy();
+    final list = await store.loadSettledRooms();
+    expect(list.length, 1);
+    expect(list.single.revision, 7);
+    expect(File('${tmpDir.path}/rooms/4444.json').existsSync(), isFalse);
   });
 }

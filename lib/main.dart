@@ -34,7 +34,9 @@ Future<void> main() async {
   // Restore the active room (if any) before mounting the UI. If WiFi is
   // missing or the port is taken, swallow the server-start error so the
   // host still lands on the Hub and can troubleshoot from there.
-  final active = await container.read(roomStoreProvider).loadActiveRoom();
+  final store = container.read(roomStoreProvider);
+  await store.migrateLegacy();
+  final active = await store.loadActiveRoom();
   if (active != null) {
     container.read(roomRepositoryProvider).hydrate(active);
     container.read(hostSessionProvider.notifier).setCode(active.code);

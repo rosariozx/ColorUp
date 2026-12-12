@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/services/room_repository.dart';
@@ -25,9 +27,17 @@ class FakeRoomStore implements RoomStore {
   }
 
   @override
-  Future<void> deleteRoom(String code) async {
-    deleteCalls.add(code);
+  Future<void> deleteRoom(String id) async {
+    deleteCalls.add(id);
   }
+
+  @override
+  Future<void> migrateLegacy() async {}
+
+  Set<String> openCodes = <String>{};
+
+  @override
+  Future<Set<String>> openRoomCodes() async => openCodes;
 }
 
 void main() {
@@ -95,7 +105,25 @@ void main() {
       chipsPerUnit: 50,
       currencySymbol: CurrencySymbol.dollar,
     );
+    final id = repo.snapshot(code)!.id;
     await repo.removeRoom(code);
-    expect(fake.deleteCalls, <String>[code]);
+    expect(fake.deleteCalls, <String>[id]);
+  });
+
+  test('createRoom avoids an open room\'s code', () async {
+    final fake = FakeRoomStore();
+    // Seed so the first generated code is taken: block every code but ensure
+    // the result is never in the blocked set by blocking a large range.
+    final repo = RoomRepository(rng: Random(1), store: fake);
+    final first = await RoomRepository(rng: Random(1)).createRoom(
+        startingAmount: 1000,
+        chipsPerUnit: 50,
+        currencySymbol: CurrencySymbol.dollar);
+    fake.openCodes = <String>{first};
+    final code = await repo.createRoom(
+        startingAmount: 1000,
+        chipsPerUnit: 50,
+        currencySymbol: CurrencySymbol.dollar);
+    expect(code, isNot(first));
   });
 }

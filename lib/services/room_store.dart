@@ -10,8 +10,8 @@ import '../models/room.dart';
 ///
 /// Layout:
 /// ```
-///   <app docs>/rooms/active        (optional, holds the active room code)
-///   <app docs>/rooms/<code>.json   (one per room — open OR settled)
+///   <app docs>/rooms/active        (optional, holds the active room id)
+///   <app docs>/rooms/<id>.json     (one per game — open OR settled)
 /// ```
 ///
 /// One file per room: atomic per-row writes, deletes are unlinks, parse cost
@@ -24,12 +24,22 @@ abstract class RoomStore {
   Future<List<Room>> loadSettledRooms(); // newest settledAt first
   Future<void> saveRoom(Room room);
   Future<void> markSettled(Room room);
-  Future<void> deleteRoom(String code);
+  Future<void> deleteRoom(String id);
+
+  /// One-time upgrade of `<code>.json` files (and a code in `active`) to the
+  /// id-keyed layout. Never throws; corrupt files are left in place.
+  Future<void> migrateLegacy();
+
+  /// Codes of all open (unsettled) rooms on disk.
+  Future<Set<String>> openRoomCodes();
 }
 
 class _FileRoomStore implements RoomStore {
   static const String _dirName = 'rooms';
   static const String _activeFileName = 'active';
+
+  static final RegExp _uuidRe = RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
   Future<Directory> _dir() async {
     final docs = await getApplicationDocumentsDirectory();
@@ -38,8 +48,7 @@ class _FileRoomStore implements RoomStore {
     return d;
   }
 
-  File _roomFile(Directory dir, String code) =>
-      File('${dir.path}/$code.json');
+  File _roomFile(Directory dir, String id) => File('${dir.path}/$id.json');
 
   File _activeFile(Directory dir) =>
       File('${dir.path}/$_activeFileName');
@@ -49,16 +58,16 @@ class _FileRoomStore implements RoomStore {
     final dir = await _dir();
     final ptr = _activeFile(dir);
     if (!ptr.existsSync()) return null;
-    final code = (await ptr.readAsString()).trim();
-    if (code.isEmpty) return null;
-    final file = _roomFile(dir, code);
+    final id = (await ptr.readAsString()).trim();
+    if (id.isEmpty) return null;
+    final file = _roomFile(dir, id);
     if (!file.existsSync()) return null;
     try {
       final json =
           jsonDecode(await file.readAsString()) as Map<String, Object?>;
       return Room.fromJson(json);
     } catch (e) {
-      debugPrint('RoomStore: failed to load active room "$code": $e');
+      debugPrint('RoomStore: failed to load active room "$id": $e');
       return null;
     }
   }
@@ -93,10 +102,10 @@ class _FileRoomStore implements RoomStore {
   @override
   Future<void> saveRoom(Room room) async {
     final dir = await _dir();
-    final f = _roomFile(dir, room.code);
+    final f = _roomFile(dir, room.id);
     await f.writeAsString(jsonEncode(room.toJson()));
     if (room.status == RoomStatus.open) {
-      await _activeFile(dir).writeAsString(room.code);
+      await _activeFile(dir).writeAsString(room.id);
     }
   }
 
@@ -109,14 +118,86 @@ class _FileRoomStore implements RoomStore {
   }
 
   @override
-  Future<void> deleteRoom(String code) async {
+  Future<void> deleteRoom(String id) async {
     final dir = await _dir();
-    final f = _roomFile(dir, code);
+    final f = _roomFile(dir, id);
     if (f.existsSync()) await f.delete();
     final ptr = _activeFile(dir);
     if (ptr.existsSync()) {
       final cur = (await ptr.readAsString()).trim();
-      if (cur == code) await ptr.delete();
+      if (cur == id) await ptr.delete();
+    }
+  }
+
+  @override
+  Future<Set<String>> openRoomCodes() async {
+    final codes = <String>{};
+    try {
+      final dir = await _dir();
+      for (final f in dir.listSync().whereType<File>()) {
+        if (!f.path.endsWith('.json')) continue;
+        try {
+          final room = Room.fromJson(
+              jsonDecode(await f.readAsString()) as Map<String, Object?>);
+          if (room.status == RoomStatus.open) codes.add(room.code);
+        } catch (_) {}
+      }
+    } catch (e) {
+      debugPrint('RoomStore: openRoomCodes failed: $e');
+    }
+    return codes;
+  }
+
+  @override
+  Future<void> migrateLegacy() async {
+    try {
+      final dir = await _dir();
+      final files = dir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.json'))
+          .toList();
+      for (final f in files) {
+        try {
+          final name = f.uri.pathSegments.last;
+          final base = name.substring(0, name.length - '.json'.length);
+          if (_uuidRe.hasMatch(base)) continue;
+          final room = Room.fromJson(
+              jsonDecode(await f.readAsString()) as Map<String, Object?>);
+          final target = _roomFile(dir, room.id);
+          if (!target.existsSync()) {
+            await target.writeAsString(jsonEncode(room.toJson()));
+          }
+          await f.delete();
+        } catch (e) {
+          debugPrint('RoomStore: migrate skipped ${f.path}: $e');
+        }
+      }
+      final ptr = _activeFile(dir);
+      if (ptr.existsSync()) {
+        final cur = (await ptr.readAsString()).trim();
+        if (cur.isNotEmpty && !_uuidRe.hasMatch(cur)) {
+          String? newId;
+          for (final f in dir.listSync().whereType<File>()) {
+            if (!f.path.endsWith('.json')) continue;
+            try {
+              final room = Room.fromJson(
+                  jsonDecode(await f.readAsString()) as Map<String, Object?>);
+              if (room.code == cur && room.status == RoomStatus.open) {
+                newId = room.id;
+                break;
+              }
+            } catch (_) {}
+          }
+          if (newId != null) {
+            await ptr.writeAsString(newId);
+          } else {
+            await ptr.delete();
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('RoomStore: migrateLegacy failed: $e');
     }
   }
 }

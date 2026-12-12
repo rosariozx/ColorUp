@@ -62,9 +62,10 @@ class RoomRepository {
     if (chipsPerUnit <= 0) throw ArgumentError('chipsPerUnit must be > 0');
 
     return _mutex.protect(() async {
+      final taken = await _store?.openRoomCodes() ?? <String>{};
       for (var attempt = 0; attempt < 10; attempt++) {
         final code = generateRoomCode(_rng);
-        if (_rooms.containsKey(code)) continue;
+        if (_rooms.containsKey(code) || taken.contains(code)) continue;
         _rooms[code] = Room(
           id: const Uuid().v4(),
           code: code,
@@ -329,8 +330,8 @@ class RoomRepository {
 
   Future<void> removeRoom(String code) async {
     return _mutex.protect(() async {
-      _rooms.remove(code);
-      await _store?.deleteRoom(code);
+      final removed = _rooms.remove(code);
+      if (removed != null) await _store?.deleteRoom(removed.id);
     });
   }
 }

@@ -19,7 +19,13 @@ class RecordingStore implements RoomStore {
   @override
   Future<void> markSettled(Room room) async => settled.add(room.code);
   @override
-  Future<void> deleteRoom(String code) async => deleted.add(code);
+  Future<void> deleteRoom(String id) async => deleted.add(id);
+
+  @override
+  Future<void> migrateLegacy() async {}
+
+  @override
+  Future<Set<String>> openRoomCodes() async => <String>{};
 }
 
 Room makeSettled(String code, DateTime created) {

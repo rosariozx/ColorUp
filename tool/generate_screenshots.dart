@@ -88,7 +88,11 @@ class _ShotStore implements RoomStore {
   @override
   Future<void> markSettled(Room room) async {}
   @override
-  Future<void> deleteRoom(String code) async {}
+  Future<void> deleteRoom(String id) async {}
+  @override
+  Future<void> migrateLegacy() async {}
+  @override
+  Future<Set<String>> openRoomCodes() async => <String>{};
 }
 
 Future<void> _shoot(WidgetTester tester, Widget app, String name) async {

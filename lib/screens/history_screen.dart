@@ -38,7 +38,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final store = ref.read(roomStoreProvider);
     setState(() => _rooms.removeAt(index));
-    await store.deleteRoom(room.code);
+    await store.deleteRoom(room.id);
     messenger.showSnackBar(
       SnackBar(
         content: Text(t.historyDeleted),

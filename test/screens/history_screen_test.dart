@@ -28,10 +28,16 @@ class FakeStore implements RoomStore {
   Future<void> markSettled(Room room) async {}
 
   @override
-  Future<void> deleteRoom(String code) async {
-    deleted.add(code);
-    rooms.removeWhere((r) => r.code == code);
+  Future<void> deleteRoom(String id) async {
+    deleted.add(id);
+    rooms.removeWhere((r) => r.id == id);
   }
+
+  @override
+  Future<void> migrateLegacy() async {}
+
+  @override
+  Future<Set<String>> openRoomCodes() async => <String>{};
 }
 
 Room makeSettled(String code, int day) {

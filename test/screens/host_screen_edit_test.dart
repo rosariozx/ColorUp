@@ -39,7 +39,13 @@ class _RecordingStore implements RoomStore {
   @override
   Future<void> markSettled(Room room) async {}
   @override
-  Future<void> deleteRoom(String code) async => deleted.add(code);
+  Future<void> deleteRoom(String id) async => deleted.add(id);
+
+  @override
+  Future<void> migrateLegacy() async {}
+
+  @override
+  Future<Set<String>> openRoomCodes() async => <String>{};
 }
 
 class _Harness {
