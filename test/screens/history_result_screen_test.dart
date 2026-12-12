@@ -105,9 +105,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Edit results'), 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Edit results'));
+    await tester.tap(find.byTooltip('Edit results'));
     await tester.pumpAndSettle();
     expect(find.text('Recalculate'), findsOneWidget);
 

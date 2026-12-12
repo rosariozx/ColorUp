@@ -9,7 +9,6 @@ import 'host_screen.dart';
 import '../services/edit_draft.dart';
 import '../services/result_share.dart';
 import '../widgets/currency_picker_button.dart';
-import '../widgets/language_picker_button.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/result_body.dart';
 import '../widgets/secondary_button.dart';
@@ -56,7 +55,11 @@ class HostResultScreen extends ConsumerWidget {
         automaticallyImplyLeading: false,
         actions: <Widget>[
           CurrencyPickerButton(onPicked: (c) => _onCurrencyPicked(ref, c)),
-          const LanguagePickerButton(),
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: t.buttonEditResult,
+            onPressed: () => _edit(context, ref, room),
+          ),
         ],
       ),
       body: SafeArea(
@@ -78,11 +81,6 @@ class HostResultScreen extends ConsumerWidget {
                     SecondaryButton(
                       label: t.buttonCopyAsText,
                       onPressed: () => copyResultText(context, room),
-                    ),
-                    const SizedBox(height: 10),
-                    SecondaryButton(
-                      label: t.buttonEditResult,
-                      onPressed: () => _edit(context, ref, room),
                     ),
                     const SizedBox(height: 10),
                     Center(

@@ -6,7 +6,6 @@ import '../models/room.dart';
 import '../providers/app_providers.dart';
 import '../theme/app_palette.dart';
 import '../widgets/history_row.dart';
-import '../widgets/language_picker_button.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -64,7 +63,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(t.historyTitle),
-        actions: const <Widget>[LanguagePickerButton()],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

@@ -20,7 +20,6 @@ import '../widgets/app_card.dart';
 import '../widgets/branded_loader.dart';
 import '../widgets/currency_picker_button.dart';
 import '../widgets/host_hero.dart';
-import '../widgets/language_picker_button.dart';
 import '../widgets/player_roster_row.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/wifi_error_panel.dart';
@@ -461,7 +460,6 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         ),
         actions: <Widget>[
           if (!editing) CurrencyPickerButton(onPicked: _onCurrencyPicked),
-          const LanguagePickerButton(),
         ],
       ),
       body: SafeArea(

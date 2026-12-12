@@ -85,9 +85,7 @@ void main() {
     ));
     await tester.pump();
 
-    await tester.scrollUntilVisible(find.text('Edit results'), 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Edit results'));
+    await tester.tap(find.byTooltip('Edit results'));
     await tester.pumpAndSettle();
     await editChips(tester, 'Alice', 1800);
     await editChips(tester, 'Bob', 200);

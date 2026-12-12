@@ -11,7 +11,6 @@ import '../widgets/app_card.dart';
 import '../widgets/chip_mark.dart';
 import '../widgets/currency_picker_button.dart';
 import '../widgets/labeled_field.dart';
-import '../widgets/language_picker_button.dart';
 import '../widgets/primary_button.dart';
 
 class CreateRoomScreen extends ConsumerStatefulWidget {
@@ -127,7 +126,6 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         backgroundColor: Colors.transparent,
         actions: <Widget>[
           CurrencyPickerButton(onPicked: _onCurrencyPicked),
-          const LanguagePickerButton(),
         ],
       ),
       body: SafeArea(
