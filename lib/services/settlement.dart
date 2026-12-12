@@ -11,7 +11,11 @@ sealed class SettlementResult {}
 class SettlementOk extends SettlementResult {
   final List<Transfer> transfers;
   final int? adjustmentChips;
-  SettlementOk(this.transfers, [this.adjustmentChips]);
+
+  /// Final per-player nets in integer cents (see [Settlement.netsCents]).
+  final Map<String, int> netsCents;
+  SettlementOk(this.transfers,
+      [this.adjustmentChips, this.netsCents = const <String, int>{}]);
 }
 
 class SettlementErrorConservation extends SettlementResult {
@@ -75,7 +79,10 @@ SettlementResult computeSettlement(Room room, {bool override = false}) {
   final transfers = <Transfer>[
     for (final group in groups) ..._greedyTransfers(group),
   ];
-  return SettlementOk(transfers, adjustmentChips);
+  final netsCents = <String, int>{
+    for (final n in nets) n.name: (n.netMoney * 100).round(),
+  };
+  return SettlementOk(transfers, adjustmentChips, netsCents);
 }
 
 /// Settles one group of nets using the greedy largest-creditor ↔ largest-debtor

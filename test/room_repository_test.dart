@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:colorup/models/player.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/services/room_repository.dart';
+import 'package:colorup/services/settlement.dart';
 
 void main() {
   late RoomRepository repo;
@@ -323,6 +324,35 @@ void main() {
       await repo.renamePlayer(code: code, name: 'Alice', newName: 'Alicia');
       await repo.renamePlayer(code: code, name: 'Alicia', newName: 'Alice');
       expect(players().first.formerNames, ['Alicia']);
+    });
+  });
+
+  group('ids and stored nets', () {
+    Future<String> make() => repo.createRoom(
+        startingAmount: 1000,
+        chipsPerUnit: 50,
+        currencySymbol: CurrencySymbol.dollar);
+
+    test('createRoom ids are unique, revision starts at 0', () async {
+      final a = repo.snapshot(await make())!;
+      final b = repo.snapshot(await make())!;
+      expect(a.id, isNot(b.id));
+      expect(a.id, matches(RegExp(r'^[0-9a-f-]{36}$')));
+      expect(a.revision, 0);
+    });
+
+    test('settleRoom stores netsCents equal to the result nets', () async {
+      final code = await make();
+      await repo.joinRoom(code: code, name: 'A');
+      await repo.joinRoom(code: code, name: 'B');
+      await repo.submitPlayer(
+          code: code, name: 'A', buyInCount: 1, remainingChips: 1500);
+      await repo.submitPlayer(
+          code: code, name: 'B', buyInCount: 1, remainingChips: 497);
+      final result =
+          await repo.settleRoom(code: code, override: true) as SettlementOk;
+      expect(repo.snapshot(code)!.settlement!.netsCents, result.netsCents);
+      expect(result.netsCents, {'A': 1003, 'B': -1003});
     });
   });
 }

@@ -149,5 +149,27 @@ void main() {
       final sum = credits.values.fold<double>(0, (s, v) => s + v);
       expect((sum * 100).round() / 100, 0);
     });
+
+    test('netsCents holds the final nets, including a 3-chip override', () {
+      final r = makeRoom([
+        (name: 'A', buyIns: 1, remaining: 1500, absent: false),
+        (name: 'B', buyIns: 1, remaining: 497, absent: false),
+      ]);
+      final result = computeSettlement(r, override: true) as SettlementOk;
+      // delta -3 spread: A 1501.5-1000, B 498.5-1000 -> +/-10.03
+      expect(result.netsCents, {'A': 1003, 'B': -1003});
+    });
+
+    test('netsCents absorbs a rounding residual and sums to 0', () {
+      final r = makeRoom([
+        (name: 'A', buyIns: 1, remaining: 1100, absent: false),
+        (name: 'B', buyIns: 1, remaining: 950, absent: false),
+        (name: 'C', buyIns: 1, remaining: 950, absent: false),
+      ], chipsPerUnit: 3);
+      final result = computeSettlement(r) as SettlementOk;
+      expect(result.netsCents.values.fold<int>(0, (a, b) => a + b), 0);
+      expect(result.netsCents.keys, ['A', 'B', 'C']);
+      expect(result.netsCents, {'A': 3334, 'B': -1667, 'C': -1667});
+    });
   });
 }

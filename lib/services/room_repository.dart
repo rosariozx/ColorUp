@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:mutex/mutex.dart';
+import 'package:uuid/uuid.dart';
 import '../models/player.dart';
 import '../models/room.dart';
 import '../models/transfer.dart';
@@ -65,6 +66,7 @@ class RoomRepository {
         final code = generateRoomCode(_rng);
         if (_rooms.containsKey(code)) continue;
         _rooms[code] = Room(
+          id: const Uuid().v4(),
           code: code,
           createdAt: DateTime.now(),
           status: RoomStatus.open,
@@ -260,6 +262,7 @@ class RoomRepository {
       room.settlement = Settlement(
         transfers: ok.transfers,
         adjustmentChips: ok.adjustmentChips,
+        netsCents: ok.netsCents,
       );
       room.status = RoomStatus.settled;
       room.settledAt = DateTime.now();
@@ -305,6 +308,8 @@ class RoomRepository {
         );
       }
       final Room result = Room(
+        id: original.id,
+        revision: original.revision,
         code: original.code,
         createdAt: original.createdAt,
         status: RoomStatus.settled,

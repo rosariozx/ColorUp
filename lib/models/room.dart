@@ -1,3 +1,5 @@
+import '../services/game_id.dart';
+import '../services/settlement.dart';
 import 'chip_denomination.dart';
 import 'player.dart';
 import 'transfer.dart';
@@ -68,6 +70,10 @@ class RoomConfig {
 }
 
 class Room {
+  /// Permanent game id (UUID). Rooms stored before ids existed get
+  /// [legacyGameId].
+  final String id;
+  int revision;
   final String code;
   final DateTime createdAt;
   RoomStatus status;
@@ -77,6 +83,8 @@ class Room {
   DateTime? settledAt;
 
   Room({
+    String? id,
+    this.revision = 0,
     required this.code,
     required this.createdAt,
     required this.status,
@@ -84,10 +92,12 @@ class Room {
     required this.players,
     this.settlement,
     this.settledAt,
-  });
+  }) : id = id ?? legacyGameId(code, createdAt);
 
   Map<String, Object?> toJson() => <String, Object?>{
         'version': 1,
+        'id': id,
+        'revision': revision,
         'code': code,
         'createdAt': createdAt.toUtc().toIso8601String(),
         'status': status.name,
@@ -98,9 +108,13 @@ class Room {
       };
 
   factory Room.fromJson(Map<String, Object?> j) {
+    final code = j['code'] as String;
+    final createdAt = DateTime.parse(j['createdAt'] as String);
     final room = Room(
-      code: j['code'] as String,
-      createdAt: DateTime.parse(j['createdAt'] as String),
+      id: j['id'] as String? ?? legacyGameId(code, createdAt),
+      revision: (j['revision'] as num?)?.toInt() ?? 0,
+      code: code,
+      createdAt: createdAt,
       status: RoomStatus.values.firstWhere(
         (s) => s.name == j['status'] as String,
         orElse: () =>
@@ -116,9 +130,25 @@ class Room {
     );
     final settlementJson = j['settlement'];
     if (settlementJson != null) {
-      room.settlement =
+      final stored =
           Settlement.fromJson(settlementJson as Map<String, Object?>);
+      room.settlement = stored.netsCents.isNotEmpty
+          ? stored
+          : _withRecomputedNets(room, stored);
     }
     return room;
+  }
+
+  /// Legacy settled room without stored nets: recompute them. If the
+  /// settlement no longer computes, leave the nets empty rather than throw.
+  static Settlement _withRecomputedNets(Room room, Settlement stored) {
+    final result =
+        computeSettlement(room, override: stored.adjustmentChips != null);
+    if (result is! SettlementOk) return stored;
+    return Settlement(
+      transfers: stored.transfers,
+      adjustmentChips: stored.adjustmentChips,
+      netsCents: result.netsCents,
+    );
   }
 }

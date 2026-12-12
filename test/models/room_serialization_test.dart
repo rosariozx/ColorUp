@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:colorup/models/player.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/models/transfer.dart';
+import 'package:colorup/services/game_id.dart';
 
 void main() {
   group('Room JSON round-trip', () {
@@ -125,6 +126,76 @@ void main() {
       final loaded = Player.fromJson(json);
       expect(loaded.formerNames, isEmpty);
       loaded.formerNames.add('x'); // growable
+    });
+  });
+
+  group('Room id, revision, netsCents', () {
+    Room settled({String? id, int revision = 0, Map<String, int>? nets}) {
+      final t = DateTime.utc(2026, 5, 30, 14, 32);
+      return Room(
+        id: id,
+        revision: revision,
+        code: '1234',
+        createdAt: t,
+        status: RoomStatus.settled,
+        settledAt: t,
+        config: const RoomConfig(
+            startingAmount: 1000,
+            chipsPerUnit: 50,
+            currencySymbol: CurrencySymbol.dollar),
+        players: <Player>[
+          Player(
+              name: 'Alice',
+              joinedAt: t,
+              submission: PlayerSubmission(
+                  buyInCount: 1, remainingChips: 1500, submittedAt: t)),
+          Player(
+              name: 'Bob',
+              joinedAt: t,
+              submission: PlayerSubmission(
+                  buyInCount: 1, remainingChips: 500, submittedAt: t)),
+        ],
+      )..settlement = Settlement(
+          transfers: const <Transfer>[
+            Transfer(from: 'Bob', to: 'Alice', amount: 10.0)
+          ],
+          netsCents: nets ?? const <String, int>{},
+        );
+    }
+
+    test('round-trips id, revision and netsCents', () {
+      final room = settled(
+          id: 'abc', revision: 3, nets: {'Alice': 1000, 'Bob': -1000});
+      final back =
+          Room.fromJson(jsonDecode(jsonEncode(room.toJson())) as Map<String, Object?>);
+      expect(back.id, 'abc');
+      expect(back.revision, 3);
+      expect(back.settlement!.netsCents, {'Alice': 1000, 'Bob': -1000});
+    });
+
+    test('missing id falls back to legacyGameId', () {
+      final json = settled(nets: {'Alice': 1000, 'Bob': -1000}).toJson()
+        ..remove('id')
+        ..remove('revision');
+      final back = Room.fromJson(json);
+      expect(back.id, legacyGameId('1234', DateTime.utc(2026, 5, 30, 14, 32)));
+      expect(back.revision, 0);
+    });
+
+    test('legacy settled room gains netsCents summing to 0', () {
+      final json = settled().toJson();
+      (json['settlement'] as Map<String, Object?>).remove('netsCents');
+      final back = Room.fromJson(json);
+      expect(back.settlement!.netsCents, {'Alice': 1000, 'Bob': -1000});
+      expect(back.settlement!.netsCents.values.fold<int>(0, (a, b) => a + b), 0);
+    });
+
+    test('legacy room that cannot recompute keeps empty nets', () {
+      final json = settled().toJson();
+      (json['settlement'] as Map<String, Object?>).remove('netsCents');
+      final players = json['players'] as List<dynamic>;
+      (players[1] as Map<String, Object?>)['submission'] = null;
+      expect(Room.fromJson(json).settlement!.netsCents, isEmpty);
     });
   });
 }
