@@ -518,6 +518,12 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get buttonSave;
 
+  /// No description provided for @enterRemainingChips.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter remaining chips to save buy-ins'**
+  String get enterRemainingChips;
+
   /// No description provided for @buttonUpdate.
   ///
   /// In en, this message translates to:

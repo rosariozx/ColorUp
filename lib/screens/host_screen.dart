@@ -71,7 +71,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
 
   String? joinUrl;
   String? error;
-  // With players in the room the QR hides behind a compact card until asked.
+  // Once the QR can collapse, it hides behind a compact card until asked.
   bool _showQr = false;
   Timer? _rosterPoll;
   Timer? _connectTimeout;
@@ -466,6 +466,11 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     final String configLabel =
         t.configPillLabel(room.config.startingAmount, buyInPriceLabel(room.config));
 
+    // Guests are still scanning while everyone here joined by QR and nobody
+    // has entered numbers, so the QR stays up.
+    final bool canHideQr = room.players
+        .any((p) => !p.joinedFromBrowser || p.submission != null);
+
     final Widget scaffold = Scaffold(
       appBar: AppBar(
         title: Text(editing ? t.editResultTitle : t.appTitle),
@@ -483,7 +488,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
           children: <Widget>[
             if (editing)
               const SizedBox.shrink()
-            else if (joinUrl != null && roster.isNotEmpty && !_showQr)
+            else if (joinUrl != null && canHideQr && !_showQr)
               RoomCodeCard(
                 code: room.code,
                 configLabel: configLabel,
@@ -497,7 +502,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                 onCopy: _copyLink,
                 onShare: _shareLink,
               ),
-              if (roster.isNotEmpty)
+              if (canHideQr)
                 TextButton(
                   key: const Key('hideQr'),
                   onPressed: () => setState(() => _showQr = false),

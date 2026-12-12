@@ -244,6 +244,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buttonSave => 'Save';
 
   @override
+  String get enterRemainingChips => 'Enter remaining chips to save buy-ins';
+
+  @override
   String get buttonUpdate => 'Update';
 
   @override

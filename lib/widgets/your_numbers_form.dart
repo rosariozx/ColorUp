@@ -29,7 +29,7 @@ class YourNumbersForm extends StatefulWidget {
 
   /// Opt-in: called instead of [onSubmit] when the chips field is empty. Null
   /// means chips are required.
-  final void Function(String name)? onSubmitWithoutChips;
+  final void Function(String name, int buyIns)? onSubmitWithoutChips;
 
   const YourNumbersForm({
     super.key,
@@ -102,7 +102,7 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
     if (chips != null) {
       widget.onSubmit(name, _buyIns, chips);
     } else if (_chips.text.isEmpty) {
-      widget.onSubmitWithoutChips?.call(name);
+      widget.onSubmitWithoutChips?.call(name, _buyIns);
     }
   }
 

@@ -176,7 +176,8 @@ class _AddPlayerSheetState extends State<AddPlayerSheet> {
 }
 
 /// Edits one player's name and numbers; closes once saved. A player with no
-/// numbers yet can be renamed alone, by leaving the chips empty.
+/// numbers yet can be renamed alone, by leaving the chips and buy-ins as
+/// they are.
 class EditPlayerSheet extends StatefulWidget {
   final RoomConfig config;
   final Player player;
@@ -223,6 +224,20 @@ class _EditPlayerSheetState extends State<EditPlayerSheet> {
     _showBottom(_scroll);
   }
 
+  /// Buy-ins can't be saved without chips, so a changed count keeps the sheet
+  /// open rather than being dropped.
+  void _submitWithoutChips(String name, int buyIns) {
+    if (buyIns == _initialBuyIns) {
+      _submit(name, buyIns, null);
+      return;
+    }
+    setState(
+        () => _error = AppLocalizations.of(context).enterRemainingChips);
+    _showBottom(_scroll);
+  }
+
+  int get _initialBuyIns => widget.player.submission?.buyInCount ?? 1;
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations t = AppLocalizations.of(context);
@@ -234,16 +249,14 @@ class _EditPlayerSheetState extends State<EditPlayerSheet> {
         YourNumbersForm(
           initialName: p.name,
           nameLabel: t.playerNameLabel,
-          initialBuyIns: p.submission?.buyInCount ?? 1,
+          initialBuyIns: _initialBuyIns,
           initialChips: p.submission?.remainingChips,
           config: widget.config,
           submitLabel: t.buttonUpdate,
           errorText: _error,
           onSubmit: _submit,
-          onSubmitWithoutChips: p.submission == null
-              // Buy-ins go unsaved without chips.
-              ? (name) => _submit(name, 0, null)
-              : null,
+          onSubmitWithoutChips:
+              p.submission == null ? _submitWithoutChips : null,
         ),
       ],
     );

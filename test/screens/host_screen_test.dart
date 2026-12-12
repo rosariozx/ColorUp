@@ -275,6 +275,40 @@ void main() {
     expect(find.byType(BuyInsLegend), findsNothing);
   });
 
+  testWidgets('guests who joined by QR with no numbers keep the hero up',
+      (tester) async {
+    final (repo, code) = await _newRoom();
+    await repo.joinRoom(code: code, name: 'Jake', fromBrowser: true);
+    await repo.joinRoom(code: code, name: 'Amy', fromBrowser: true);
+    await _pumpOnline(tester, repo, code);
+
+    expect(find.byType(HostHero), findsOneWidget);
+    expect(find.byType(RoomCodeCard), findsNothing);
+    expect(find.byKey(const Key('hideQr'), skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('one submission collapses the QR', (tester) async {
+    final (repo, code) = await _newRoom();
+    await repo.joinRoom(code: code, name: 'Jake', fromBrowser: true);
+    await repo.joinRoom(code: code, name: 'Amy', fromBrowser: true);
+    await repo.submitPlayer(
+        code: code, name: 'Amy', buyInCount: 1, remainingChips: 1000);
+    await _pumpOnline(tester, repo, code);
+
+    expect(find.byType(RoomCodeCard), findsOneWidget);
+    expect(find.byType(HostHero), findsNothing);
+  });
+
+  testWidgets('a hand-typed player collapses the QR', (tester) async {
+    final (repo, code) = await _newRoom();
+    await repo.joinRoom(code: code, name: 'Jake', fromBrowser: true);
+    await repo.joinRoom(code: code, name: 'Amy');
+    await _pumpOnline(tester, repo, code);
+
+    expect(find.byType(RoomCodeCard), findsOneWidget);
+    expect(find.byType(HostHero), findsNothing);
+  });
+
   testWidgets('host screen shows all players in roster + Settle',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -488,7 +522,6 @@ void main() {
     await _pumpOffline(tester, repo, code);
 
     await _openEditSheet(tester, 'Jake');
-    await tester.tap(find.byKey(const Key('stepperPlus')));
     await _fillAndSubmit(tester, name: 'Jacob');
 
     expect(find.byType(BottomSheet), findsNothing);
@@ -513,6 +546,36 @@ void main() {
     expect(p.name, 'Jake');
     expect(p.submission, isNull);
   });
+
+  for (final (String what, String? newName) in [
+    ('alone', null),
+    ('with a rename', 'Jacob'),
+  ]) {
+    testWidgets('changed buy-ins $what are not dropped when chips are empty',
+        (tester) async {
+      final (repo, code) = await _newRoom();
+      await repo.joinRoom(code: code, name: 'Jake', fromBrowser: true);
+      await _pumpOffline(tester, repo, code);
+
+      await _openEditSheet(tester, 'Jake');
+      await tester.tap(find.byKey(const Key('stepperPlus')));
+      await _fillAndSubmit(tester, name: newName);
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('Enter remaining chips to save buy-ins'),
+          findsOneWidget);
+      final waiting = repo.snapshot(code)!.players.single;
+      expect(waiting.name, 'Jake');
+      expect(waiting.submission, isNull);
+
+      await _fillAndSubmit(tester, chips: '500');
+      expect(find.byType(BottomSheet), findsNothing);
+      final saved = repo.snapshot(code)!.players.single;
+      expect(saved.name, newName ?? 'Jake');
+      expect(saved.submission!.buyInCount, 2);
+      expect(saved.submission!.remainingChips, 500);
+    });
+  }
 
   testWidgets('a player with numbers cannot be saved with empty chips',
       (tester) async {

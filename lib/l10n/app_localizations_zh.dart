@@ -237,6 +237,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get buttonSave => '保存';
 
   @override
+  String get enterRemainingChips => '请输入剩余筹码以保存买入次数';
+
+  @override
   String get buttonUpdate => '更新';
 
   @override
