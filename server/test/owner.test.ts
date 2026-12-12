@@ -264,6 +264,16 @@ describe("hide vs alias changes never leak a hidden name", () => {
     expect(await leaks(k2, "Zorgy")).toBe(false);
     expect(await leaks(k2, "Zorgon")).toBe(false);
   });
+  it("alias delete: detaching the name that carries the hidden row keeps the rest hidden", async () => {
+    const k = await mk("ow-leak8");
+    await upload(k, game(1, "2027-01-03T12:00:00Z", [["Zorgon", 1000], ["Zorgy", -1000]]));
+    await call(k, "POST", "/players/zorgon/hide", k.ownerKey, { mode: "anonymise" });
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "zorgon", to: "zed" });
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "zorgy", to: "zed" });
+    await call(k, "DELETE", "/aliases/zorgon", k.ownerKey);
+    expect(await leaks(k, "Zorgy")).toBe(false);
+    expect(await leaks(k, "Zorgon")).toBe(false);
+  });
   it("alias delete: strictest mode wins for the detached name", async () => {
     const k = await mk("ow-leak7");
     await upload(k, game(1, "2027-01-03T12:00:00Z", [["Zorgon", 1000], ["Zorgy", -1000]]));

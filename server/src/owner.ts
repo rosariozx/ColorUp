@@ -285,11 +285,12 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
       const mode = modes.includes("remove") ? "remove" : modes.length ? "anonymise" : null;
       const stmts = [env.DB.prepare("DELETE FROM aliases WHERE group_id = ? AND from_key = ?").bind(g.id, from)];
       if (mode)
-        stmts.push(
-          env.DB.prepare(
-            "INSERT INTO hidden_players (group_id, key, mode) VALUES (?, ?, ?) ON CONFLICT(group_id, key) DO UPDATE SET mode = excluded.mode",
-          ).bind(g.id, from, mode),
-        );
+        for (const key of [from, to])
+          stmts.push(
+            env.DB.prepare(
+              "INSERT INTO hidden_players (group_id, key, mode) VALUES (?, ?, ?) ON CONFLICT(group_id, key) DO UPDATE SET mode = excluded.mode",
+            ).bind(g.id, key, mode),
+          );
       stmts.push(env.DB.prepare("UPDATE groups SET version = version + 1 WHERE id = ?").bind(g.id));
       await env.DB.batch(stmts);
       return json({ status: "deleted" });
