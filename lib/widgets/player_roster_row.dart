@@ -11,7 +11,7 @@ import 'buy_in_pill.dart';
 
 /// A single roster row on the Host screen: name (+ buy-in pill when submitted,
 /// + optional HOST badge) + status + (signed net when submitted). Tap to edit,
-/// swipe left to remove.
+/// swipe left to reveal Remove.
 class PlayerRosterRow extends StatelessWidget {
   final Player player;
   final RoomConfig config;
@@ -48,7 +48,7 @@ class PlayerRosterRow extends StatelessWidget {
           config.chipsPerUnit;
     }
 
-    // An opaque Material hides the swipe background and carries the ink splash.
+    // An opaque Material hides the Remove button and carries the ink splash.
     final Widget row = Material(
       color: theme.colorScheme.surface,
       child: InkWell(
@@ -126,65 +126,118 @@ class PlayerRosterRow extends StatelessWidget {
       ),
     );
 
-    return Semantics(
-      // Screen readers can't swipe-to-dismiss; give them the same action.
-      customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
-        CustomSemanticsAction(label: t.menuRemove): () => _confirmRemove(context),
-      },
-      child: Dismissible(
-        key: ValueKey<String>('swipe-${player.name}'),
-        direction: DismissDirection.endToStart,
-        // The host screen drops the row once the repository has removed the
-        // player, so the Dismissible itself never completes the dismissal.
-        confirmDismiss: (_) async {
-          await _confirmRemove(context);
-          return false;
-        },
-        background: Container(
-          color: palette.loss,
-          alignment: AlignmentDirectional.centerEnd,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const Icon(Icons.delete_outline, size: 18, color: Colors.white),
-              const SizedBox(width: 6),
-              Text(t.menuRemove,
-                  style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w600)),
-            ],
-          ),
-        ),
-        child: row,
-      ),
+    return _SwipeToReveal(
+      actionLabel: t.menuRemove,
+      onAction: onRemove,
+      child: row,
     );
   }
+}
 
-  /// Removes the player, asking first if they have numbers to lose.
-  Future<void> _confirmRemove(BuildContext context) async {
-    if (player.submission != null) {
-      final AppLocalizations t = AppLocalizations.of(context);
-      final AppPalette palette = Theme.of(context).extension<AppPalette>()!;
-      final bool? remove = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(t.dialogRemoveTitle(player.name)),
-          content: Text(t.dialogRemoveBody),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(t.buttonCancel),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: palette.loss),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(t.menuRemove),
-            ),
-          ],
+/// A left swipe on [child] uncovers a button to its right. Nothing happens until the button
+/// is tapped; tapping the row or anywhere else shuts it.
+class _SwipeToReveal extends StatefulWidget {
+  final String actionLabel;
+  final FutureOr<void> Function() onAction;
+  final Widget child;
+  const _SwipeToReveal({
+    required this.actionLabel,
+    required this.onAction,
+    required this.child,
+  });
+
+  @override
+  State<_SwipeToReveal> createState() => _SwipeToRevealState();
+}
+
+class _SwipeToRevealState extends State<_SwipeToReveal>
+    with SingleTickerProviderStateMixin {
+  static const double _width = 88;
+  static const double _flingSpeed = 300;
+
+  /// 0 is closed, 1 shows the whole button.
+  late final AnimationController _open = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 200));
+
+  @override
+  void dispose() {
+    _open.dispose();
+    super.dispose();
+  }
+
+  void _close() => _open.animateTo(0, curve: Curves.easeOut);
+
+  void _onDragEnd(DragEndDetails details) {
+    final double speed = details.primaryVelocity ?? 0;
+    final bool open =
+        speed.abs() > _flingSpeed ? speed < 0 : _open.value > 0.5;
+    _open.animateTo(open ? 1 : 0, curve: Curves.easeOut);
+  }
+
+  Future<void> _act() async {
+    _close();
+    await widget.onAction();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = Theme.of(context).extension<AppPalette>()!;
+    return Semantics(
+      // Screen readers can't swipe the row open; give them the same action.
+      customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
+        CustomSemanticsAction(label: widget.actionLabel): _act,
+      },
+      child: TapRegion(
+        onTapOutside: (_) {
+          if (!_open.isDismissed) _close();
+        },
+        child: GestureDetector(
+          onHorizontalDragUpdate: (d) =>
+              _open.value -= (d.primaryDelta ?? 0) / _width,
+          onHorizontalDragEnd: _onDragEnd,
+          child: AnimatedBuilder(
+            animation: _open,
+            builder: (context, child) {
+              final bool shut = _open.value == 0;
+              return Stack(
+                children: <Widget>[
+                  if (!shut)
+                    Positioned(
+                      top: 0,
+                      bottom: 0,
+                      right: 0,
+                      width: _width,
+                      child: Material(
+                        color: palette.loss,
+                        child: InkWell(
+                          key: const Key('rowRemove'),
+                          onTap: _act,
+                          child: Center(
+                            child: Text(widget.actionLabel,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  // The row narrows rather than sliding off, so the name
+                  // stays readable beside the button.
+                  Padding(
+                    padding: EdgeInsets.only(right: _open.value * _width),
+                    // While open, a tap on the row only shuts it.
+                    child: GestureDetector(
+                      onTap: shut ? null : _close,
+                      child: AbsorbPointer(absorbing: !shut, child: child),
+                    ),
+                  ),
+                ],
+              );
+            },
+            child: widget.child,
+          ),
         ),
-      );
-      if (remove != true) return;
-    }
-    await onRemove();
+      ),
+    );
   }
 }

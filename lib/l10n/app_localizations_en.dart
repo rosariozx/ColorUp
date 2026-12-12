@@ -492,15 +492,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get buttonAddToRoster => 'Add to roster';
 
   @override
-  String dialogRemoveTitle(String name) {
-    return 'Remove $name?';
-  }
-
-  @override
-  String get dialogRemoveBody =>
-      'Their numbers will be deleted from this game.';
-
-  @override
   String get menuRemove => 'Remove';
 
   @override

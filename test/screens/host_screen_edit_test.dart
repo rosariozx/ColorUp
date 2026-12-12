@@ -216,7 +216,7 @@ void main() {
     final h = await _pump(tester);
     await tester.drag(find.text('Bob'), const Offset(-700, 0));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.tap(find.byKey(const Key('rowRemove')));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

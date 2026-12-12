@@ -94,39 +94,67 @@ void main() {
     expect(edits, 2);
   });
 
-  testWidgets('swiping left removes a waiting player at once', (tester) async {
-    var removes = 0;
-    await pumpRow(tester, onRemove: () => removes++);
-    await swipe(tester, -700);
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(removes, 1);
-  });
+  final Finder remove = find.byKey(const Key('rowRemove'));
 
-  testWidgets('swiping right or barely left removes nothing', (tester) async {
-    var removes = 0;
-    await pumpRow(tester, onRemove: () => removes++);
-    await swipe(tester, 700);
-    await swipe(tester, -100);
-    expect(removes, 0);
-  });
-
-  testWidgets('a player with numbers is removed only after confirming',
+  testWidgets('swiping left only reveals Remove; tapping it removes',
       (tester) async {
     var removes = 0;
+    var edits = 0;
     await pumpRow(tester,
-        submission: submitted(), onRemove: () => removes++);
+        submission: submitted(),
+        onEdit: () => edits++,
+        onRemove: () => removes++);
+    expect(remove, findsNothing);
 
     await swipe(tester, -700);
-    expect(find.text('Remove Jake?'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
+    expect(remove, findsOneWidget);
     expect(removes, 0);
-    expect(find.text('Jake'), findsOneWidget);
 
-    await swipe(tester, -700);
-    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.tap(remove);
     await tester.pumpAndSettle();
     expect(removes, 1);
+    expect(edits, 0);
+    expect(remove, findsNothing);
+  });
+
+  testWidgets('a right swipe or a small left swipe reveals nothing',
+      (tester) async {
+    await pumpRow(tester);
+    await swipe(tester, 700);
+    expect(remove, findsNothing);
+    await tester.timedDrag(find.text('Jake'), const Offset(-50, 0),
+        const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(remove, findsNothing);
+  });
+
+  testWidgets('an open row shuts on tap or swipe back, without editing',
+      (tester) async {
+    var edits = 0;
+    var removes = 0;
+    await pumpRow(tester,
+        onEdit: () => edits++, onRemove: () => removes++);
+
+    await swipe(tester, -700);
+    // The name stays on screen beside the button.
+    expect(tester.getTopLeft(find.text('Jake')).dx, greaterThanOrEqualTo(0));
+    await tester.tap(find.text('Jake'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(remove, findsNothing);
+    expect(edits, 0);
+
+    await swipe(tester, -700);
+    await swipe(tester, 700);
+    expect(remove, findsNothing);
+
+    await swipe(tester, -700);
+    await tester.tapAt(const Offset(400, 500)); // outside the row
+    await tester.pumpAndSettle();
+    expect(remove, findsNothing);
+    expect(removes, 0);
+
+    await tester.tap(find.text('Jake'));
+    expect(edits, 1);
   });
 
   testWidgets('long name ellipsizes beside pill and badge at 320 wide',
@@ -142,5 +170,11 @@ void main() {
     expect(find.text('Host'), findsOneWidget);
     expect(tester.widget<Text>(find.text(name)).overflow,
         TextOverflow.ellipsis);
+
+    // Still fits with the Remove button taking its share of the width.
+    await tester.drag(find.text(name), const Offset(-250, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('rowRemove')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

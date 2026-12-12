@@ -475,14 +475,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get buttonAddToRoster => '加入名单';
 
   @override
-  String dialogRemoveTitle(String name) {
-    return '移除$name？';
-  }
-
-  @override
-  String get dialogRemoveBody => '该玩家的数据将从本局中删除。';
-
-  @override
   String get menuRemove => '移除';
 
   @override

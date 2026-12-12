@@ -142,8 +142,6 @@
   "discardActiveConfirm": "放弃并创建",
   "addPlayerTitle": "添加玩家",
   "buttonAddToRoster": "加入名单",
-  "dialogRemoveTitle": "移除{name}？",
-  "dialogRemoveBody": "该玩家的数据将从本局中删除。",
   "menuRemove": "移除",
   "badgeHost": "主持",
   "labelNet": "净盈亏",

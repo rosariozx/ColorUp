@@ -950,18 +950,6 @@ abstract class AppLocalizations {
   /// **'Add to roster'**
   String get buttonAddToRoster;
 
-  /// No description provided for @dialogRemoveTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove {name}?'**
-  String dialogRemoveTitle(String name);
-
-  /// No description provided for @dialogRemoveBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Their numbers will be deleted from this game.'**
-  String get dialogRemoveBody;
-
   /// No description provided for @menuRemove.
   ///
   /// In en, this message translates to:
