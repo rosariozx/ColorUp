@@ -251,5 +251,12 @@
   "dialogDiscardEditsBody": "The original result stays as it was.",
   "roomLabel": "ROOM",
   "buttonShowQr": "Show QR",
-  "buttonHideQr": "Hide QR"
+  "buttonHideQr": "Hide QR",
+  "playerNameLabel": "Name",
+  "addedToRoster": "Added {name}",
+  "@addedToRoster": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  }
 }

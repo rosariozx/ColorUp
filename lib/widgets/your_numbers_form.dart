@@ -8,11 +8,17 @@ import '../widgets/primary_button.dart';
 import '../widgets/stepper_field.dart';
 
 /// The shared player-entry form (name + buy-ins + remaining chips + live net).
-/// Used by the host's Add-player card and the admin-edit-guest sheet. Owns its
+/// Used by the host's add-player and edit-player sheets. Owns its
 /// edit state; reports via [onSubmit]. Pure UI — no providers.
 class YourNumbersForm extends StatefulWidget {
   final String? initialName;
   final bool nameLocked;
+
+  /// Names offered as chips above the name field; tapping one fills it.
+  final List<String> nameSuggestions;
+
+  /// Label of the name field; "Your name" when null.
+  final String? nameLabel;
   final int initialBuyIns;
   final int? initialChips;
   final RoomConfig config;
@@ -27,6 +33,8 @@ class YourNumbersForm extends StatefulWidget {
     required this.onSubmit,
     this.initialName,
     this.nameLocked = false,
+    this.nameSuggestions = const <String>[],
+    this.nameLabel,
     this.initialBuyIns = 1,
     this.initialChips,
     this.softMaxChips,
@@ -74,6 +82,13 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
       widget.softMaxChips != null &&
       _chipsValue != null &&
       _chipsValue! > widget.softMaxChips!;
+
+  void _fillName(String name) {
+    _name.value = TextEditingValue(
+      text: name,
+      selection: TextSelection.collapsed(offset: name.length),
+    );
+  }
 
   void _submit() {
     final String name = _name.text.trim();
@@ -126,7 +141,25 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        label(t.yourName),
+        if (widget.nameSuggestions.isNotEmpty && !widget.nameLocked) ...<Widget>[
+          Wrap(
+            spacing: 8,
+            children: <Widget>[
+              for (final String name in widget.nameSuggestions)
+                ActionChip(
+                  label: Text(name),
+                  shape: const StadiumBorder(),
+                  side: BorderSide(color: palette.border),
+                  backgroundColor: palette.surfaceAlt,
+                  labelStyle: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w600),
+                  onPressed: () => _fillName(name),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        label(widget.nameLabel ?? t.yourName),
         const SizedBox(height: 6),
         TextField(
           key: const Key('ynName'),
@@ -151,7 +184,7 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            label(t.remainingChipsLabel),
+            Flexible(child: label(t.remainingChipsLabel)),
             InkWell(
               key: const Key('ynLostItAll'),
               onTap: () {

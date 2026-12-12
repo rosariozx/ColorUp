@@ -1015,6 +1015,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide QR'**
   String get buttonHideQr;
+
+  /// No description provided for @playerNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get playerNameLabel;
+
+  /// No description provided for @addedToRoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {name}'**
+  String addedToRoster(String name);
 }
 
 class _AppLocalizationsDelegate

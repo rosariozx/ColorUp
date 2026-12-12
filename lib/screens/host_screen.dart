@@ -16,16 +16,16 @@ import '../services/host_view.dart';
 import '../services/room_defaults.dart';
 import '../services/room_repository.dart';
 import '../theme/app_palette.dart';
+import '../widgets/add_player_sheet.dart';
 import '../widgets/app_card.dart';
 import '../widgets/branded_loader.dart';
 import '../widgets/buy_in_pill.dart';
 import '../widgets/currency_picker_button.dart';
 import '../widgets/host_hero.dart';
 import '../widgets/player_roster_row.dart';
-import '../widgets/room_code_card.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/room_code_card.dart';
 import '../widgets/wifi_error_panel.dart';
-import '../widgets/your_numbers_form.dart';
 
 String _localizedRoomError(AppLocalizations t, RoomError e) {
   switch (e.code) {
@@ -76,11 +76,8 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   Timer? _rosterPoll;
   Timer? _connectTimeout;
 
-  // Add-player card state.
-  String? _addError;
-  int _addFormGen = 0;
-  bool _addOpen = false;
-  final GlobalKey _addCardKey = GlobalKey();
+  /// Settled games, for the add-player sheet's past-name chips.
+  late final Future<List<Room>> _pastGames;
 
   EditDraft? get _draft => widget.draft;
   bool get _editing => widget.draft != null;
@@ -104,6 +101,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   @override
   void initState() {
     super.initState();
+    _pastGames = _loadPastGames();
     if (_editing) return;
     WakelockPlus.enable();
     // Covers the restored-room path too, where main() swallowed a start error.
@@ -120,6 +118,15 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     _connectTimeout?.cancel();
     if (!_editing) WakelockPlus.disable();
     super.dispose();
+  }
+
+  /// The chips are a convenience: unreadable history just means none.
+  Future<List<Room>> _loadPastGames() async {
+    try {
+      return await ref.read(roomStoreProvider).loadSettledRooms();
+    } catch (_) {
+      return const <Room>[];
+    }
   }
 
   Future<void> _resolveJoinUrl() async {
@@ -170,21 +177,26 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     await _resolveJoinUrl();
   }
 
-  void _openAddForm() {
-    setState(() => _addOpen = true);
-    // The form opens below the roster; bring it into view.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final BuildContext? card = _addCardKey.currentContext;
-      if (card == null) return;
-      Scrollable.ensureVisible(card,
-          duration: const Duration(milliseconds: 250),
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
-    });
+  Future<void> _openAddSheet() async {
+    final String? code = _code;
+    final Room? room = code == null ? null : _repo.snapshot(code);
+    if (room == null) return;
+    await showPlayerSheet(
+      context,
+      AddPlayerSheet(
+        config: room.config,
+        pastGames: _pastGames,
+        players: () => _repo.snapshot(room.code)?.players ?? const <Player>[],
+        initialName: () => _addNamePrefill(room.code),
+        onAdd: _addPlayer,
+      ),
+    );
   }
 
-  Future<void> _addPlayer(String name, int buyIns, int chips) async {
+  /// Returns the message to show if the player couldn't be added.
+  Future<String?> _addPlayer(String name, int buyIns, int chips) async {
     final String? code = _code;
-    if (code == null) return;
+    if (code == null) return null;
     final AppLocalizations t = AppLocalizations.of(context);
     final RoomDefaults defaults = ref.read(roomDefaultsProvider);
     try {
@@ -195,23 +207,18 @@ class _HostScreenState extends ConsumerState<HostScreen> {
       if (!_editing && defaults.hostName.isEmpty) {
         await defaults.saveHostName(name);
       }
-      if (!mounted) return;
-      setState(() {
-        _addError = null;
-        _addFormGen += 1;
-        _addOpen = false;
-      });
-      _refresh();
+      if (mounted) _refresh();
+      return null;
     } on RoomError catch (e) {
-      if (!mounted) return;
-      setState(() => _addError = _localizedRoomError(t, e));
+      return _localizedRoomError(t, e);
     }
   }
 
-  String? _addNamePrefill(Room room) {
+  String? _addNamePrefill(String code) {
     final String hostName = ref.read(roomDefaultsProvider).hostName;
     if (hostName.isEmpty) return null;
-    final bool alreadyIn = room.players.any((p) => p.name == hostName);
+    final bool alreadyIn =
+        _repo.snapshot(code)?.players.any((p) => p.name == hostName) ?? false;
     return alreadyIn ? null : hostName;
   }
 
@@ -227,50 +234,37 @@ class _HostScreenState extends ConsumerState<HostScreen> {
       if (p.name == playerName) fresh = p;
     }
     if (fresh == null) return;
-    final Player p = fresh;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: 18,
-          right: 18,
-          top: 18,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 18,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              AppLocalizations.of(ctx).editPlayerSheetTitle(p.name),
-              style: Theme.of(ctx).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            YourNumbersForm(
-              initialName: p.name,
-              nameLocked: true,
-              initialBuyIns: p.submission?.buyInCount ?? 1,
-              initialChips: p.submission?.remainingChips,
-              config: room.config,
-              submitLabel: AppLocalizations.of(ctx).buttonUpdate,
-              onSubmit: (name, buyIns, chips) async {
-                await _repo.submitPlayer(
-                      code: code,
-                      name: p.name,
-                      buyInCount: buyIns,
-                      remainingChips: chips,
-                    );
-                _refresh();
-                if (ctx.mounted) Navigator.of(ctx).pop();
-              },
-            ),
-          ],
-        ),
+    // Moves with a rename, so a retry after a later failure still finds them.
+    String current = fresh.name;
+    await showPlayerSheet(
+      context,
+      EditPlayerSheet(
+        config: room.config,
+        player: fresh,
+        onSave: (name, buyIns, chips) async {
+          final AppLocalizations t = AppLocalizations.of(context);
+          final RoomDefaults defaults = ref.read(roomDefaultsProvider);
+          final RoomRepository repo = _repo;
+          try {
+            if (name != current) {
+              await repo.renamePlayer(
+                  code: code, name: current, newName: name);
+              final bool wasHost = current == defaults.hostName;
+              current = name;
+              if (!_editing && wasHost) await defaults.saveHostName(name);
+            }
+            await repo.submitPlayer(
+                code: code,
+                name: name,
+                buyInCount: buyIns,
+                remainingChips: chips);
+            return null;
+          } on RoomError catch (e) {
+            return _localizedRoomError(t, e);
+          } finally {
+            if (mounted) _refresh();
+          }
+        },
       ),
     );
   }
@@ -597,69 +591,19 @@ class _HostScreenState extends ConsumerState<HostScreen> {
               ),
             const SizedBox(height: 12),
 
-            // Add player: a button until tapped, so the roster stays primary.
-            if (!_addOpen)
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  key: const Key('addPlayerButton'),
-                  onPressed: _openAddForm,
-                  icon: const Icon(Icons.person_add_alt_1, size: 18),
-                  label: Text(t.addPlayerTitle),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: BorderSide(color: palette.border),
-                  ),
-                ),
-              )
-            else
-              AppCard(
-                key: _addCardKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            t.addPlayerTitle,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 10,
-                              letterSpacing: 1.2,
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close, size: 18),
-                          tooltip: t.buttonCancel,
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => setState(() {
-                            _addOpen = false;
-                            _addError = null;
-                          }),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    KeyedSubtree(
-                      key: ValueKey<int>(_addFormGen),
-                      child: YourNumbersForm(
-                        initialName: _addNamePrefill(room),
-                        nameLocked: false,
-                        initialBuyIns: 1,
-                        config: room.config,
-                        softMaxChips: room.config.startingAmount * 50,
-                        submitLabel: t.buttonAddToRoster,
-                        errorText: _addError,
-                        onSubmit: _addPlayer,
-                      ),
-                    ),
-                  ],
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const Key('addPlayerButton'),
+                onPressed: _openAddSheet,
+                icon: const Icon(Icons.person_add_alt_1, size: 18),
+                label: Text(t.addPlayerTitle),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  side: BorderSide(color: palette.border),
                 ),
               ),
+            ),
             const SizedBox(height: 16),
           ],
         ),
@@ -714,15 +658,18 @@ class _ReconciliationLine extends StatelessWidget {
             style: TextStyle(
                 fontSize: 12.5, color: fg, fontWeight: FontWeight.w500),
           ),
-          Text(
-            ok
-                ? '${rec.enteredChips} / ${rec.expectedChips} ✓'
-                : '${rec.enteredChips} / ${rec.expectedChips} · ${t.offByN(rec.deltaChips.abs())}',
-            style: TextStyle(
-                fontFamily: 'DMMono',
-                fontSize: 12.5,
-                color: fg,
-                fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              ok
+                  ? '${rec.enteredChips} / ${rec.expectedChips} ✓'
+                  : '${rec.enteredChips} / ${rec.expectedChips} · ${t.offByN(rec.deltaChips.abs())}',
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                  fontFamily: 'DMMono',
+                  fontSize: 12.5,
+                  color: fg,
+                  fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),

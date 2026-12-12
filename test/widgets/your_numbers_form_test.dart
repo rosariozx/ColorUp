@@ -12,7 +12,10 @@ const _config = RoomConfig(
 );
 
 Future<void> _pump(WidgetTester tester, void Function(String, int, int) onSubmit,
-    {bool nameLocked = false, String? initialName}) async {
+    {bool nameLocked = false,
+    String? initialName,
+    String? nameLabel,
+    List<String> nameSuggestions = const <String>[]}) async {
   await tester.pumpWidget(MaterialApp(
     theme: AppTheme.light,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -21,6 +24,8 @@ Future<void> _pump(WidgetTester tester, void Function(String, int, int) onSubmit
       body: YourNumbersForm(
         initialName: initialName,
         nameLocked: nameLocked,
+        nameLabel: nameLabel,
+        nameSuggestions: nameSuggestions,
         initialBuyIns: 2,
         initialChips: 2800,
         config: _config,
@@ -80,5 +85,35 @@ void main() {
     await tester.tap(find.byKey(const Key('stepperMinus')));
     await tester.pump();
     expect(find.text('0'), findsOneWidget);
+  });
+
+  testWidgets('a name chip fills the name and keeps buy-ins and chips',
+      (tester) async {
+    (String, int, int)? got;
+    await _pump(tester, (n, b, c) => got = (n, b, c),
+        nameSuggestions: ['Amy', 'Bob']);
+    await tester.tap(find.widgetWithText(ActionChip, 'Bob'));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ynSubmit')));
+    await tester.pump();
+    expect(got, ('Bob', 2, 2800));
+  });
+
+  testWidgets('no chips without suggestions or with a locked name',
+      (tester) async {
+    await _pump(tester, (_, __, ___) {});
+    expect(find.byType(ActionChip), findsNothing);
+    await _pump(tester, (_, __, ___) {},
+        nameLocked: true, initialName: 'Jake', nameSuggestions: ['Amy']);
+    expect(find.byType(ActionChip), findsNothing);
+  });
+
+  testWidgets('the name label defaults to Your name and can be replaced',
+      (tester) async {
+    await _pump(tester, (_, __, ___) {});
+    expect(find.text('YOUR NAME'), findsOneWidget);
+    await _pump(tester, (_, __, ___) {}, nameLabel: 'Name');
+    expect(find.text('NAME'), findsOneWidget);
+    expect(find.text('YOUR NAME'), findsNothing);
   });
 }

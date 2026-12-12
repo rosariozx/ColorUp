@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:colorup/l10n/app_localizations.dart';
+import 'package:colorup/models/player.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/providers/app_providers.dart';
 import 'package:colorup/providers/currency_provider.dart';
@@ -13,12 +14,15 @@ import 'package:colorup/services/embedded_server.dart';
 import 'package:colorup/services/network_info.dart';
 import 'package:colorup/services/room_defaults.dart';
 import 'package:colorup/services/room_repository.dart';
+import 'package:colorup/services/room_store.dart';
 import 'package:colorup/theme/app_theme.dart';
 import 'package:colorup/screens/host_screen.dart';
 import 'package:colorup/widgets/branded_loader.dart';
 import 'package:colorup/widgets/buy_in_pill.dart';
 import 'package:colorup/widgets/host_hero.dart';
+import 'package:colorup/widgets/player_roster_row.dart';
 import 'package:colorup/widgets/room_code_card.dart';
+import 'package:colorup/widgets/stepper_field.dart';
 import 'package:colorup/widgets/wifi_error_panel.dart';
 import 'package:colorup/widgets/your_numbers_form.dart';
 
@@ -49,12 +53,159 @@ class _BoundServer extends ColorUpServer {
   int? get port => 8080;
 }
 
+/// Stands in for the file-backed store: serves [settled] as past games.
+class _FakeStore implements RoomStore {
+  final List<Room> settled;
+  final bool fails;
+  _FakeStore({this.settled = const <Room>[], this.fails = false});
+  @override
+  Future<Room?> loadActiveRoom() async => null;
+  @override
+  Future<List<Room>> loadSettledRooms() async =>
+      fails ? throw const FileSystemException('unreadable') : settled;
+  @override
+  Future<void> saveRoom(Room room) async {}
+  @override
+  Future<void> markSettled(Room room) async {}
+  @override
+  Future<void> deleteRoom(String code) async {}
+}
+
+Room _pastGame(List<String> names) => Room(
+      code: '9999',
+      createdAt: DateTime.utc(2026, 1, 1),
+      status: RoomStatus.settled,
+      config: const RoomConfig(
+        startingAmount: 1000,
+        chipsPerUnit: 50,
+        currencySymbol: CurrencySymbol.dollar,
+      ),
+      players: [
+        for (final String n in names)
+          Player(name: n, joinedAt: DateTime.utc(2026, 1, 1)),
+      ],
+    );
+
+Future<(RoomRepository, String)> _newRoom(
+    [List<String> players = const <String>[]]) async {
+  SharedPreferences.setMockInitialValues({});
+  final repo = RoomRepository();
+  final code = await repo.createRoom(
+    startingAmount: 1000,
+    chipsPerUnit: 50,
+    currencySymbol: CurrencySymbol.dollar,
+  );
+  for (final String name in players) {
+    await repo.joinRoom(code: code, name: name);
+    await repo.submitPlayer(
+        code: code, name: name, buyInCount: 1, remainingChips: 1000);
+  }
+  return (repo, code);
+}
+
+/// The host screen with no usable network: everything is typed in by hand.
+Future<void> _pumpOffline(
+    WidgetTester tester, RoomRepository repo, String code,
+    {RoomStore? store}) async {
+  final prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      roomRepositoryProvider.overrideWithValue(repo),
+      roomStoreProvider.overrideWithValue(store ?? _FakeStore()),
+      hostSessionProvider
+          .overrideWith((ref) => HostSessionNotifier()..setCode(code)),
+      networkInfoProvider.overrideWithValue(_FakeNetworkInfoService()),
+      embeddedServerProvider.overrideWithValue(_UnbindableServer(repo)),
+      currencyPreferenceProvider.overrideWith(
+          () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
+      deviceCountryProvider.overrideWithValue('US'),
+      roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const HostScreen(),
+    ),
+  ));
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+Future<void> _openAddSheet(WidgetTester tester) async {
+  final Finder add = find.byKey(const Key('addPlayerButton'));
+  await tester.scrollUntilVisible(add, 200,
+      scrollable: find.byType(Scrollable).first);
+  await tester.tap(add);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapInSheet(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _fillAndSubmit(WidgetTester tester,
+    {String? name, String? chips}) async {
+  if (name != null) {
+    await tester.enterText(find.byKey(const Key('ynName')), name);
+  }
+  if (chips != null) {
+    await tester.enterText(find.byKey(const Key('ynChips')), chips);
+  }
+  // Let the focused field scroll itself into view first.
+  await tester.pumpAndSettle();
+  await _tapInSheet(tester, find.byKey(const Key('ynSubmit')));
+}
+
+Future<void> _openEditSheet(WidgetTester tester, String name) async {
+  await tester.scrollUntilVisible(find.text(name), 100,
+      scrollable: find.byType(Scrollable).first);
+  final Finder row = find.ancestor(
+      of: find.text(name), matching: find.byType(PlayerRosterRow));
+  await tester.ensureVisible(row);
+  await tester.pumpAndSettle();
+  await tester.tap(row);
+  await tester.pumpAndSettle();
+}
+
+/// Submits with the button at the very bottom of the sheet's viewport, where
+/// an error below it would be out of sight.
+Future<void> _submitFromBottomEdge(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  final Finder submit = find.byKey(const Key('ynSubmit'));
+  await Scrollable.ensureVisible(tester.element(submit), alignment: 1);
+  await tester.pumpAndSettle();
+  await tester.tap(submit);
+  await tester.pumpAndSettle();
+}
+
+String _fieldText(WidgetTester tester, String key) =>
+    tester.widget<TextField>(find.byKey(Key(key))).controller!.text;
+
+/// A phone as small as the oldest supported one.
+void _smallPhone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(320, 568);
+  tester.view.devicePixelRatio = 1;
+  tester.view.padding = const FakeViewPadding(top: 20, bottom: 34);
+  tester.view.viewPadding = const FakeViewPadding(top: 20, bottom: 34);
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _openKeyboard(WidgetTester tester) async {
+  tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+  tester.view.padding = const FakeViewPadding(top: 20);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pumpOnline(
     WidgetTester tester, RoomRepository repo, String code) async {
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(ProviderScope(
     overrides: [
       roomRepositoryProvider.overrideWithValue(repo),
+      roomStoreProvider.overrideWithValue(_FakeStore()),
       hostSessionProvider
           .overrideWith((ref) => HostSessionNotifier()..setCode(code)),
       networkInfoProvider.overrideWithValue(_FakeLanNetworkInfoService()),
@@ -127,8 +278,6 @@ void main() {
   testWidgets('host screen shows all players in roster + Settle',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-
     final repo = RoomRepository();
     final code = await repo.createRoom(
       startingAmount: 1000,
@@ -146,26 +295,7 @@ void main() {
     await repo.submitPlayer(
         code: code, name: 'Amy', buyInCount: 1, remainingChips: 1800);
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        roomRepositoryProvider.overrideWithValue(repo),
-        hostSessionProvider.overrideWith(
-            (ref) => HostSessionNotifier()..setCode(code)),
-        networkInfoProvider.overrideWithValue(_FakeNetworkInfoService()),
-        embeddedServerProvider.overrideWithValue(_UnbindableServer(repo)),
-        currencyPreferenceProvider.overrideWith(
-            () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
-        deviceCountryProvider.overrideWithValue('US'),
-        roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const HostScreen(),
-      ),
-    ));
-    await tester.pump(const Duration(milliseconds: 50));
+    await _pumpOffline(tester, repo, code);
 
     // Scroll the ListView down so the roster rows enter the viewport.
     await tester.drag(find.byType(ListView), const Offset(0, -600));
@@ -187,8 +317,6 @@ void main() {
   testWidgets('server that never bound shows the WiFi error, not an endless loader',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-
     final repo = RoomRepository();
     final code = await repo.createRoom(
       startingAmount: 1000,
@@ -196,82 +324,205 @@ void main() {
       currencySymbol: CurrencySymbol.dollar,
     );
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        roomRepositoryProvider.overrideWithValue(repo),
-        hostSessionProvider
-            .overrideWith((ref) => HostSessionNotifier()..setCode(code)),
-        networkInfoProvider.overrideWithValue(_FakeNetworkInfoService()),
-        embeddedServerProvider.overrideWithValue(_UnbindableServer(repo)),
-        currencyPreferenceProvider.overrideWith(
-            () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
-        deviceCountryProvider.overrideWithValue('US'),
-        roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const HostScreen(),
-      ),
-    ));
-    await tester.pump(const Duration(milliseconds: 50));
+    await _pumpOffline(tester, repo, code);
 
     expect(find.byType(WifiErrorPanel), findsOneWidget);
     expect(find.byType(BrandedLoader), findsNothing);
 
-    // The whole game is still playable by hand: the add-player card is there.
+    // The whole game is still playable by hand: the add-player button is there.
     expect(find.text('Add player', skipOffstage: false), findsWidgets);
     expect(find.text('Settle'), findsWidgets);
   });
 
-  testWidgets('add-player form stays collapsed until its button is tapped',
+  testWidgets('add players one after another without reopening the sheet',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    final (repo, code) = await _newRoom();
+    await _pumpOffline(tester, repo, code);
+    expect(find.byType(YourNumbersForm), findsNothing);
+
+    await _openAddSheet(tester);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('NAME'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('stepperPlus')));
+    await _fillAndSubmit(tester, name: 'Alice', chips: '1500');
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Added Alice'), findsOneWidget);
+    expect(_fieldText(tester, 'ynName'), isEmpty);
+    expect(_fieldText(tester, 'ynChips'), isEmpty);
+    expect(
+        find.descendant(
+            of: find.byType(StepperField), matching: find.text('1')),
+        findsOneWidget);
+
+    await _fillAndSubmit(tester, name: 'Bob', chips: '500');
+    expect(find.text('Added Bob'), findsOneWidget);
+
+    final players = repo.snapshot(code)!.players;
+    expect(players.map((p) => p.name), ['Alice', 'Bob']);
+    expect(players.first.submission!.buyInCount, 2);
+    expect(players.last.submission!.buyInCount, 1);
     final prefs = await SharedPreferences.getInstance();
+    expect(RoomDefaults(prefs).hostName, 'Alice');
+    // The roster behind the sheet followed.
+    expect(find.text('Roster (2)', skipOffstage: false), findsOneWidget);
+  });
 
-    final repo = RoomRepository();
-    final code = await repo.createRoom(
-      startingAmount: 1000,
-      chipsPerUnit: 50,
-      currencySymbol: CurrencySymbol.dollar,
-    );
+  testWidgets('a past-name chip fills the name; present players are left out',
+      (tester) async {
+    final (repo, code) = await _newRoom(['Jake']);
+    await _pumpOffline(tester, repo, code,
+        store: _FakeStore(settled: [
+          _pastGame(['Jake', 'Amy', 'Bob']),
+          _pastGame(['Amy']),
+        ]));
+    await _openAddSheet(tester);
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        roomRepositoryProvider.overrideWithValue(repo),
-        hostSessionProvider
-            .overrideWith((ref) => HostSessionNotifier()..setCode(code)),
-        networkInfoProvider.overrideWithValue(_FakeNetworkInfoService()),
-        embeddedServerProvider.overrideWithValue(_UnbindableServer(repo)),
-        currencyPreferenceProvider.overrideWith(
-            () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
-        deviceCountryProvider.overrideWithValue('US'),
-        roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const HostScreen(),
-      ),
-    ));
-    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(ActionChip), findsNWidgets(2));
+    expect(find.widgetWithText(ActionChip, 'Jake'), findsNothing);
 
-    expect(find.byType(YourNumbersForm), findsNothing);
+    await _tapInSheet(tester, find.widgetWithText(ActionChip, 'Amy'));
+    expect(_fieldText(tester, 'ynName'), 'Amy');
 
-    final Finder add = find.byKey(const Key('addPlayerButton'));
-    await tester.scrollUntilVisible(add, 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(add);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('ynName')), 'Alice');
-    await tester.enterText(find.byKey(const Key('ynChips')), '1500');
+    await _fillAndSubmit(tester, chips: '900');
+    expect(repo.snapshot(code)!.players.last.name, 'Amy');
+    expect(find.widgetWithText(ActionChip, 'Amy'), findsNothing);
+    expect(find.widgetWithText(ActionChip, 'Bob'), findsOneWidget);
+  });
+
+  testWidgets('unreadable history just means no chips', (tester) async {
+    final (repo, code) = await _newRoom();
+    await _pumpOffline(tester, repo, code, store: _FakeStore(fails: true));
+    await _openAddSheet(tester);
+    expect(find.byType(YourNumbersForm), findsOneWidget);
+    expect(find.byType(ActionChip), findsNothing);
+  });
+
+  testWidgets('a duplicate add shows the error in the sheet', (tester) async {
+    final (repo, code) = await _newRoom(['Jake']);
+    await _pumpOffline(tester, repo, code);
+    await _openAddSheet(tester);
+
+    await _fillAndSubmit(tester, name: 'jake', chips: '100');
+    expect(
+        find.descendant(
+            of: find.byType(BottomSheet), matching: find.text('Name taken')),
+        findsOneWidget);
+    expect(_fieldText(tester, 'ynName'), 'jake');
+    expect(repo.snapshot(code)!.players, hasLength(1));
+
+    await _fillAndSubmit(tester, name: 'Amy');
+    expect(find.text('Name taken'), findsNothing);
+    expect(find.text('Added Amy'), findsOneWidget);
+  });
+
+  testWidgets('renaming from the edit sheet updates the roster and host name',
+      (tester) async {
+    final (repo, code) = await _newRoom(['Jake', 'Amy']);
+    final prefs = await SharedPreferences.getInstance();
+    await RoomDefaults(prefs).saveHostName('Jake');
+    await _pumpOffline(tester, repo, code);
+
+    await _openEditSheet(tester, 'Jake');
+    expect(find.text("Edit Jake's numbers"), findsOneWidget);
+    expect(find.text('NAME'), findsOneWidget);
+    await _fillAndSubmit(tester, name: '  Jacob ', chips: '1200');
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Jacob'), findsOneWidget);
+    expect(find.text('Jake'), findsNothing);
+    final p = repo.snapshot(code)!.players.first;
+    expect(p.name, 'Jacob');
+    expect(p.submission!.remainingChips, 1200);
+    expect(RoomDefaults(prefs).hostName, 'Jacob');
+  });
+
+  testWidgets('renaming someone else leaves the host name alone',
+      (tester) async {
+    final (repo, code) = await _newRoom(['Jake', 'Amy']);
+    final prefs = await SharedPreferences.getInstance();
+    await RoomDefaults(prefs).saveHostName('Jake');
+    await _pumpOffline(tester, repo, code);
+
+    await _openEditSheet(tester, 'Amy');
+    await _fillAndSubmit(tester, name: 'Amelia');
+    expect(repo.snapshot(code)!.players.last.name, 'Amelia');
+    expect(RoomDefaults(prefs).hostName, 'Jake');
+  });
+
+  testWidgets('renaming to a taken name keeps the sheet open with the error',
+      (tester) async {
+    final (repo, code) = await _newRoom(['Jake', 'Amy']);
+    await _pumpOffline(tester, repo, code);
+
+    await _openEditSheet(tester, 'Jake');
+    await _fillAndSubmit(tester, name: 'amy', chips: '1');
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(BottomSheet), matching: find.text('Name taken')),
+        findsOneWidget);
+    final p = repo.snapshot(code)!.players.first;
+    expect(p.name, 'Jake');
+    expect(p.submission!.remainingChips, 1000);
+  });
+
+  testWidgets('an empty name in the edit sheet does nothing', (tester) async {
+    final (repo, code) = await _newRoom(['Jake']);
+    await _pumpOffline(tester, repo, code);
+
+    await _openEditSheet(tester, 'Jake');
+    await _fillAndSubmit(tester, name: '  ', chips: '1');
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    final p = repo.snapshot(code)!.players.single;
+    expect(p.name, 'Jake');
+    expect(p.submission!.remainingChips, 1000);
+  });
+
+  testWidgets('the add sheet scrolls on a small phone with the keyboard open',
+      (tester) async {
+    _smallPhone(tester);
+    final (repo, code) = await _newRoom(['Jake']);
+    await _pumpOffline(tester, repo, code,
+        store: _FakeStore(settled: [
+          _pastGame([for (int i = 0; i < 8; i++) 'A rather long name $i'])
+        ]));
+    await _openAddSheet(tester);
+    // Clear of the home indicator before the keyboard comes up.
     await tester.ensureVisible(find.byKey(const Key('ynSubmit')));
-    await tester.tap(find.byKey(const Key('ynSubmit')));
     await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(find.byKey(const Key('ynSubmit'))).dy,
+        lessThanOrEqualTo(568 - 34));
 
-    expect(repo.snapshot(code)!.players.single.name, 'Alice');
-    expect(find.byType(YourNumbersForm), findsNothing);
+    await _openKeyboard(tester);
+    await tester.enterText(find.byKey(const Key('ynName')), 'jake');
+    await tester.enterText(find.byKey(const Key('ynChips')), '100');
+    await _submitFromBottomEdge(tester);
+    // The error below the button is scrolled above the keyboard.
+    expect(tester.getBottomLeft(find.text('Name taken')).dy,
+        lessThanOrEqualTo(568 - 320));
+
+    await _fillAndSubmit(tester, name: 'Amy');
+    // Back at the top for the next player.
+    expect(tester.getBottomLeft(find.text('Added Amy')).dy,
+        lessThanOrEqualTo(568 - 320));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the edit sheet scrolls on a small phone with the keyboard open',
+      (tester) async {
+    _smallPhone(tester);
+    final (repo, code) = await _newRoom(['Jake', 'Amy']);
+    await _pumpOffline(tester, repo, code);
+    await _openEditSheet(tester, 'Jake');
+    await _openKeyboard(tester);
+
+    await tester.enterText(find.byKey(const Key('ynName')), 'Amy');
+    await _submitFromBottomEdge(tester);
+    expect(tester.getBottomLeft(find.text('Name taken')).dy,
+        lessThanOrEqualTo(568 - 320));
+    expect(tester.takeException(), isNull);
   });
 }

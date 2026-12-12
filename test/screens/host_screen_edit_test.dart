@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:colorup/l10n/app_localizations.dart';
+import 'package:colorup/models/player.dart';
 import 'package:colorup/models/room.dart';
 import 'package:colorup/providers/app_providers.dart';
 import 'package:colorup/providers/currency_provider.dart';
@@ -28,10 +29,11 @@ class _ForbiddenServer extends ColorUpServer {
 class _RecordingStore implements RoomStore {
   final List<Room> saved = <Room>[];
   final List<String> deleted = <String>[];
+  final List<Room> settled = <Room>[];
   @override
   Future<Room?> loadActiveRoom() async => null;
   @override
-  Future<List<Room>> loadSettledRooms() async => <Room>[];
+  Future<List<Room>> loadSettledRooms() async => settled;
   @override
   Future<void> saveRoom(Room room) async => saved.add(room);
   @override
@@ -52,7 +54,8 @@ class _Harness {
   Room get saved => repo.snapshot(code)!;
 }
 
-Future<_Harness> _pump(WidgetTester tester) async {
+Future<_Harness> _pump(WidgetTester tester,
+    {List<String> pastNames = const <String>[]}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final store = _RecordingStore();
@@ -70,11 +73,24 @@ Future<_Harness> _pump(WidgetTester tester) async {
       code: code, name: 'Bob', buyInCount: 1, remainingChips: 500);
   await repo.settleRoom(code: code);
   store.saved.clear();
+  if (pastNames.isNotEmpty) {
+    store.settled.add(Room(
+      code: '9999',
+      createdAt: DateTime.utc(2026, 1, 1),
+      status: RoomStatus.settled,
+      config: repo.snapshot(code)!.config,
+      players: [
+        for (final String n in pastNames)
+          Player(name: n, joinedAt: DateTime.utc(2026, 1, 1)),
+      ],
+    ));
+  }
   final h = _Harness(repo, store, code);
 
   await tester.pumpWidget(ProviderScope(
     overrides: [
       roomRepositoryProvider.overrideWithValue(repo),
+      roomStoreProvider.overrideWithValue(store),
       embeddedServerProvider.overrideWithValue(h.server),
       currencyPreferenceProvider.overrideWith(
           () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
@@ -226,5 +242,56 @@ void main() {
     expect(h.returned, isTrue);
     expect(h.popped!.players[0].submission!.remainingChips, 1800);
     expect(h.saved.settlement!.transfers.single.amount, 16.0);
+  });
+
+  testWidgets('renaming then recalculating saves the new name', (tester) async {
+    final h = await _pump(tester);
+    await renameInSheet(tester, 'Alice', 'Alicia');
+    expect(find.text('Alicia'), findsOneWidget);
+    expect(h.saved.players[0].name, 'Alice');
+
+    await tester.tap(find.text('Recalculate'));
+    await tester.pumpAndSettle();
+
+    expect(h.returned, isTrue);
+    expect(h.saved.players[0].name, 'Alicia');
+    expect(h.saved.players[0].submission!.remainingChips, 1500);
+    expect(h.store.saved.single.players[0].name, 'Alicia');
+  });
+
+  testWidgets('back after only a rename asks to discard', (tester) async {
+    final h = await _pump(tester);
+    await renameInSheet(tester, 'Alice', 'Alicia');
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+
+    expect(h.saved.players[0].name, 'Alice');
+    expect(h.store.saved, isEmpty);
+  });
+
+  testWidgets('renaming the host in edit mode keeps the saved host name',
+      (tester) async {
+    await _pump(tester);
+    final prefs = await SharedPreferences.getInstance();
+    await RoomDefaults(prefs).saveHostName('Alice');
+    await renameInSheet(tester, 'Alice', 'Alicia');
+    expect(RoomDefaults(prefs).hostName, 'Alice');
+  });
+
+  testWidgets('edit mode suggests past names not already in the draft',
+      (tester) async {
+    await _pump(tester, pastNames: ['Alice', 'Bob', 'Carol']);
+    final Finder add = find.byKey(const Key('addPlayerButton'));
+    await tester.scrollUntilVisible(add, 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ActionChip), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, 'Carol'), findsOneWidget);
   });
 }

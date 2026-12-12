@@ -523,4 +523,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get buttonHideQr => 'Hide QR';
+
+  @override
+  String get playerNameLabel => 'Name';
+
+  @override
+  String addedToRoster(String name) {
+    return 'Added $name';
+  }
 }

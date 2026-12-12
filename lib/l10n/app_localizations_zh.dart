@@ -506,4 +506,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get buttonHideQr => '收起二维码';
+
+  @override
+  String get playerNameLabel => '姓名';
+
+  @override
+  String addedToRoster(String name) {
+    return '已添加 $name';
+  }
 }

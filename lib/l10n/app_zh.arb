@@ -152,5 +152,7 @@
   "dialogDiscardEditsBody": "原结果将保持不变。",
   "roomLabel": "房间",
   "buttonShowQr": "显示二维码",
-  "buttonHideQr": "收起二维码"
+  "buttonHideQr": "收起二维码",
+  "playerNameLabel": "姓名",
+  "addedToRoster": "已添加 {name}"
 }
