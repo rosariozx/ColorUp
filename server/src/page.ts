@@ -380,7 +380,7 @@ function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: Stats
   const { c, g, group } = cx;
   const top = `<div class="bar"><h2 class="ell">${esc(group.name)}</h2><div class="acts">${langLink(cx, [["season", s.season.id]])}</div></div>`;
   let body = seasonChips(cx, s);
-  if (!s.games.length) {
+  if (!s.games.length || !s.players.length) {
     body += `<div class="card empty">${esc(c.empty(s.season.name))}</div>`;
     if (lastLeader)
       body += hero(`${c.lastLeader} · ${lastLeader.season}`, lastLeader.player.name, lastLeader.player.netCents, g, "");
@@ -486,7 +486,7 @@ export async function publicPage(req: Request, env: Env, slug: string): Promise<
     return html(shell(c.htmlLang, `${player.name} · ${group.name}`, playerPage(cx, s, player)), 200, PUBLIC);
   }
   let lastLeader: { season: string; player: StatsPlayer } | null = null;
-  if (!s.games.length) {
+  if (!s.games.length || !s.players.length) {
     const prev = s.seasons[s.seasons.findIndex((x) => x.id === s.season.id) + 1];
     if (prev && s.seasons.some((x) => x.id === s.season.id)) {
       const ps = await getStats(env, group, prev.id);
