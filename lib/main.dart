@@ -20,6 +20,7 @@ Future<void> main() async {
 
   final container = ProviderContainer(
     overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
       localeProvider.overrideWith((_) => LocaleNotifier(prefs)),
       roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
       deviceCountryProvider.overrideWithValue(
@@ -50,10 +51,26 @@ Future<void> main() async {
     }
   }
 
+  // Heal anything unsent: on start and whenever the app returns to the front.
+  container.read(groupSyncProvider).run();
+  WidgetsBinding.instance.addObserver(_ResumeSync(container));
+
   runApp(
     UncontrolledProviderScope(
       container: container,
       child: const ColorUpApp(),
     ),
   );
+}
+
+class _ResumeSync with WidgetsBindingObserver {
+  final ProviderContainer _container;
+  _ResumeSync(this._container);
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _container.read(groupSyncProvider).run();
+    }
+  }
 }

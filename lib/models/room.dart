@@ -82,6 +82,10 @@ class Room {
   Settlement? settlement;
   DateTime? settledAt;
 
+  /// Whether this game is shared with the joined group. Null = default
+  /// (on for games settled after joining).
+  bool? addToGroup;
+
   Room({
     String? id,
     this.revision = 0,
@@ -92,6 +96,7 @@ class Room {
     required this.players,
     this.settlement,
     this.settledAt,
+    this.addToGroup,
   }) : id = id ?? legacyGameId(code, createdAt);
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -105,6 +110,7 @@ class Room {
         'config': config.toJson(),
         'players': players.map((p) => p.toJson()).toList(),
         'settlement': settlement?.toJson(),
+        if (addToGroup != null) 'addToGroup': addToGroup,
       };
 
   factory Room.fromJson(Map<String, Object?> j) {
@@ -123,6 +129,7 @@ class Room {
       settledAt: (j['settledAt'] as String?) == null
           ? null
           : DateTime.parse(j['settledAt'] as String),
+      addToGroup: j['addToGroup'] as bool?,
       config: RoomConfig.fromJson(j['config'] as Map<String, Object?>),
       players: (j['players'] as List<dynamic>)
           .map((p) => Player.fromJson(p as Map<String, Object?>))

@@ -39,9 +39,19 @@ class RoomRepository {
   final Random _rng;
   final RoomStore? _store;
 
-  RoomRepository({Random? rng, RoomStore? store})
+  /// Called (fire-and-forget) after a game is settled or a settled game is
+  /// changed. Must not throw.
+  final void Function()? onSettledChanged;
+
+  RoomRepository({Random? rng, RoomStore? store, this.onSettledChanged})
       : _rng = rng ?? Random(),
         _store = store;
+
+  void _notifySettled() {
+    try {
+      onSettledChanged?.call();
+    } catch (_) {}
+  }
 
   /// Insert a room loaded from disk into the in-memory map. Used during
   /// app boot to restore the active room without going through createRoom.
@@ -268,6 +278,7 @@ class RoomRepository {
       room.status = RoomStatus.settled;
       room.settledAt = DateTime.now();
       await _store?.markSettled(room);
+      _notifySettled();
       return result;
     });
   }
@@ -308,6 +319,7 @@ class RoomRepository {
     change(target);
     target.revision += 1;
     await _store?.saveRoom(target);
+    _notifySettled();
     return target;
   }
 
@@ -345,6 +357,7 @@ class RoomRepository {
             .toList(),
         settlement: edited.settlement,
         settledAt: original.settledAt,
+        addToGroup: original.addToGroup,
       );
       if (existing != null) _rooms[original.code] = result;
       // updateSettled's path: bump revision and save (settled rooms leave the

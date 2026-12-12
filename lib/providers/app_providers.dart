@@ -1,4 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/group_settings.dart';
+import '../services/group_sync.dart';
 import '../services/embedded_server.dart';
 import '../services/network_info.dart';
 import '../services/room_defaults.dart';
@@ -8,7 +12,40 @@ import '../services/room_store.dart';
 final roomStoreProvider = Provider<RoomStore>((ref) => RoomStore.create());
 
 final roomRepositoryProvider = Provider<RoomRepository>((ref) {
-  return RoomRepository(store: ref.read(roomStoreProvider));
+  return RoomRepository(
+    store: ref.read(roomStoreProvider),
+    onSettledChanged: () {
+      // Fire-and-forget; GroupSync.run never throws.
+      try {
+        ref.read(groupSyncProvider).run();
+      } catch (_) {}
+    },
+  );
+});
+
+/// Overridden in main() with the real instance.
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+  throw UnimplementedError(
+      'sharedPreferencesProvider must be overridden in main()');
+});
+
+final groupSettingsProvider = Provider<GroupSettings>(
+    (ref) => GroupSettings(ref.watch(sharedPreferencesProvider)));
+
+final httpClientProvider = Provider<http.Client>((ref) {
+  final c = http.Client();
+  ref.onDispose(c.close);
+  return c;
+});
+
+final groupSyncProvider = Provider<GroupSync>((ref) {
+  final sync = GroupSync(
+    client: ref.watch(httpClientProvider),
+    store: ref.watch(roomStoreProvider),
+    settings: ref.watch(groupSettingsProvider),
+  );
+  ref.onDispose(sync.dispose);
+  return sync;
 });
 
 final embeddedServerProvider = Provider<ColorUpServer>((ref) {
