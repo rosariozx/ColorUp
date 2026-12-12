@@ -1,4 +1,5 @@
 import { hashKey, isAdmin, newKey } from "./auth";
+import { ownerRoute } from "./owner";
 import { putGame } from "./games";
 import { allTimeRoute, appLinkPage, ownerViewRoute, publicPage } from "./page";
 import { statsRoute } from "./stats";
@@ -98,6 +99,10 @@ export default {
       return allTimeRoute(req, env, parts[1]!);
     if (isGet && (parts[0] === "j" || parts[0] === "o") && parts.length === 2)
       return appLinkPage(req, env, parts[1]!);
+    if (parts[0] === "api" && parts[1] === "g" && parts.length >= 4) {
+      const r = await ownerRoute(req, env, parts);
+      if (r) return r;
+    }
     return json({ error: "not found" }, 404);
   },
 } satisfies ExportedHandler<Env>;

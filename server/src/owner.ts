@@ -1,0 +1,293 @@
+import { hashKey, newKey, roleFor, type KeyRole } from "./auth";
+import { normName, playerKey } from "./names";
+import { localDate, previewMove, seasonsFor, todayIn, type ManualSeason } from "./seasons";
+import type { Env, GamePayload, GroupRow } from "./types";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+const MAX_BODY = 4096;
+
+type Body = Record<string, unknown>;
+
+async function readBody(req: Request): Promise<Body | Response> {
+  const declared = Number(req.headers.get("Content-Length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY) return json({ error: "too large" }, 413);
+  const text = await req.text();
+  if (new TextEncoder().encode(text).length > MAX_BODY) return json({ error: "too large" }, 413);
+  try {
+    const b = JSON.parse(text);
+    if (b && typeof b === "object" && !Array.isArray(b)) return b as Body;
+  } catch {
+    /* fall through */
+  }
+  return json({ error: "invalid json" }, 400);
+}
+
+function decode(s: string): string | null {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return null;
+  }
+}
+
+function validDate(s: unknown): s is string {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+const bumpStmt = (env: Env, groupId: string) =>
+  env.DB.prepare("UPDATE groups SET version = version + 1 WHERE id = ? AND changes() > 0").bind(groupId);
+
+/** Run one write plus the guarded version bump; returns rows changed by the write. */
+async function write(env: Env, groupId: string, stmt: D1PreparedStatement): Promise<number> {
+  const [r] = await env.DB.batch([stmt, bumpStmt(env, groupId)]);
+  return r!.meta.changes;
+}
+
+async function allAliases(env: Env, groupId: string): Promise<Map<string, string>> {
+  const r = await env.DB.prepare("SELECT from_key, to_key FROM aliases WHERE group_id = ?").bind(groupId).all<any>();
+  return new Map(r.results.map((a: any) => [a.from_key as string, a.to_key as string]));
+}
+
+async function liveGames(env: Env, groupId: string): Promise<GamePayload[]> {
+  const r = await env.DB.prepare("SELECT payload FROM games WHERE group_id = ? AND deleted_at IS NULL")
+    .bind(groupId)
+    .all<{ payload: string }>();
+  return r.results.map((x) => JSON.parse(x.payload) as GamePayload);
+}
+
+async function listPlayers(env: Env, group: GroupRow): Promise<Response> {
+  const [games, alias, hr] = await Promise.all([
+    liveGames(env, group.id),
+    allAliases(env, group.id),
+    env.DB.prepare("SELECT key, mode FROM hidden_players WHERE group_id = ?").bind(group.id).all<any>(),
+  ]);
+  const removed = new Set(hr.results.filter((h: any) => h.mode === "remove").map((h: any) => h.key as string));
+  games.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
+  const out = new Map<string, { key: string; name: string; games: number }>();
+  for (const g of games) {
+    const seen = new Set<string>();
+    for (const p of g.players) {
+      const raw = playerKey(p.name);
+      const k = alias.get(raw) ?? raw;
+      if (removed.has(k)) continue;
+      const e = out.get(k) ?? { key: k, name: p.name, games: 0 };
+      e.name = p.name; // newest spelling wins
+      if (!seen.has(k)) {
+        e.games++;
+        seen.add(k);
+      }
+      out.set(k, e);
+    }
+  }
+  return json([...out.values()].sort((a, b) => b.games - a.games || a.name.localeCompare(b.name)));
+}
+
+async function addSeason(req: Request, env: Env, group: GroupRow): Promise<Response> {
+  const b = await readBody(req);
+  if (b instanceof Response) return b;
+  const name = typeof b.name === "string" ? normName(b.name) : "";
+  if (name.length < 1 || name.length > 40) return json({ error: "bad name" }, 400);
+  if (!validDate(b.startsOn)) return json({ error: "bad startsOn" }, 400);
+  const startsOn = b.startsOn;
+
+  if (new URL(req.url).searchParams.get("preview") === "1") {
+    const [games, sr] = await Promise.all([
+      liveGames(env, group.id),
+      env.DB.prepare("SELECT id, name, starts_on FROM seasons WHERE group_id = ?").bind(group.id).all<any>(),
+    ]);
+    const manual = sr.results.map((r: any): ManualSeason => ({ id: r.id, name: r.name, startsOn: r.starts_on }));
+    const today = todayIn(group.tz);
+    const latest = games.reduce((m, x) => (localDate(x) > m ? localDate(x) : m), today);
+    const marker = { createdAt: `${today}T12:00:00.000Z`, tzOffsetMinutes: 0 };
+    const seasons = seasonsFor([...games, marker], manual, latest);
+    const moves = previewMove(games, startsOn, seasons).map((g) => ({
+      id: g.id,
+      date: localDate(g),
+      players: g.players.map((p) => p.name),
+    }));
+    return json({ moves });
+  }
+
+  const [ins] = await env.DB.batch([
+    env.DB.prepare("INSERT INTO seasons (group_id, name, starts_on) VALUES (?, ?, ?)").bind(group.id, name, startsOn),
+    bumpStmt(env, group.id),
+  ]);
+  return json({ id: `m${ins!.meta.last_row_id}`, name, startsOn });
+}
+
+async function addAlias(req: Request, env: Env, group: GroupRow): Promise<Response> {
+  const b = await readBody(req);
+  if (b instanceof Response) return b;
+  if (typeof b.from !== "string" || typeof b.to !== "string") return json({ error: "bad alias" }, 400);
+  const from = playerKey(b.from);
+  const to = playerKey(b.to);
+  if (!from || !to || from.length > 80 || to.length > 80) return json({ error: "bad alias" }, 400);
+  if (from === to) return json({ error: "same player" }, 400);
+  const alias = await allAliases(env, group.id);
+  let root = to;
+  for (let i = 0; i < 1000 && alias.has(root); i++) root = alias.get(root)!;
+  if (root === from) return json({ error: "cycle" }, 400);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE aliases SET to_key = ? WHERE group_id = ? AND to_key = ?").bind(root, group.id, from),
+    env.DB.prepare("INSERT OR REPLACE INTO aliases (group_id, from_key, to_key) VALUES (?, ?, ?)").bind(
+      group.id,
+      from,
+      root,
+    ),
+    bumpStmt(env, group.id),
+  ]);
+  return json({ from, to: root });
+}
+
+export async function ownerRoute(req: Request, env: Env, parts: string[]): Promise<Response | null> {
+  // parts: api g :slug ...rest
+  const slug = parts[2]!;
+  const rest = parts.slice(3);
+  const m = req.method;
+  const r0 = rest[0];
+  const n = rest.length;
+
+  type Handler = (role: KeyRole, group: GroupRow) => Promise<Response>;
+  let needOwner = true;
+  let h: Handler | null = null;
+  const id = n >= 2 ? decode(rest[1]!) : null;
+
+  if (r0 === "games" && n === 2 && m === "DELETE") {
+    h = async (_r, g) => {
+      const gid = (id ?? "").toLowerCase();
+      const row = await env.DB.prepare("SELECT deleted_at FROM games WHERE group_id = ? AND id = ?").bind(g.id, gid).first<any>();
+      if (!row) return json({ error: "not found" }, 404);
+      await write(
+        env,
+        g.id,
+        env.DB.prepare(
+          "UPDATE games SET deleted_at = ?, updated_at = ?, revision = revision + 1 WHERE group_id = ? AND id = ? AND deleted_at IS NULL",
+        ).bind(Date.now(), Date.now(), g.id, gid),
+      );
+      return json({ status: "deleted" });
+    };
+  } else if (r0 === "games" && n === 3 && m === "POST" && rest[2] === "restore") {
+    h = async (_r, g) => {
+      const gid = (id ?? "").toLowerCase();
+      const row = await env.DB.prepare("SELECT 1 FROM games WHERE group_id = ? AND id = ?").bind(g.id, gid).first();
+      if (!row) return json({ error: "not found" }, 404);
+      await write(
+        env,
+        g.id,
+        env.DB.prepare(
+          "UPDATE games SET deleted_at = NULL, updated_at = ?, revision = revision + 1 WHERE group_id = ? AND id = ? AND deleted_at IS NOT NULL",
+        ).bind(Date.now(), g.id, gid),
+      );
+      return json({ status: "restored" });
+    };
+  } else if (r0 === "games" && n === 3 && m === "POST" && rest[2] === "rebind") {
+    h = async (_r, g) => {
+      const b = await readBody(req);
+      if (b instanceof Response) return b;
+      if (typeof b.deviceId !== "string" || !b.deviceId || b.deviceId.length > 100)
+        return json({ error: "bad deviceId" }, 400);
+      const gid = (id ?? "").toLowerCase();
+      const row = await env.DB.prepare("SELECT 1 FROM games WHERE group_id = ? AND id = ?").bind(g.id, gid).first();
+      if (!row) return json({ error: "not found" }, 404);
+      await write(
+        env,
+        g.id,
+        env.DB.prepare("UPDATE games SET device_id = ?, updated_at = ? WHERE group_id = ? AND id = ? AND device_id != ?").bind(
+          b.deviceId,
+          Date.now(),
+          g.id,
+          gid,
+          b.deviceId,
+        ),
+      );
+      return json({ status: "rebound" });
+    };
+  } else if (r0 === "removed" && n === 1 && m === "GET") {
+    h = async (_r, g) => {
+      const r = await env.DB.prepare(
+        "SELECT id, deleted_at, payload FROM games WHERE group_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC",
+      )
+        .bind(g.id)
+        .all<any>();
+      return json(
+        r.results.map((x: any) => {
+          const p = JSON.parse(x.payload) as GamePayload;
+          return { id: x.id, createdAt: p.createdAt, date: localDate(p), deletedAt: x.deleted_at, players: p.players.map((q) => q.name) };
+        }),
+      );
+    };
+  } else if (r0 === "seasons" && n === 1 && m === "POST") {
+    h = (_r, g) => addSeason(req, env, g);
+  } else if (r0 === "seasons" && n === 2 && m === "DELETE") {
+    h = async (_r, g) => {
+      const m2 = /^m?(\d{1,10})$/.exec(id ?? "");
+      if (!m2) return json({ error: "not found" }, 404);
+      const c = await write(env, g.id, env.DB.prepare("DELETE FROM seasons WHERE group_id = ? AND id = ?").bind(g.id, Number(m2[1])));
+      return c ? json({ status: "deleted" }) : json({ error: "not found" }, 404);
+    };
+  } else if (r0 === "players" && n === 1 && m === "GET") {
+    needOwner = false;
+    h = (_r, g) => listPlayers(env, g);
+  } else if (r0 === "players" && n === 3 && rest[2] === "hide" && (m === "POST" || m === "DELETE")) {
+    h = async (_r, g) => {
+      const raw = id === null ? "" : playerKey(id);
+      if (!raw) return json({ error: "bad key" }, 400);
+      const alias = await allAliases(env, g.id);
+      const key = alias.get(raw) ?? raw;
+      if (m === "DELETE") {
+        await write(env, g.id, env.DB.prepare("DELETE FROM hidden_players WHERE group_id = ? AND key = ?").bind(g.id, key));
+        return json({ status: "unhidden", key });
+      }
+      const b = await readBody(req);
+      if (b instanceof Response) return b;
+      if (b.mode !== "remove" && b.mode !== "anonymise") return json({ error: "bad mode" }, 400);
+      await write(
+        env,
+        g.id,
+        env.DB.prepare("INSERT INTO hidden_players (group_id, key, mode) VALUES (?, ?, ?) ON CONFLICT(group_id, key) DO UPDATE SET mode = excluded.mode WHERE mode != excluded.mode").bind(
+          g.id,
+          key,
+          b.mode,
+        ),
+      );
+      return json({ status: "hidden", key, mode: b.mode });
+    };
+  } else if (r0 === "aliases" && n === 1 && m === "POST") {
+    h = (_r, g) => addAlias(req, env, g);
+  } else if (r0 === "aliases" && n === 2 && m === "DELETE") {
+    h = async (_r, g) => {
+      const from = id === null ? "" : playerKey(id);
+      const c = await write(env, g.id, env.DB.prepare("DELETE FROM aliases WHERE group_id = ? AND from_key = ?").bind(g.id, from));
+      return c ? json({ status: "deleted" }) : json({ error: "not found" }, 404);
+    };
+  } else if (r0 === "settings" && n === 1 && m === "PUT") {
+    h = async (_r, g) => {
+      const b = await readBody(req);
+      if (b instanceof Response) return b;
+      if (typeof b.public !== "boolean") return json({ error: "bad public" }, 400);
+      const v = b.public ? 1 : 0;
+      await write(env, g.id, env.DB.prepare("UPDATE groups SET public = ? WHERE id = ? AND public != ?").bind(v, g.id, v));
+      return json({ public: b.public });
+    };
+  } else if (r0 === "group-key" && n === 1 && m === "POST") {
+    h = async (_r, g) => {
+      const groupKey = newKey();
+      await env.DB.prepare("UPDATE groups SET group_key_hash = ?, version = version + 1 WHERE id = ?")
+        .bind(await hashKey(groupKey), g.id)
+        .run();
+      return json({ groupKey, join: `${new URL(req.url).origin}/j/${g.slug}#${groupKey}` });
+    };
+  }
+  if (!h) return null;
+
+  const group = await env.DB.prepare("SELECT * FROM groups WHERE slug = ?").bind(slug).first<GroupRow>();
+  if (!group) return json({ error: "not found" }, 404);
+  const role = await roleFor(req, group);
+  if (role === null) return json({ error: "unauthorized" }, 401);
+  if (needOwner && role !== "owner") return json({ error: "forbidden" }, 403);
+  return h(role, group);
+}

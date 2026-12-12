@@ -1,0 +1,264 @@
+import { SELF, env } from "cloudflare:test";
+import { beforeEach, describe, expect, it } from "vitest";
+import { resetRateLimit } from "../src/index";
+import type { GamePayload } from "../src/types";
+import { gameId } from "./fixtures";
+
+const ADMIN = { Authorization: "Bearer test-admin", "Content-Type": "application/json" };
+const auth = (k: string) => ({ Authorization: `Bearer ${k}`, "Content-Type": "application/json" });
+
+async function mk(slug: string) {
+  const r = await SELF.fetch("https://h.test/api/admin/groups", {
+    method: "POST",
+    headers: ADMIN,
+    body: JSON.stringify({ slug, name: "Club", currency: "dollar", tz: "Asia/Taipei" }),
+  });
+  const b = (await r.json()) as any;
+  const row = await env.DB.prepare("SELECT id FROM groups WHERE slug = ?").bind(slug).first<any>();
+  return { ...b, id: row.id as string, slug };
+}
+function game(n: number, createdAt: string, rows: [string, number][]): GamePayload {
+  return {
+    schema: 1, id: gameId(n), code: "X", createdAt, tzOffsetMinutes: 480, clientRevision: 1,
+    config: { startingAmount: 50, chipsPerUnit: 100 },
+    players: rows.map(([name, c]) => ({ name, buyInCount: 1, remainingChips: 5000 + c, netCents: c })),
+  };
+}
+async function upload(k: any, p: GamePayload, device = "dev-1") {
+  return SELF.fetch(`https://h.test/api/g/${k.slug}/games/${p.id}`, {
+    method: "PUT",
+    headers: { ...auth(k.groupKey), "X-Device-Id": device },
+    body: JSON.stringify(p),
+  });
+}
+const call = (k: any, method: string, path: string, key: string | null, body?: unknown) =>
+  SELF.fetch(`https://h.test/api/g/${k.slug}${path}`, {
+    method,
+    headers: key ? auth(key) : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+const stats = async (k: any, q = "?season=2027") => (await (await SELF.fetch(`https://h.test/api/g/${k.slug}/stats${q}`)).json()) as any;
+const version = async (k: any) => (await env.DB.prepare("SELECT version v FROM groups WHERE id = ?").bind(k.id).first<any>()).v as number;
+
+const G1 = () => game(1, "2027-01-03T12:00:00Z", [["Alice", 1000], ["Bob", -1000]]);
+const G2 = () => game(2, "2027-01-10T12:00:00Z", [["Alice", 500], ["Bob", -500]]);
+
+beforeEach(() => resetRateLimit());
+
+describe("auth matrix", () => {
+  it("401 without/bad key, 403 group key, 404 unknown slug", async () => {
+    const k = await mk("ow-auth");
+    const endpoints: [string, string, unknown?][] = [
+      ["DELETE", `/games/${gameId(1)}`],
+      ["POST", `/games/${gameId(1)}/restore`],
+      ["GET", "/removed"],
+      ["POST", `/games/${gameId(1)}/rebind`, { deviceId: "x" }],
+      ["POST", "/seasons", { name: "S", startsOn: "2027-06-01" }],
+      ["DELETE", "/seasons/m1"],
+      ["POST", "/aliases", { from: "a", to: "b" }],
+      ["DELETE", "/aliases/a"],
+      ["POST", "/players/a/hide", { mode: "remove" }],
+      ["DELETE", "/players/a/hide"],
+      ["PUT", "/settings", { public: false }],
+      ["POST", "/group-key"],
+    ];
+    for (const [m, p, b] of endpoints) {
+      expect((await call(k, m, p, null, b)).status, `${m} ${p} none`).toBe(401);
+      expect((await call(k, m, p, "bad", b)).status, `${m} ${p} bad`).toBe(401);
+      expect((await call(k, m, p, k.groupKey, b)).status, `${m} ${p} group`).toBe(403);
+    }
+    expect((await call(k, "GET", "/players", null)).status).toBe(401);
+    expect((await call(k, "GET", "/players", k.groupKey)).status).toBe(200);
+    const r = await SELF.fetch("https://h.test/api/g/nope-none/removed", { headers: auth(k.ownerKey) });
+    expect(r.status).toBe(404);
+  });
+});
+
+describe("games", () => {
+  it("delete tombstones, hides from stats immediately; restore brings it back", async () => {
+    const k = await mk("ow-del");
+    await upload(k, G1());
+    await upload(k, G2());
+    expect((await stats(k)).totals.games).toBe(2);
+    const v0 = await version(k);
+    expect((await call(k, "DELETE", `/games/${gameId(1)}`, k.ownerKey)).status).toBe(200);
+    expect(await version(k)).toBe(v0 + 1);
+    expect((await stats(k)).totals.games).toBe(1);
+    const rem = (await (await call(k, "GET", "/removed", k.ownerKey)).json()) as any[];
+    expect(rem.map((x) => x.id)).toEqual([gameId(1)]);
+    // device re-upload is told it is deleted
+    expect(((await (await upload(k, { ...G1(), clientRevision: 2 })).json()) as any).status).toBe("deleted");
+    // idempotent: no bump
+    const v1 = await version(k);
+    await call(k, "DELETE", `/games/${gameId(1)}`, k.ownerKey);
+    expect(await version(k)).toBe(v1);
+    expect((await call(k, "POST", `/games/${gameId(1)}/restore`, k.ownerKey)).status).toBe(200);
+    expect((await stats(k)).totals.games).toBe(2);
+    expect(((await (await call(k, "GET", "/removed", k.ownerKey)).json()) as any[]).length).toBe(0);
+    expect((await call(k, "DELETE", `/games/${gameId(9)}`, k.ownerKey)).status).toBe(404);
+    expect((await call(k, "POST", `/games/${gameId(9)}/restore`, k.ownerKey)).status).toBe(404);
+  });
+
+  it("rebind lets a new device replace the game", async () => {
+    const k = await mk("ow-rebind");
+    await upload(k, G1(), "dev-1");
+    expect((await upload(k, { ...G1(), clientRevision: 2 }, "dev-2")).status).toBe(409);
+    const v0 = await version(k);
+    expect((await call(k, "POST", `/games/${gameId(1)}/rebind`, k.ownerKey, { deviceId: "dev-2" })).status).toBe(200);
+    expect(await version(k)).toBe(v0 + 1);
+    const r = await upload(k, { ...game(1, "2027-01-03T12:00:00Z", [["Zed", 700], ["Bob", -700]]), clientRevision: 2 }, "dev-2");
+    expect(((await r.json()) as any).status).toBe("replaced");
+    expect((await stats(k)).players.map((p: any) => p.name)).toEqual(["Zed", "Bob"]);
+    expect((await call(k, "POST", `/games/${gameId(9)}/rebind`, k.ownerKey, { deviceId: "d" })).status).toBe(404);
+    expect((await call(k, "POST", `/games/${gameId(1)}/rebind`, k.ownerKey, {})).status).toBe(400);
+  });
+});
+
+describe("seasons", () => {
+  it("preview does not write; add reflects in stats immediately; delete too", async () => {
+    const k = await mk("ow-season");
+    await upload(k, G1());
+    await upload(k, G2());
+    expect((await stats(k, "?season=2027")).totals.games).toBe(2);
+    const v0 = await version(k);
+    const pv = (await (await call(k, "POST", "/seasons?preview=1", k.ownerKey, { name: "Spring", startsOn: "2027-01-08" })).json()) as any;
+    expect(pv.moves).toEqual([{ id: gameId(2), date: "2027-01-10", players: ["Alice", "Bob"] }]);
+    expect(await version(k)).toBe(v0);
+    expect((await env.DB.prepare("SELECT count(*) c FROM seasons").first<any>()).c).toBe(0);
+
+    const r = await call(k, "POST", "/seasons", k.ownerKey, { name: "  Spring ", startsOn: "2027-01-08" });
+    const s = (await r.json()) as any;
+    expect(s).toMatchObject({ name: "Spring", startsOn: "2027-01-08" });
+    expect(s.id).toMatch(/^m\d+$/);
+    expect(await version(k)).toBe(v0 + 1);
+    expect((await stats(k, "?season=2027")).totals.games).toBe(1);
+    expect((await stats(k, `?season=${s.id}`)).totals.games).toBe(1);
+
+    expect((await call(k, "DELETE", `/seasons/${s.id}`, k.ownerKey)).status).toBe(200);
+    expect((await stats(k, "?season=2027")).totals.games).toBe(2);
+    expect((await call(k, "DELETE", `/seasons/${s.id}`, k.ownerKey)).status).toBe(404);
+  });
+
+  it("validates name and date", async () => {
+    const k = await mk("ow-season-bad");
+    for (const b of [
+      { name: "", startsOn: "2027-01-01" },
+      { name: "x".repeat(41), startsOn: "2027-01-01" },
+      { name: "ok", startsOn: "2027-02-30" },
+      { name: "ok", startsOn: "27-1-1" },
+      { name: "ok" },
+    ])
+      expect((await call(k, "POST", "/seasons", k.ownerKey, b)).status).toBe(400);
+  });
+});
+
+describe("aliases", () => {
+  it("merges names in stats immediately; chain flattens; cycle rejected", async () => {
+    const k = await mk("ow-alias");
+    await upload(k, G1());
+    await upload(k, game(2, "2027-01-10T12:00:00Z", [["Al", 500], ["Bob", -500]]));
+    expect((await stats(k)).players.length).toBe(3);
+    const v0 = await version(k);
+    expect((await call(k, "POST", "/aliases", k.ownerKey, { from: "Al", to: "alice" })).status).toBe(200);
+    expect(await version(k)).toBe(v0 + 1);
+    const st = await stats(k);
+    expect(st.players.map((p: any) => p.key).sort()).toEqual(["alice", "bob"]);
+    expect(st.players.find((p: any) => p.key === "alice").games).toBe(2);
+
+    // a -> b -> c stored as a->c, b->c
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "a", to: "b" });
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "b", to: "c" });
+    const rows = (await env.DB.prepare("SELECT from_key f, to_key t FROM aliases WHERE group_id = ? AND from_key IN ('a','b') ORDER BY f").bind(k.id).all<any>()).results;
+    expect(rows).toEqual([{ f: "a", t: "c" }, { f: "b", t: "c" }]);
+    // to that already aliases is followed
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "z", to: "a" });
+    expect((await env.DB.prepare("SELECT to_key t FROM aliases WHERE group_id = ? AND from_key = 'z'").bind(k.id).first<any>()).t).toBe("c");
+
+    expect((await call(k, "POST", "/aliases", k.ownerKey, { from: "c", to: "a" })).status).toBe(400);
+    expect((await call(k, "POST", "/aliases", k.ownerKey, { from: "c", to: "c" })).status).toBe(400);
+    expect((await call(k, "POST", "/aliases", k.ownerKey, { from: "Q", to: " q " })).status).toBe(400);
+
+    const v1 = await version(k);
+    expect((await call(k, "DELETE", "/aliases/Al", k.ownerKey)).status).toBe(200);
+    expect(await version(k)).toBe(v1 + 1);
+    expect((await stats(k)).players.length).toBe(3);
+    expect((await call(k, "DELETE", "/aliases/Al", k.ownerKey)).status).toBe(404);
+  });
+});
+
+describe("hide", () => {
+  it("remove / anonymise reflect immediately; follows aliases; unhide restores", async () => {
+    const k = await mk("ow-hide");
+    await upload(k, G1());
+    await upload(k, game(2, "2027-01-10T12:00:00Z", [["Al", 500], ["Bob", -500]]));
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "al", to: "alice" });
+    const v0 = await version(k);
+    // hidden key is the alias-resolved one, even when addressed via the alias, URL-encoded
+    const r = await call(k, "POST", `/players/${encodeURIComponent("Al")}/hide`, k.ownerKey, { mode: "remove" });
+    expect(((await r.json()) as any).key).toBe("alice");
+    expect(await version(k)).toBe(v0 + 1);
+    expect((await stats(k)).players.map((p: any) => p.name)).toEqual(["Bob"]);
+    expect((await env.DB.prepare("SELECT key FROM hidden_players WHERE group_id = ?").bind(k.id).first<any>()).key).toBe("alice");
+
+    await call(k, "POST", "/players/alice/hide", k.ownerKey, { mode: "anonymise" });
+    expect((await stats(k)).players.map((p: any) => p.name).sort()).toEqual(["Bob", "Player 1"]);
+    // same mode again: no bump
+    const v1 = await version(k);
+    await call(k, "POST", "/players/alice/hide", k.ownerKey, { mode: "anonymise" });
+    expect(await version(k)).toBe(v1);
+
+    expect((await call(k, "DELETE", "/players/alice/hide", k.ownerKey)).status).toBe(200);
+    expect((await stats(k)).players.map((p: any) => p.name).sort()).toEqual(["Al", "Bob"]);
+    expect((await call(k, "POST", "/players/alice/hide", k.ownerKey, { mode: "nope" })).status).toBe(400);
+  });
+});
+
+describe("players list", () => {
+  it("aliases applied, removed excluded, anonymised shown by real name", async () => {
+    const k = await mk("ow-players");
+    await upload(k, G1());
+    await upload(k, game(2, "2027-01-10T12:00:00Z", [["Al", 500], ["Bob", -500], ["Cy", 0]]));
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "al", to: "alice" });
+    await call(k, "POST", "/players/cy/hide", k.ownerKey, { mode: "remove" });
+    await call(k, "POST", "/players/bob/hide", k.ownerKey, { mode: "anonymise" });
+    const list = (await (await call(k, "GET", "/players", k.groupKey)).json()) as any[];
+    expect(list).toEqual([
+      { key: "alice", name: "Al", games: 2 },
+      { key: "bob", name: "Bob", games: 2 },
+    ]);
+  });
+});
+
+describe("settings and group key", () => {
+  it("public off needs a key, /s/ 404, and takes effect immediately", async () => {
+    const k = await mk("ow-pub");
+    await upload(k, G1());
+    expect((await SELF.fetch("https://h.test/s/ow-pub")).status).toBe(200);
+    const v0 = await version(k);
+    expect((await call(k, "PUT", "/settings", k.ownerKey, { public: false })).status).toBe(200);
+    expect(await version(k)).toBe(v0 + 1);
+    expect((await SELF.fetch("https://h.test/api/g/ow-pub/stats")).status).toBe(401);
+    expect((await call(k, "GET", "/stats", k.groupKey)).status).toBe(200);
+    expect((await SELF.fetch("https://h.test/s/ow-pub")).status).toBe(404);
+    expect((await call(k, "PUT", "/settings", k.ownerKey, { public: "no" })).status).toBe(400);
+    await call(k, "PUT", "/settings", k.ownerKey, { public: true });
+    expect((await SELF.fetch("https://h.test/s/ow-pub")).status).toBe(200);
+  });
+
+  it("group-key reset: old key 401, new key works, join URL", async () => {
+    const k = await mk("ow-gk");
+    const r = await call(k, "POST", "/group-key", k.ownerKey);
+    const b = (await r.json()) as any;
+    expect(b.join).toBe(`https://h.test/j/ow-gk#${b.groupKey}`);
+    expect(b.groupKey).not.toBe(k.groupKey);
+    expect((await call(k, "GET", "/players", k.groupKey)).status).toBe(401);
+    expect((await call(k, "GET", "/players", b.groupKey)).status).toBe(200);
+    expect((await call(k, "GET", "/removed", k.ownerKey)).status).toBe(200);
+  });
+
+  it("rejects oversized bodies", async () => {
+    const k = await mk("ow-big");
+    const r = await call(k, "POST", "/aliases", k.ownerKey, { from: "a", to: "x".repeat(5000) });
+    expect(r.status).toBe(413);
+  });
+});
