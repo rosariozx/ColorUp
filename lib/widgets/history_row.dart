@@ -22,7 +22,7 @@ class HistoryRow extends StatelessWidget {
     final palette = theme.extension<AppPalette>()!;
     final symbol = room.config.currencySymbol;
     final summary = resultSummary(room);
-    final settledDate = room.settledAt ?? room.createdAt;
+    final settledDate = (room.settledAt ?? room.createdAt).toLocal();
 
     final String potText =
         '${symbol.glyph}${summary.potMoney.toStringAsFixed(0)}';

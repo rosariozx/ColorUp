@@ -24,7 +24,7 @@ class ResultBody extends StatelessWidget {
     final transfers = room.settlement!.transfers;
     final double maxAbs = cards.fold<double>(
         0, (m, c) => c.netMoney.abs() > m ? c.netMoney.abs() : m);
-    final String dateLabel = _formatDate(room.createdAt);
+    final String dateLabel = _formatDate(room.createdAt.toLocal());
     final String configLabel = t.configPillLabel(
         room.config.startingAmount,
         '${symbol.glyph}${(room.config.startingAmount / room.config.chipsPerUnit).toStringAsFixed(0)}');

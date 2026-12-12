@@ -35,8 +35,9 @@ class ResultShareCard extends StatelessWidget {
         0, (m, c) => c.netMoney.abs() > m ? c.netMoney.abs() : m);
 
     String two(int n) => n.toString().padLeft(2, '0');
+    final DateTime created = room.createdAt.toLocal();
     final String dateLabel =
-        '${two(room.createdAt.month)}/${two(room.createdAt.day)} ${two(room.createdAt.hour)}:${two(room.createdAt.minute)}';
+        '${two(created.month)}/${two(created.day)} ${two(created.hour)}:${two(created.minute)}';
     final String configLabel = t.configPillLabel(
       room.config.startingAmount,
       '${symbol.glyph}${(room.config.startingAmount / room.config.chipsPerUnit).toStringAsFixed(0)}',
