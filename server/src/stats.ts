@@ -4,16 +4,7 @@ import { playerKey } from "./names";
 import { currentSeason, localDate, seasonOf, seasonsFor, todayIn, type ManualSeason, type Season } from "./seasons";
 import type { Env, GamePayload, GroupRow } from "./types";
 
-const PALETTE = ["#5B5BD6", "#0E9F9B", "#D97706", "#DB2777", "#0284C7", "#7C3AED", "#65A30D", "#DC2626"];
-
-export function colorFor(key: string): string {
-  let h = 0x811c9dc5;
-  for (const b of new TextEncoder().encode(key)) {
-    h ^= b;
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return PALETTE[h % 8]!;
-}
+export const PALETTE = ["#5B5BD6", "#0E9F9B", "#D97706", "#DB2777", "#0284C7", "#7C3AED", "#65A30D", "#DC2626"];
 
 export interface AliasRow { from_key: string; to_key: string }
 export interface HiddenRow { key: string; mode: "remove" | "anonymise" }
@@ -108,6 +99,18 @@ export function computeStats(
     return n ? `anon:${n}` : k;
   };
 
+  // Ruling R11: colour slot = order of first appearance across the whole history (oldest game first,
+  // payload order within a game), cycling the palette. Removed players take no slot.
+  const slot = new Map<string, number>();
+  for (const g of ordered)
+    for (const p of g.players) {
+      const k = realKey(p.name);
+      if (hide.get(k) === "remove") continue;
+      const out = resolve(p.name);
+      if (!slot.has(out)) slot.set(out, slot.size);
+    }
+  const colorOf = (k: string) => PALETTE[(slot.get(k) ?? 0) % PALETTE.length]!;
+
   const all = seasonId === "all";
   const inScope = ordered.filter((g) => all || seasonOf(g, seasons) === seasonId);
 
@@ -156,7 +159,7 @@ export function computeStats(
     return {
       key: r.key,
       name: r.name,
-      color: colorFor(r.key),
+      color: colorOf(r.key),
       games: nets.length,
       netCents: run,
       buyIns: r.appearances.reduce((s, a) => s + a.buyIns, 0),

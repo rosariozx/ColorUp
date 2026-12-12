@@ -89,7 +89,7 @@ export const T: Record<Lang, Copy> = {
     streak: "Streak",
     streakv: (s) => s || "–",
     recent: "Recent games",
-    gl: (n) => n + " buy-ins",
+    gl: (n) => (n === 1 ? "1 buy-in" : n + " buy-ins"),
     np: (n) => n + " players",
     all: "All-time",
     allLead: "All-time leader",
@@ -137,7 +137,7 @@ export const T: Record<Lang, Copy> = {
     bi: "买入",
     best: "最佳一晚",
     worst: "最差一晚",
-    streak: "连胜",
+    streak: "连续",
     streakv: (s) => (s ? `${s.slice(1)} ${s[0] === "W" ? "连胜" : "连败"}` : "–"),
     recent: "最近牌局",
     gl: (n) => "买入 " + n + " 次",
@@ -162,12 +162,26 @@ export const T: Record<Lang, Copy> = {
   },
 };
 
-/** `lang` query wins; otherwise the first Accept-Language tag decides (zh* → zh). */
+/**
+ * `lang` query wins. Otherwise Accept-Language with q-values: zh when its best q is > 0 and at least
+ * en's best q; on a tie the one listed first wins.
+ */
 export function pickLang(url: URL, req: Request): Lang {
   const q = url.searchParams.get("lang");
   if (q === "zh" || q === "en") return q;
-  const first = (req.headers.get("Accept-Language") ?? "").split(",")[0]!.trim().toLowerCase();
-  return first.startsWith("zh") ? "zh" : "en";
+  const best: Record<Lang, { q: number; pos: number }> = { zh: { q: 0, pos: Infinity }, en: { q: 0, pos: Infinity } };
+  (req.headers.get("Accept-Language") ?? "").split(",").forEach((part, pos) => {
+    const [tag, ...params] = part.trim().toLowerCase().split(";");
+    const lang: Lang | null = tag === "zh" || tag!.startsWith("zh-") ? "zh" : tag === "en" || tag!.startsWith("en-") ? "en" : null;
+    if (!lang) return;
+    const qp = params.map((x) => x.trim()).find((x) => x.startsWith("q="));
+    const qv = qp === undefined ? 1 : Number(qp.slice(2));
+    if (!Number.isFinite(qv) || qv <= 0) return;
+    if (qv > best[lang].q) best[lang] = { q: qv, pos }; // equal q keeps the earlier entry
+  });
+  const { zh, en } = best;
+  if (zh.q === 0) return "en";
+  return zh.q > en.q || (zh.q === en.q && zh.pos < en.pos) ? "zh" : "en";
 }
 
 /** Bilingual "open in the app" page copy (shown in both languages at once). */

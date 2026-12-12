@@ -4,7 +4,8 @@ import { getStats, type Stats, type StatsPlayer } from "./stats";
 import type { Env, GroupRow } from "./types";
 
 // ---------------------------------------------------------------------------
-// Owner all-time links: base64url(HMAC-SHA256(secret, "slug|exp")) + "." + exp
+// Owner all-time links: base64url(HMAC-SHA256(secret, "slug|ownerKeyHash|exp")) + "." + exp.
+// Binding the owner key hash means rotating the owner key revokes every outstanding link.
 // ---------------------------------------------------------------------------
 
 export const OWNER_VIEW_TTL = 15 * 60;
@@ -16,17 +17,18 @@ const b64url = (buf: ArrayBuffer) => {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
-export async function ownerToken(secret: string, slug: string, exp: number): Promise<string> {
+export async function ownerToken(secret: string, slug: string, ownerKeyHash: string, exp: number): Promise<string> {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
   ]);
-  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${slug}|${exp}`));
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${slug}|${ownerKeyHash}|${exp}`));
   return `${b64url(sig)}.${exp}`;
 }
 
 export async function verifyOwnerToken(
   secret: string | undefined,
   slug: string,
+  ownerKeyHash: string,
   token: string | null,
   nowSeconds = Math.floor(Date.now() / 1000),
 ): Promise<boolean> {
@@ -36,7 +38,7 @@ export async function verifyOwnerToken(
   const exp = Number(m[1]);
   // Small allowance for clock skew; anything further out was not minted by us.
   if (exp <= nowSeconds || exp > nowSeconds + OWNER_VIEW_TTL + 60) return false;
-  return safeEqual(await ownerToken(secret, slug, exp), token);
+  return safeEqual(await ownerToken(secret, slug, ownerKeyHash, exp), token);
 }
 
 const json = (body: unknown, status = 200) =>
@@ -55,7 +57,7 @@ export async function ownerViewRoute(req: Request, env: Env, slug: string): Prom
   if (role !== "owner") return json({ error: "forbidden" }, 403);
   if (!env.OWNER_VIEW_SECRET) return json({ error: "owner view not configured" }, 503);
   const exp = Math.floor(Date.now() / 1000) + OWNER_VIEW_TTL;
-  const token = await ownerToken(env.OWNER_VIEW_SECRET, group.slug, exp);
+  const token = await ownerToken(env.OWNER_VIEW_SECRET, group.slug, group.owner_key_hash, exp);
   return json({ url: `${new URL(req.url).origin}/s/${group.slug}/all?t=${token}` });
 }
 
@@ -449,7 +451,7 @@ function allTimePage(cx: Ctx, s: Stats, token: string): string {
     if (v === undefined) return `<td class="c x">–</td>`;
     const a = Math.min(1, Math.abs(v) / amax);
     const bg = v >= 0 ? `rgba(7,150,105,${(0.08 + a * 0.5).toFixed(3)})` : `rgba(225,29,72,${(0.08 + a * 0.5).toFixed(3)})`;
-    return `<td class="c" style="background:${bg}">${compact(v, "")}</td>`;
+    return `<td class="c" style="background:${bg}">${v === 0 ? "0" : compact(v, "")}</td>`;
   };
   const head = `<tr><th></th>${cols.map((x) => `<th>${esc(x.name)}</th>`).join("")}<th>${esc(c.allCol)}</th></tr>`;
   const rows = s.players
@@ -502,7 +504,7 @@ export async function allTimeRoute(req: Request, env: Env, slug: string): Promis
   const token = url.searchParams.get("t");
   const group = await groupBySlug(env, slug);
   if (!group) return notFound(c);
-  if (!(await verifyOwnerToken(env.OWNER_VIEW_SECRET, group.slug, token))) return forbidden(c);
+  if (!(await verifyOwnerToken(env.OWNER_VIEW_SECRET, group.slug, group.owner_key_hash, token))) return forbidden(c);
   const s = await getStats(env, group, "all");
   if (!s) return notFound(c);
   const cx: Ctx = { c, lang, g: glyphOf(group.currency), group };

@@ -2,7 +2,7 @@ import { SELF, env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetRateLimit } from "../src/index";
 import { todayIn } from "../src/seasons";
-import { colorFor, computeStats } from "../src/stats";
+import { PALETTE, computeStats } from "../src/stats";
 import { seasonsFor } from "../src/seasons";
 import type { GamePayload } from "../src/types";
 import { earlierSeasons, gameId, season2027 } from "./fixtures";
@@ -65,9 +65,16 @@ describe("computeStats fixture", () => {
     expect(s.totals.movedCents).toBe(pos);
   });
   it("colour is deterministic FNV-1a mod 8 into the palette", () => {
-    expect(colorFor("alice")).toBe(colorFor("alice"));
-    expect(colorFor("alice")).toMatch(/^#[0-9A-F]{6}$/);
-    expect(by(s, "Alice").color).toBe(colorFor("alice"));
+    // R11: colour slot = order of first appearance across all games, cycling the palette.
+    expect(["Alice", "Sam", "Priya", "Marcus", "Leo", "Nina"].map((n) => by(s, n).color)).toEqual(PALETTE.slice(0, 6));
+    expect(by(s, "Alice").color).toBe("#5B5BD6");
+    // Colours are stable across seasons and all-time.
+    const all = calc([...earlierSeasons(), ...season2027()], "all");
+    const y25 = calc([...earlierSeasons(), ...season2027()], "2025");
+    for (const n of ["Alice", "Sam", "Nina"]) {
+      expect(by(all, n).color).toBe(by(s, n).color);
+      expect(by(y25, n).color).toBe(by(s, n).color);
+    }
   });
 });
 
@@ -87,6 +94,12 @@ describe("computeStats rules", () => {
     expect(by(two, "A").streak).toBe("W2");
     expect(by(two, "B").streak).toBe("L2");
   });
+  it("colours cycle after 8 players; a later season keeps earlier slots", () => {
+    const names = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"];
+    const s = calc([g(1, 1, names.map((n) => [n, 0] as [string, number])), g(2, 2, [["P9", 100], ["P1", -100]])], "2027");
+    expect(by(s, "P9").color).toBe(PALETTE[0]);
+    expect(by(s, "P8").color).toBe(PALETTE[7]);
+  });
   it("alias merges and unmerges", () => {
     const games = [g(1, 1, [["Bob", 100], ["X", -100]]), g(2, 2, [["Robert", 300], ["X", -300]])];
     const merged = calc(games, "2027", [{ from_key: "bob", to_key: "robert" }]);
@@ -104,7 +117,10 @@ describe("computeStats rules", () => {
     expect(s.players.map((p) => p.name).sort()).toEqual(["A", "Player 1", "Player 2"]);
     expect(JSON.stringify(s)).not.toMatch(/"[bcd]"|"anon:3"/i);
     expect(s.players.map((p) => p.key).sort()).toEqual(["a", "anon:1", "anon:2"]);
-    expect(by(s, "Player 1").color).toBe(colorFor("anon:1"));
+    // A=0, B(anon:1)=1, C removed takes no slot, D(anon:2)=2.
+    expect(by(s, "A").color).toBe(PALETTE[0]);
+    expect(by(s, "Player 1").color).toBe(PALETTE[1]);
+    expect(by(s, "Player 2").color).toBe(PALETTE[2]);
     expect(s.games).toHaveLength(2);
     expect(s.games[0]!.players).toHaveLength(2);
     expect(s.totals.movedCents).toBe(200);

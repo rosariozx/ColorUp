@@ -81,8 +81,15 @@ describe("GET /s/:slug overview", () => {
       expect(h).toContain('lang="zh-CN"');
       for (const s of ["赛季领先", "排名", "赛季走势", "最近 5 局", "1月3日"]) expect(h).toContain(s);
     }
-    const en = await (await page("/s/pg-zh?season=2027", { "Accept-Language": "en-US,zh;q=0.5" })).text();
-    expect(en).toContain("Standings");
+    const isZh = async (al: string) =>
+      (await (await page("/s/pg-zh?season=2027", { "Accept-Language": al })).text()).includes("赛季走势");
+    expect(await isZh("en-US,zh;q=0.5")).toBe(false);
+    expect(await isZh("en;q=0.5,zh-TW;q=0.8")).toBe(true);
+    expect(await isZh("fr,zh;q=0.9,en;q=0.7")).toBe(true);
+    expect(await isZh("zh;q=0.6,en;q=0.6")).toBe(true); // tie → first listed
+    expect(await isZh("en;q=0.6,zh;q=0.6")).toBe(false);
+    expect(await isZh("zh;q=0,en")).toBe(false);
+    expect(await isZh("de")).toBe(false);
   });
   it("unknown season, missing group and private group are 404 pages", async () => {
     const k = await mk("pg-priv", 0);
@@ -109,6 +116,16 @@ describe("GET /s/:slug overview", () => {
     expect(h).toContain("&lt;script&gt;x&lt;/script&gt;");
     expect(h).not.toContain(`a"b'c`);
     expect(h).toContain("a&quot;b&#39;c");
+    await env.DB.prepare("INSERT INTO seasons (group_id, name, starts_on) VALUES (?, ?, '2027-02-05')")
+      .bind(k.id, `<script>s</script>"x`).run();
+    await env.DB.prepare("UPDATE groups SET version = version + 1 WHERE id = ?").bind(k.id).run();
+    const h2 = await (await page("/s/pg-esc?season=2027&lang=en")).text();
+    expect(h2).not.toContain("<script");
+    expect(h2).toContain("&lt;script&gt;s&lt;/script&gt;&quot;x");
+    const sid = (await env.DB.prepare("SELECT id FROM seasons WHERE group_id = ?").bind(k.id).first<any>()).id;
+    const h3 = await (await page(`/s/pg-esc?season=m${sid}&lang=en`)).text();
+    expect(h3).not.toContain("<script");
+    expect(h3).toContain("&lt;script&gt;s&lt;/script&gt;&quot;x");
   });
   it("empty season shows the message and last season's leader", async () => {
     const k = await mk("pg-empty");
@@ -165,6 +182,10 @@ describe("GET /s/:slug?p=", () => {
     expect(h).toContain(">W1<");
     expect(h).toContain("Recent games");
     expect(h).toContain("Mar 21");
+    expect(h).toContain("1 buy-in <span");
+    expect(h).not.toContain("1 buy-ins");
+    const m = await (await page("/s/pg-player?season=2027&p=marcus&lang=en")).text();
+    expect(m).toContain("2 buy-ins <span");
     expect(h).toContain('href="?season=2027&amp;lang=en"');
     // Alice missed one game: a gap marker instead of a bar.
     const a = await (await page("/s/pg-player?season=2027&p=alice&lang=zh")).text();
@@ -172,6 +193,8 @@ describe("GET /s/:slug?p=", () => {
     expect(a).toContain("每晚战绩");
     expect(a).toContain("11 局赢 8 局");
     expect(a).toContain("2 连胜");
+    expect(a).toContain("<small>连续</small>");
+    expect(a).not.toContain("<small>连胜</small>");
   });
   it("unknown player is a 404 page; anonymised keys are url-encoded", async () => {
     const k = await mk("pg-anon");
@@ -219,18 +242,42 @@ describe("owner all-time view", () => {
     expect(zh).toContain("历史领先");
     expect(zh).toContain("各赛季输赢");
   });
+  it("rotating the owner key kills outstanding links", async () => {
+    const k = await mk("pg-rot");
+    const { url } = (await (await post("pg-rot", k.ownerKey)).json()) as any;
+    expect((await SELF.fetch(url)).status).toBe(200);
+    const rot = await SELF.fetch("https://h.test/api/admin/groups/pg-rot/owner-key", { method: "POST", headers: ADMIN });
+    expect(rot.status).toBe(200);
+    expect((await SELF.fetch(url)).status).toBe(403);
+  });
+  it("filters removed and anonymised players; zero cells show 0", async () => {
+    const k = await mk("pg-hide");
+    await seed(k.id, [...earlierSeasons(), ...season2027()]);
+    await env.DB.prepare("INSERT INTO hidden_players (group_id, key, mode) VALUES (?, 'leo', 'remove'), (?, 'priya', 'anonymise')")
+      .bind(k.id, k.id).run();
+    const { url } = (await (await post("pg-hide", k.ownerKey)).json()) as any;
+    const h = await (await SELF.fetch(url + "&lang=en")).text();
+    expect(h).toContain("Alice");
+    expect(h).toContain("Player 1");
+    expect(h).not.toMatch(/Leo|Priya|priya|leo/);
+    // Nina's 2025 and 2026 nets are 0.
+    expect(h).toContain('">0</td>');
+    expect(h).not.toContain(">+0<");
+  });
   it("rejects expired, forged, other-slug and missing tokens", async () => {
     await mk("pg-tok");
+    const hash = (await env.DB.prepare("SELECT owner_key_hash h FROM groups WHERE slug='pg-tok'").first<any>()).h as string;
     const secret = env.OWNER_VIEW_SECRET;
     const now = Math.floor(Date.now() / 1000);
-    const expired = await ownerToken(secret, "pg-tok", now - 1);
-    const other = await ownerToken(secret, "pg-other", now + 600);
-    const farFuture = await ownerToken(secret, "pg-tok", now + 86400);
-    const good = await ownerToken(secret, "pg-tok", now + 600);
+    const expired = await ownerToken(secret, "pg-tok", hash, now - 1);
+    const other = await ownerToken(secret, "pg-other", hash, now + 600);
+    const farFuture = await ownerToken(secret, "pg-tok", hash, now + 86400);
+    const good = await ownerToken(secret, "pg-tok", hash, now + 600);
     const forged = (good[0] === "A" ? "B" : "A") + good.slice(1);
-    const wrongKey = await ownerToken("not-the-secret", "pg-tok", now + 600);
+    const oldHash = await ownerToken(secret, "pg-tok", "0".repeat(64), now + 600);
+    const wrongKey = await ownerToken("not-the-secret", "pg-tok", hash, now + 600);
     const extended = good.replace(/\.\d+$/, `.${now + 700}`);
-    for (const t of [expired, other, farFuture, forged, wrongKey, extended, "", "garbage", "a.b"]) {
+    for (const t of [expired, other, farFuture, forged, wrongKey, oldHash, extended, "", "garbage", "a.b"]) {
       const r = await page(`/s/pg-tok/all?t=${encodeURIComponent(t)}`);
       expect(r.status, t).toBe(403);
       expect(r.headers.get("Cache-Control")).toBe("no-store");
