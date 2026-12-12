@@ -285,8 +285,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get menuMarkAbsent => '标为离场';
 
   @override
-  String rosterRowStatus(int count, int chips) {
-    return '$count 次买入 · $chips 筹码';
+  String rosterRowChips(int chips) {
+    return '$chips 筹码';
   }
 
   @override
@@ -497,4 +497,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dialogDiscardEditsBody => '原结果将保持不变。';
+
+  @override
+  String get roomLabel => '房间';
+
+  @override
+  String get buttonShowQr => '显示二维码';
+
+  @override
+  String get buttonHideQr => '收起二维码';
 }

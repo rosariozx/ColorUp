@@ -136,10 +136,9 @@
   "statusAbsent": "Absent",
   "menuEditNumbers": "Edit numbers",
   "menuMarkAbsent": "Mark absent",
-  "rosterRowStatus": "{count} buy-in(s) · {chips} chips",
-  "@rosterRowStatus": {
+  "rosterRowChips": "{chips} chips",
+  "@rosterRowChips": {
     "placeholders": {
-      "count": {"type": "int"},
       "chips": {"type": "int"}
     }
   },
@@ -249,5 +248,8 @@
   "buttonRecalculate": "Recalculate",
   "editResultTitle": "Edit results",
   "dialogDiscardEditsTitle": "Discard changes?",
-  "dialogDiscardEditsBody": "The original result stays as it was."
+  "dialogDiscardEditsBody": "The original result stays as it was.",
+  "roomLabel": "ROOM",
+  "buttonShowQr": "Show QR",
+  "buttonHideQr": "Hide QR"
 }

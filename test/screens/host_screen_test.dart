@@ -16,6 +16,9 @@ import 'package:colorup/services/room_repository.dart';
 import 'package:colorup/theme/app_theme.dart';
 import 'package:colorup/screens/host_screen.dart';
 import 'package:colorup/widgets/branded_loader.dart';
+import 'package:colorup/widgets/buy_in_pill.dart';
+import 'package:colorup/widgets/host_hero.dart';
+import 'package:colorup/widgets/room_code_card.dart';
 import 'package:colorup/widgets/wifi_error_panel.dart';
 import 'package:colorup/widgets/your_numbers_form.dart';
 
@@ -34,7 +37,93 @@ class _UnbindableServer extends ColorUpServer {
   }
 }
 
+class _FakeLanNetworkInfoService extends NetworkInfoService {
+  @override
+  Future<String?> getLanIp() async => '192.168.1.5';
+}
+
+/// Reports a bound port without opening a socket, so the join URL resolves.
+class _BoundServer extends ColorUpServer {
+  _BoundServer(super.repo);
+  @override
+  int? get port => 8080;
+}
+
+Future<void> _pumpOnline(
+    WidgetTester tester, RoomRepository repo, String code) async {
+  final prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      roomRepositoryProvider.overrideWithValue(repo),
+      hostSessionProvider
+          .overrideWith((ref) => HostSessionNotifier()..setCode(code)),
+      networkInfoProvider.overrideWithValue(_FakeLanNetworkInfoService()),
+      embeddedServerProvider.overrideWithValue(_BoundServer(repo)),
+      currencyPreferenceProvider.overrideWith(
+          () => CurrencyPreferenceNotifier(CurrencyPreference(prefs))),
+      deviceCountryProvider.overrideWithValue('US'),
+      roomDefaultsProvider.overrideWithValue(RoomDefaults(prefs)),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const HostScreen(),
+    ),
+  ));
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
 void main() {
+  testWidgets('with players, the QR collapses into a room card and back',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = RoomRepository();
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+    await repo.joinRoom(code: code, name: 'Jake');
+    await _pumpOnline(tester, repo, code);
+
+    expect(find.byType(RoomCodeCard), findsOneWidget);
+    expect(find.byType(HostHero), findsNothing);
+    expect(find.byType(BuyInsLegend), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('showQr')));
+    await tester.pump();
+    expect(find.byType(HostHero), findsOneWidget);
+    expect(find.byType(RoomCodeCard), findsNothing);
+
+    final Finder hide = find.byKey(const Key('hideQr'));
+    await tester.scrollUntilVisible(hide, 100,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(hide);
+    await tester.pump();
+    // Back to the top: reaching the button scrolled the card off this surface.
+    await tester.drag(find.byType(ListView), const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(find.byType(RoomCodeCard), findsOneWidget);
+    expect(find.byType(HostHero), findsNothing);
+  });
+
+  testWidgets('an empty room shows the full QR hero', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = RoomRepository();
+    final code = await repo.createRoom(
+      startingAmount: 1000,
+      chipsPerUnit: 50,
+      currencySymbol: CurrencySymbol.dollar,
+    );
+    await _pumpOnline(tester, repo, code);
+
+    expect(find.byType(HostHero), findsOneWidget);
+    expect(find.byType(RoomCodeCard), findsNothing);
+    expect(find.byKey(const Key('hideQr')), findsNothing);
+    expect(find.byType(BuyInsLegend), findsNothing);
+  });
+
   testWidgets('host screen shows all players in roster + Settle',
       (tester) async {
     SharedPreferences.setMockInitialValues({});

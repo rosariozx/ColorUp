@@ -18,9 +18,11 @@ import '../services/room_repository.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 import '../widgets/branded_loader.dart';
+import '../widgets/buy_in_pill.dart';
 import '../widgets/currency_picker_button.dart';
 import '../widgets/host_hero.dart';
 import '../widgets/player_roster_row.dart';
+import '../widgets/room_code_card.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/wifi_error_panel.dart';
 import '../widgets/your_numbers_form.dart';
@@ -69,6 +71,8 @@ class _HostScreenState extends ConsumerState<HostScreen> {
 
   String? joinUrl;
   String? error;
+  // With players in the room the QR hides behind a compact card until asked.
+  bool _showQr = false;
   Timer? _rosterPoll;
   Timer? _connectTimeout;
 
@@ -483,14 +487,27 @@ class _HostScreenState extends ConsumerState<HostScreen> {
           children: <Widget>[
             if (editing)
               const SizedBox.shrink()
-            else if (joinUrl != null)
+            else if (joinUrl != null && roster.isNotEmpty && !_showQr)
+              RoomCodeCard(
+                code: room.code,
+                configLabel: configLabel,
+                onShowQr: () => setState(() => _showQr = true),
+              )
+            else if (joinUrl != null) ...<Widget>[
               HostHero(
                 code: room.code,
                 joinUrl: joinUrl!,
                 configLabel: configLabel,
                 onCopy: _copyLink,
                 onShare: _shareLink,
-              )
+              ),
+              if (roster.isNotEmpty)
+                TextButton(
+                  key: const Key('hideQr'),
+                  onPressed: () => setState(() => _showQr = false),
+                  child: Text(t.buttonHideQr),
+                ),
+            ]
             else if (error != null)
               WifiErrorPanel(message: error!, onRetry: _retryConnect)
             else
@@ -507,6 +524,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                   child: Text(t.rosterTitle(roster.length),
                       style: theme.textTheme.titleMedium),
                 ),
+                if (roster.isNotEmpty) const BuyInsLegend(),
                 if (!editing)
                   TextButton(
                     onPressed: () =>

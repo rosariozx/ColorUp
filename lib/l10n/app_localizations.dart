@@ -614,11 +614,11 @@ abstract class AppLocalizations {
   /// **'Mark absent'**
   String get menuMarkAbsent;
 
-  /// No description provided for @rosterRowStatus.
+  /// No description provided for @rosterRowChips.
   ///
   /// In en, this message translates to:
-  /// **'{count} buy-in(s) · {chips} chips'**
-  String rosterRowStatus(int count, int chips);
+  /// **'{chips} chips'**
+  String rosterRowChips(int chips);
 
   /// No description provided for @editPlayerSheetTitle.
   ///
@@ -997,6 +997,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The original result stays as it was.'**
   String get dialogDiscardEditsBody;
+
+  /// No description provided for @roomLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ROOM'**
+  String get roomLabel;
+
+  /// No description provided for @buttonShowQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR'**
+  String get buttonShowQr;
+
+  /// No description provided for @buttonHideQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide QR'**
+  String get buttonHideQr;
 }
 
 class _AppLocalizationsDelegate

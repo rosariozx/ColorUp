@@ -293,8 +293,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuMarkAbsent => 'Mark absent';
 
   @override
-  String rosterRowStatus(int count, int chips) {
-    return '$count buy-in(s) · $chips chips';
+  String rosterRowChips(int chips) {
+    return '$chips chips';
   }
 
   @override
@@ -514,4 +514,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dialogDiscardEditsBody => 'The original result stays as it was.';
+
+  @override
+  String get roomLabel => 'ROOM';
+
+  @override
+  String get buttonShowQr => 'Show QR';
+
+  @override
+  String get buttonHideQr => 'Hide QR';
 }

@@ -86,7 +86,7 @@
   "statusAbsent": "已离场",
   "menuEditNumbers": "编辑数据",
   "menuMarkAbsent": "标为离场",
-  "rosterRowStatus": "{count} 次买入 · {chips} 筹码",
+  "rosterRowChips": "{chips} 筹码",
   "editPlayerSheetTitle": "编辑 {name} 的数据",
   "loaderStartingRoom": "正在创建房间…",
   "loaderFindingWifi": "正在获取 Wi-Fi 地址…",
@@ -149,5 +149,8 @@
   "buttonRecalculate": "重新结算",
   "editResultTitle": "修改结果",
   "dialogDiscardEditsTitle": "放弃修改？",
-  "dialogDiscardEditsBody": "原结果将保持不变。"
+  "dialogDiscardEditsBody": "原结果将保持不变。",
+  "roomLabel": "房间",
+  "buttonShowQr": "显示二维码",
+  "buttonHideQr": "收起二维码"
 }
