@@ -175,13 +175,15 @@ class _AddPlayerSheetState extends State<AddPlayerSheet> {
   }
 }
 
-/// Edits one player's name and numbers; closes once saved.
+/// Edits one player's name and numbers; closes once saved. A player with no
+/// numbers yet can be renamed alone, by leaving the chips empty.
 class EditPlayerSheet extends StatefulWidget {
   final RoomConfig config;
   final Player player;
 
-  /// Saves the values. Returns the message to show if that failed.
-  final Future<String?> Function(String name, int buyIns, int chips) onSave;
+  /// Saves the values; null [chips] means the name only. Returns the message
+  /// to show if that failed.
+  final Future<String?> Function(String name, int buyIns, int? chips) onSave;
 
   const EditPlayerSheet({
     super.key,
@@ -205,7 +207,7 @@ class _EditPlayerSheetState extends State<EditPlayerSheet> {
     super.dispose();
   }
 
-  Future<void> _submit(String name, int buyIns, int chips) async {
+  Future<void> _submit(String name, int buyIns, int? chips) async {
     // Stays busy after a save, so a double tap can't pop twice.
     if (_busy) return;
     _busy = true;
@@ -238,6 +240,10 @@ class _EditPlayerSheetState extends State<EditPlayerSheet> {
           submitLabel: t.buttonUpdate,
           errorText: _error,
           onSubmit: _submit,
+          onSubmitWithoutChips: p.submission == null
+              // Buy-ins go unsaved without chips.
+              ? (name) => _submit(name, 0, null)
+              : null,
         ),
       ],
     );

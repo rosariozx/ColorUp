@@ -253,11 +253,13 @@ class _HostScreenState extends ConsumerState<HostScreen> {
               current = name;
               if (!_editing && wasHost) await defaults.saveHostName(name);
             }
-            await repo.submitPlayer(
-                code: code,
-                name: name,
-                buyInCount: buyIns,
-                remainingChips: chips);
+            if (chips != null) {
+              await repo.submitPlayer(
+                  code: code,
+                  name: name,
+                  buyInCount: buyIns,
+                  remainingChips: chips);
+            }
             return null;
           } on RoomError catch (e) {
             return _localizedRoomError(t, e);

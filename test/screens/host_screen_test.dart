@@ -481,6 +481,65 @@ void main() {
     expect(p.submission!.remainingChips, 1000);
   });
 
+  testWidgets('a waiting player can be renamed without entering chips',
+      (tester) async {
+    final (repo, code) = await _newRoom(['Amy']);
+    await repo.joinRoom(code: code, name: 'Jake', fromBrowser: true);
+    await _pumpOffline(tester, repo, code);
+
+    await _openEditSheet(tester, 'Jake');
+    await tester.tap(find.byKey(const Key('stepperPlus')));
+    await _fillAndSubmit(tester, name: 'Jacob');
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Jacob'), findsOneWidget);
+    final p = repo.snapshot(code)!.players.last;
+    expect(p.name, 'Jacob');
+    expect(p.formerNames, ['Jake']);
+    expect(p.submission, isNull);
+  });
+
+  testWidgets('Update on a waiting player with nothing changed just closes',
+      (tester) async {
+    final (repo, code) = await _newRoom();
+    await repo.joinRoom(code: code, name: 'Jake');
+    await _pumpOffline(tester, repo, code);
+
+    await _openEditSheet(tester, 'Jake');
+    await _fillAndSubmit(tester);
+
+    expect(find.byType(BottomSheet), findsNothing);
+    final p = repo.snapshot(code)!.players.single;
+    expect(p.name, 'Jake');
+    expect(p.submission, isNull);
+  });
+
+  testWidgets('a player with numbers cannot be saved with empty chips',
+      (tester) async {
+    final (repo, code) = await _newRoom(['Jake']);
+    await _pumpOffline(tester, repo, code);
+
+    await _openEditSheet(tester, 'Jake');
+    await _fillAndSubmit(tester, name: 'Jacob', chips: '');
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    final p = repo.snapshot(code)!.players.single;
+    expect(p.name, 'Jake');
+    expect(p.submission!.remainingChips, 1000);
+  });
+
+  testWidgets('the add sheet still ignores empty chips', (tester) async {
+    final (repo, code) = await _newRoom();
+    await _pumpOffline(tester, repo, code);
+    await _openAddSheet(tester);
+
+    await _fillAndSubmit(tester, name: 'Jake');
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(_fieldText(tester, 'ynName'), 'Jake');
+    expect(repo.snapshot(code)!.players, isEmpty);
+  });
+
   testWidgets('the add sheet scrolls on a small phone with the keyboard open',
       (tester) async {
     _smallPhone(tester);

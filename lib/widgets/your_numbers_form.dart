@@ -27,10 +27,15 @@ class YourNumbersForm extends StatefulWidget {
   final String? errorText;
   final void Function(String name, int buyIns, int chips) onSubmit;
 
+  /// Opt-in: called instead of [onSubmit] when the chips field is empty. Null
+  /// means chips are required.
+  final void Function(String name)? onSubmitWithoutChips;
+
   const YourNumbersForm({
     super.key,
     required this.config,
     required this.onSubmit,
+    this.onSubmitWithoutChips,
     this.initialName,
     this.nameLocked = false,
     this.nameSuggestions = const <String>[],
@@ -93,8 +98,12 @@ class _YourNumbersFormState extends State<YourNumbersForm> {
   void _submit() {
     final String name = _name.text.trim();
     final int? chips = _chipsValue;
-    if (name.isEmpty || chips == null) return;
-    widget.onSubmit(name, _buyIns, chips);
+    if (name.isEmpty) return;
+    if (chips != null) {
+      widget.onSubmit(name, _buyIns, chips);
+    } else if (_chips.text.isEmpty) {
+      widget.onSubmitWithoutChips?.call(name);
+    }
   }
 
   @override
