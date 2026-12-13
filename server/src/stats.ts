@@ -67,13 +67,24 @@ function top(players: StatsPlayer[], val: (p: StatsPlayer) => number, min = 1) {
   return { value: best, names: winners.map((p) => p.name), keys: winners.map((p) => p.key) };
 }
 
+export const byCreated = (a: GamePayload, b: GamePayload) =>
+  Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id);
+
 /**
- * The scoreboard colour of every player, keyed by real (alias-resolved) key, using the same
- * rule as computeStats (ruling R11): slot = first appearance across the whole history,
- * anonymised players by their anon position, removed players take no slot (and get none here).
+ * How players are named and coloured across the group: aliases applied, hidden rows applied
+ * ('remove' beats 'anonymise'), anonymised players as opaque `anon:N` keys, newest spelling
+ * per key, and colour slots (ruling R11). Numbering, spellings and colours come from [allGames]
+ * (the live history); [extra] games (e.g. removed ones) only add what the history lacks, so
+ * they never shift anything the scoreboard shows.
  */
-export function playerColours(allGames: GamePayload[], aliases: AliasRow[], hidden: HiddenRow[]): Map<string, string> {
+export function playerNames(
+  allGames: GamePayload[],
+  aliases: AliasRow[],
+  hidden: HiddenRow[],
+  extra: GamePayload[] = [],
+) {
   const alias = new Map(aliases.map((a) => [a.from_key, a.to_key]));
+  // A hidden row applies to the key it resolves to today; 'remove' beats 'anonymise'.
   const hide = new Map<string, "remove" | "anonymise">();
   for (const h of hidden) {
     const k = alias.get(h.key) ?? h.key;
@@ -83,25 +94,55 @@ export function playerColours(allGames: GamePayload[], aliases: AliasRow[], hidd
     const k = playerKey(name);
     return alias.get(k) ?? k;
   };
-  const ordered = [...allGames].sort(
-    (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id),
-  );
+  const ordered = [...allGames].sort(byCreated);
+  const everything = [...ordered, ...[...extra].sort(byCreated)];
+
+  // Stable "Player N" numbering (key `anon:N`; the public page localises the label) by first appearance.
   const anon = new Map<string, number>();
-  for (const g of ordered)
+  for (const g of everything)
     for (const p of g.players) {
       const k = realKey(p.name);
       if (hide.get(k) === "anonymise" && !anon.has(k)) anon.set(k, anon.size + 1);
     }
+  // Anonymised players get an opaque key everywhere so nothing derived from the real name leaks.
+  const resolve = (name: string) => {
+    const k = realKey(name);
+    const n = anon.get(k);
+    return n ? `anon:${n}` : k;
+  };
+  const isRemoved = (name: string) => hide.get(realKey(name)) === "remove";
+
+  // Newest spelling per key across the history; extra games only fill gaps.
+  const newest = new Map<string, string>();
+  for (const g of ordered) for (const p of g.players) newest.set(resolve(p.name), p.name);
+  for (const g of extra) for (const p of g.players) if (!newest.has(resolve(p.name))) newest.set(resolve(p.name), p.name);
+  const displayName = (k: string) => (k.startsWith("anon:") ? `Player ${k.slice(5)}` : newest.get(k) ?? k);
+
+  // Ruling R11: colour slot = order of first appearance across the whole history (oldest game first,
+  // payload order within a game), cycling the palette. Removed players take no slot.
   const slot = new Map<string, number>();
-  const byReal = new Map<string, string>();
-  for (const g of ordered)
+  for (const g of everything)
     for (const p of g.players) {
-      const k = realKey(p.name);
-      if (hide.get(k) === "remove") continue;
-      const n = anon.get(k);
-      const out = n ? `anon:${n}` : k;
+      if (isRemoved(p.name)) continue;
+      const out = resolve(p.name);
       if (!slot.has(out)) slot.set(out, slot.size);
-      byReal.set(k, PALETTE[slot.get(out)! % PALETTE.length]!);
+    }
+  const colorOf = (k: string) => PALETTE[(slot.get(k) ?? 0) % PALETTE.length]!;
+
+  return { ordered, realKey, resolve, isRemoved, displayName, colorOf, hasSlot: (k: string) => slot.has(k) };
+}
+
+/**
+ * The scoreboard colour of every player, keyed by real (alias-resolved) key; removed players
+ * take no slot and get none here.
+ */
+export function playerColours(allGames: GamePayload[], aliases: AliasRow[], hidden: HiddenRow[]): Map<string, string> {
+  const n = playerNames(allGames, aliases, hidden);
+  const byReal = new Map<string, string>();
+  for (const g of n.ordered)
+    for (const p of g.players) {
+      if (n.isRemoved(p.name)) continue;
+      byReal.set(n.realKey(p.name), n.colorOf(n.resolve(p.name)));
     }
   return byReal;
 }
@@ -114,62 +155,17 @@ export function computeStats(
   hidden: HiddenRow[],
   currency: string,
 ): Stats {
-  const alias = new Map(aliases.map((a) => [a.from_key, a.to_key]));
-  // A hidden row applies to the key it resolves to today; 'remove' beats 'anonymise'.
-  const hide = new Map<string, "remove" | "anonymise">();
-  for (const h of hidden) {
-    const k = alias.get(h.key) ?? h.key;
-    if (hide.get(k) !== "remove") hide.set(k, h.mode);
-  }
-  const realKey = (name: string) => {
-    const k = playerKey(name);
-    return alias.get(k) ?? k;
-  };
-
-  const ordered = [...allGames].sort(
-    (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id),
-  );
-
-  // Stable "Player N" numbering (key `anon:N`; the public page localises the label) by first appearance across the whole history.
-  const anon = new Map<string, number>();
-  for (const g of ordered)
-    for (const p of g.players) {
-      const k = realKey(p.name);
-      if (hide.get(k) === "anonymise" && !anon.has(k)) anon.set(k, anon.size + 1);
-    }
-  // Anonymised players get an opaque key everywhere so nothing derived from the real name leaks.
-  const resolve = (name: string) => {
-    const k = realKey(name);
-    const n = anon.get(k);
-    return n ? `anon:${n}` : k;
-  };
-
-  // Ruling R11: colour slot = order of first appearance across the whole history (oldest game first,
-  // payload order within a game), cycling the palette. Removed players take no slot.
-  const slot = new Map<string, number>();
-  for (const g of ordered)
-    for (const p of g.players) {
-      const k = realKey(p.name);
-      if (hide.get(k) === "remove") continue;
-      const out = resolve(p.name);
-      if (!slot.has(out)) slot.set(out, slot.size);
-    }
-  const colorOf = (k: string) => PALETTE[(slot.get(k) ?? 0) % PALETTE.length]!;
+  const { ordered, resolve, isRemoved, displayName, colorOf } = playerNames(allGames, aliases, hidden);
 
   const all = seasonId === "all";
   const inScope = ordered.filter((g) => all || seasonOf(g, seasons) === seasonId);
-
-  // Newest spelling per key (across the whole history).
-  const newest = new Map<string, string>();
-  for (const g of ordered) for (const p of g.players) newest.set(resolve(p.name), p.name);
-  const displayName = (k: string) => (k.startsWith("anon:") ? `Player ${k.slice(5)}` : newest.get(k) ?? k);
 
   const byKey = new Map<string, Resolved>();
   const games: Stats["games"] = [];
   inScope.forEach((g, gameIdx) => {
     const merged = new Map<string, { netCents: number; buyIns: number }>();
     for (const p of g.players) {
-      if (hide.get(realKey(p.name)) === "remove") continue;
+      if (isRemoved(p.name)) continue;
       const k = resolve(p.name);
       const m = merged.get(k) ?? { netCents: 0, buyIns: 0 };
       m.netCents += p.netCents;
@@ -263,7 +259,7 @@ export function computeStats(
         if (seasonOf(g, seasons) !== s.id) continue;
         any = true;
         for (const p of g.players) {
-          if (hide.get(realKey(p.name)) === "remove") continue;
+          if (isRemoved(p.name)) continue;
           const k = resolve(p.name);
           nets[k] = (nets[k] ?? 0) + p.netCents;
         }

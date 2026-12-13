@@ -37,6 +37,8 @@ void main() {
     expect(count(tester, 'Seasons'), '1'); // manual seasons only
     expect(count(tester, 'Players'), '2'); // hidden Zed not counted
     expect(count(tester, 'Games'), '1'); // games in the current season
+    // ...and the row says which season the count is for.
+    expect(find.text('2026 season'), findsOneWidget);
     expect(count(tester, 'Games from another phone'), '1');
   });
 

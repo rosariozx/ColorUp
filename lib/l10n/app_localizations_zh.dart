@@ -874,11 +874,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupPlayersMostGames => '按局数从多到少';
 
   @override
-  String groupPlayersShowingTop(int shown, int total) {
-    return '显示 $total 位中的 $shown 位。输入名字可查找任何人。';
-  }
-
-  @override
   String get groupPlayersNoMatch => '没有匹配的玩家';
 
   @override
@@ -918,4 +913,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupAllTimeUnavailable => '无法打开历史总榜，请稍后再试。';
+
+  @override
+  String groupAnonPlayer(String n) {
+    return '玩家 $n';
+  }
+
+  @override
+  String get groupViewerExpired => '此链接已过期，点“重试”获取新链接。';
+
+  @override
+  String groupGamesSeasonCount(String season) {
+    return '$season 赛季';
+  }
 }

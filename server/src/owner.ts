@@ -1,7 +1,7 @@
 import { hashKey, newKey, roleFor, type KeyRole } from "./auth";
 import { normName, playerKey } from "./names";
 import { localDate, previewMove, seasonsFor, todayIn, type ManualSeason } from "./seasons";
-import { playerColours } from "./stats";
+import { playerColours, playerNames } from "./stats";
 import type { Env, GamePayload, GroupRow } from "./types";
 
 const json = (body: unknown, status = 200) =>
@@ -258,20 +258,41 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
     };
   } else if (r0 === "removed" && n === 1 && m === "GET") {
     h = async (_r, g) => {
-      const r = await env.DB.prepare(
-        "SELECT id, deleted_at, payload FROM games WHERE group_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC",
-      )
-        .bind(g.id)
-        .all<any>();
+      const [r, live, alias, hr] = await Promise.all([
+        env.DB.prepare(
+          "SELECT id, deleted_at, payload FROM games WHERE group_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC",
+        )
+          .bind(g.id)
+          .all<any>(),
+        liveGames(env, g.id),
+        allAliases(env, g.id),
+        env.DB.prepare("SELECT key, mode FROM hidden_players WHERE group_id = ?").bind(g.id).all<any>(),
+      ]);
+      const removed = r.results.map((x: any) => ({ x, p: JSON.parse(x.payload) as GamePayload }));
+      // Same names as the Games page: aliases merged, removed players left out, anonymised as Player N.
+      const names = playerNames(
+        live,
+        [...alias].map(([from_key, to_key]) => ({ from_key, to_key })),
+        hr.results.map((h: any) => ({ key: h.key as string, mode: h.mode as "remove" | "anonymise" })),
+        removed.map((e) => e.p),
+      );
       return json(
-        r.results.map((x: any) => {
-          const p = JSON.parse(x.payload) as GamePayload;
+        removed.map(({ x, p }) => {
+          const merged = new Map<string, { netCents: number; buyIns: number }>();
+          for (const q of p.players) {
+            if (names.isRemoved(q.name)) continue;
+            const k = names.resolve(q.name);
+            const m = merged.get(k) ?? { netCents: 0, buyIns: 0 };
+            m.netCents += q.netCents;
+            m.buyIns += q.buyInCount;
+            merged.set(k, m);
+          }
           return {
             id: x.id,
             createdAt: p.createdAt,
             date: localDate(p),
             deletedAt: x.deleted_at,
-            players: p.players.map((q) => ({ name: q.name, netCents: q.netCents, buyIns: q.buyInCount })),
+            players: [...merged].map(([key, m]) => ({ key, name: names.displayName(key), ...m })),
           };
         }),
       );

@@ -938,11 +938,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupPlayersMostGames => 'Most games first';
 
   @override
-  String groupPlayersShowingTop(int shown, int total) {
-    return 'Showing $shown of $total. Type to find anyone.';
-  }
-
-  @override
   String get groupPlayersNoMatch => 'No players match';
 
   @override
@@ -989,4 +984,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get groupAllTimeUnavailable =>
       'Couldn\'t open the all-time view. Try again later.';
+
+  @override
+  String groupAnonPlayer(String n) {
+    return 'Player $n';
+  }
+
+  @override
+  String get groupViewerExpired =>
+      'This link has expired. Tap Try again for a fresh one.';
+
+  @override
+  String groupGamesSeasonCount(String season) {
+    return '$season season';
+  }
 }

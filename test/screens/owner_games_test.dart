@@ -90,6 +90,34 @@ void main() {
         findsOneWidget);
   });
 
+  testWidgets('anonymised players read Player N in the app language',
+      (tester) async {
+    final List<Map<String, Object?>> games = <Map<String, Object?>>[
+      <String, Object?>{
+        'id': 'a1',
+        'date': '2026-12-01',
+        'players': <Object?>[
+          <String, Object?>{
+            'key': 'anon:1',
+            'name': 'Player 1',
+            'netCents': 500,
+            'buyIns': 1
+          },
+          <String, Object?>{
+            'key': 'bo',
+            'name': 'Bo',
+            'netCents': -500,
+            'buyIns': 1
+          },
+        ],
+      },
+    ];
+    await pumpOwner(tester, const OwnerGamesScreen(),
+        env: await envWith(games: games), locale: const Locale('zh'));
+    expect(find.textContaining('玩家 1'), findsWidgets);
+    expect(find.textContaining('Player 1'), findsNothing);
+  });
+
   testWidgets('month labels and weekdays follow the app locale (zh)',
       (tester) async {
     await pumpOwner(tester, const OwnerGamesScreen(),

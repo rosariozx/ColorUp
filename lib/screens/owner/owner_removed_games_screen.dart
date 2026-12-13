@@ -57,12 +57,14 @@ class _OwnerRemovedGamesState extends ConsumerState<OwnerRemovedGamesScreen>
 
   /// `{n} players · ▲ {winner} +$64.00`, or the names without a winner.
   String _subtitle(AppLocalizations t, OwnerJson g) {
-    final List<OwnerGamePlayer> players = ownerGamePlayers(g['players']);
+    final List<OwnerGamePlayer> players =
+        ownerGamePlayers(g['players'], anon: t.groupAnonPlayer);
     final OwnerGamePlayer? win = ownerTopWinner(players);
     final String rest = win != null
         ? ownerWinnerText(win, widget.currency)
         : players.map((p) => p.name).join(', ');
-    return '${t.groupGamePlayerCount(players.length)} · $rest';
+    final String count = t.groupGamePlayerCount(players.length);
+    return rest.isEmpty ? count : '$count · $rest';
   }
 
   @override

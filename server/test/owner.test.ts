@@ -88,8 +88,8 @@ describe("games", () => {
     expect(rem.map((x) => x.id)).toEqual([gameId(1)]);
     expect(rem[0].date).toBe("2027-01-03");
     expect(rem[0].players).toEqual([
-      { name: "Alice", netCents: 1000, buyIns: 1 },
-      { name: "Bob", netCents: -1000, buyIns: 1 },
+      { key: "alice", name: "Alice", netCents: 1000, buyIns: 1 },
+      { key: "bob", name: "Bob", netCents: -1000, buyIns: 1 },
     ]);
     // device re-upload is told it is deleted
     expect(((await (await upload(k, { ...G1(), clientRevision: 2 })).json()) as any).status).toBe("deleted");
@@ -235,6 +235,31 @@ describe("hide", () => {
     expect(own.find((p) => p.key === "alice").hidden).toBe("remove");
     expect(own.find((p) => p.key === "bob").hidden).toBe("anonymise");
     expect((await call(k, "GET", "/players", k.groupKey)).status).toBe(403);
+  });
+});
+
+describe("removed games use the Games page names", () => {
+  it("aliases merged into the current spelling, removed players dropped, anonymised as Player N", async () => {
+    const k = await mk("ow-remnames");
+    await upload(k, game(1, "2027-01-03T12:00:00Z", [["Alice", 1000], ["Cy", -1000]]));
+    await upload(k, game(2, "2027-01-10T12:00:00Z", [["Al", 700], ["Bob", -300], ["Cy", -100], ["Dee", -300]]));
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "al", to: "alice" });
+    await call(k, "POST", "/players/bob/hide", k.ownerKey, { mode: "remove" });
+    await call(k, "POST", "/players/cy/hide", k.ownerKey, { mode: "anonymise" });
+    await call(k, "DELETE", `/games/${gameId(2)}`, k.ownerKey);
+    const before = await stats(k);
+    const rem = (await (await call(k, "GET", "/removed", k.ownerKey)).json()) as any[];
+    expect(rem[0].players).toEqual([
+      { key: "alice", name: "Alice", netCents: 700, buyIns: 1 },
+      { key: "anon:1", name: "Player 1", netCents: -100, buyIns: 1 },
+      { key: "dee", name: "Dee", netCents: -300, buyIns: 1 },
+    ]);
+    // Looking at removed games changes nothing the scoreboard shows.
+    expect(await stats(k)).toEqual(before);
+    // Restored, the same players show (its "Al" is now the newest spelling).
+    await call(k, "POST", `/games/${gameId(2)}/restore`, k.ownerKey);
+    const g = (await stats(k)).games.find((x: any) => x.id === gameId(2));
+    expect(g.players.map((p: any) => p.name)).toEqual(["Al", "Player 1", "Dee"]);
   });
 });
 

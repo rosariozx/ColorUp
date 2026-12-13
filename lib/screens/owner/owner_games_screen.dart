@@ -77,7 +77,8 @@ class _OwnerGamesState extends ConsumerState<OwnerGamesScreen>
         _requested = _season;
         _seasons = ownerList(s['seasons']);
         _currency = ownerCurrency(s['group']);
-        _games = _newestFirst(ownerList(s['games']));
+        final AppLocalizations t = AppLocalizations.of(context);
+        _games = _newestFirst(ownerList(s['games']), t.groupAnonPlayer);
       }
       if (r[1].ok) _removedCount = r[1].list.length;
     });
@@ -85,7 +86,8 @@ class _OwnerGamesState extends ConsumerState<OwnerGamesScreen>
 
   /// The server lists games oldest first; dates sort newest first and
   /// same-day games keep the later one on top.
-  static List<_Game> _newestFirst(List<OwnerJson> raw) {
+  static List<_Game> _newestFirst(
+      List<OwnerJson> raw, String Function(String n) anon) {
     final List<(int, _Game)> games = <(int, _Game)>[
       for (int i = 0; i < raw.length; i++)
         (
@@ -94,7 +96,7 @@ class _OwnerGamesState extends ConsumerState<OwnerGamesScreen>
               '${raw[i]['id']}',
               '${raw[i]['date']}',
               ownerParseDate(raw[i]['date']),
-              ownerGamePlayers(raw[i]['players']))
+              ownerGamePlayers(raw[i]['players'], anon: anon))
         ),
     ];
     games.sort((a, b) {

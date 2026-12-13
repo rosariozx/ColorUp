@@ -1688,12 +1688,6 @@ abstract class AppLocalizations {
   /// **'Most games first'**
   String get groupPlayersMostGames;
 
-  /// No description provided for @groupPlayersShowingTop.
-  ///
-  /// In en, this message translates to:
-  /// **'Showing {shown} of {total}. Type to find anyone.'**
-  String groupPlayersShowingTop(int shown, int total);
-
   /// No description provided for @groupPlayersNoMatch.
   ///
   /// In en, this message translates to:
@@ -1759,6 +1753,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t open the all-time view. Try again later.'**
   String get groupAllTimeUnavailable;
+
+  /// An anonymised player, as on the scoreboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Player {n}'**
+  String groupAnonPlayer(String n);
+
+  /// No description provided for @groupViewerExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This link has expired. Tap Try again for a fresh one.'**
+  String get groupViewerExpired;
+
+  /// Under Games in owner tools: the season its count covers.
+  ///
+  /// In en, this message translates to:
+  /// **'{season} season'**
+  String groupGamesSeasonCount(String season);
 }
 
 class _AppLocalizationsDelegate

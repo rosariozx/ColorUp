@@ -383,8 +383,6 @@
   "groupPlayersSearch": "{count, plural, =1{Search 1 player} other{Search {count} players}}",
   "@groupPlayersSearch": {"placeholders": {"count": {"type": "int"}}},
   "groupPlayersMostGames": "Most games first",
-  "groupPlayersShowingTop": "Showing {shown} of {total}. Type to find anyone.",
-  "@groupPlayersShowingTop": {"placeholders": {"shown": {"type": "int"}, "total": {"type": "int"}}},
   "groupPlayersNoMatch": "No players match",
   "groupPlayersNone": "No players on the scoreboard yet.",
   "groupPlayerGames": "{count, plural, =1{1 game} other{{count} games}}",
@@ -399,5 +397,10 @@
   "groupMergeConfirmBody": "Their games count under {to}. You can undo this under Merged names.",
   "@groupMergeConfirmBody": {"placeholders": {"to": {"type": "String"}}},
   "groupMergedNames": "Merged names",
-  "groupAllTimeUnavailable": "Couldn't open the all-time view. Try again later."
+  "groupAllTimeUnavailable": "Couldn't open the all-time view. Try again later.",
+  "groupAnonPlayer": "Player {n}",
+  "@groupAnonPlayer": {"description": "An anonymised player, as on the scoreboard.", "placeholders": {"n": {"type": "String"}}},
+  "groupViewerExpired": "This link has expired. Tap Try again for a fresh one.",
+  "groupGamesSeasonCount": "{season} season",
+  "@groupGamesSeasonCount": {"description": "Under Games in owner tools: the season its count covers.", "placeholders": {"season": {"type": "String"}}}
 }

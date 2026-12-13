@@ -48,6 +48,52 @@ void main() {
     expect(find.text('2 players · Al, Bo'), findsOneWidget);
   });
 
+  testWidgets('a game with nobody left shows just the count', (tester) async {
+    final env = await groupTestEnv(owner: true);
+    env.removed = <Map<String, Object?>>[
+      <String, Object?>{
+        'id': 'r3',
+        'date': '2026-10-03',
+        'players': <Object?>[]
+      },
+    ];
+    await pumpOwner(tester, _dollar, env: env);
+    expect(find.text('0 players'), findsOneWidget);
+  });
+
+  testWidgets('an anonymised winner reads Player N, localised', (tester) async {
+    Future<GroupTestEnv> anonEnv() async {
+      final env = await groupTestEnv(owner: true);
+      env.removed = <Map<String, Object?>>[
+        <String, Object?>{
+          'id': 'r4',
+          'date': '2026-10-03',
+          'players': <Object?>[
+            <String, Object?>{
+              'key': 'anon:2',
+              'name': 'Player 2',
+              'netCents': 900,
+              'buyIns': 1
+            },
+            <String, Object?>{
+              'key': 'bo',
+              'name': 'Bo',
+              'netCents': -900,
+              'buyIns': 1
+            },
+          ],
+        },
+      ];
+      return env;
+    }
+
+    await pumpOwner(tester, _dollar, env: await anonEnv());
+    expect(find.text('2 players · ▲ Player 2 +\$9.00'), findsOneWidget);
+    await pumpOwner(tester, _dollar,
+        env: await anonEnv(), locale: const Locale('zh'));
+    expect(find.textContaining('▲ 玩家 2 +\$9.00'), findsOneWidget);
+  });
+
   testWidgets('Restore restores and reloads', (tester) async {
     final env = await pumpOwner(tester, _dollar);
     env.removed = <Map<String, Object?>>[];

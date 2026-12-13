@@ -36,15 +36,23 @@ class OwnerGamePlayer {
 }
 
 /// Players of a game, best net first (ties by name). Plain-string entries
-/// count as a zero net with no buy-ins.
-List<OwnerGamePlayer> ownerGamePlayers(Object? players) {
+/// count as a zero net with no buy-ins. An anonymised player (key `anon:N`)
+/// is named by [anon] (the localised "Player N") when given.
+List<OwnerGamePlayer> ownerGamePlayers(Object? players,
+    {String Function(String n)? anon}) {
+  String nameOf(Map<dynamic, dynamic> p) {
+    final Object? key = p['key'];
+    if (anon != null && key is String && key.startsWith('anon:')) {
+      return anon(key.substring(5));
+    }
+    return '${p['name']}';
+  }
+
   final List<OwnerGamePlayer> out = <OwnerGamePlayer>[
     if (players is List)
       for (final Object? p in players)
         p is Map
-            ? OwnerGamePlayer(
-                '${p['name']}',
-                (p['netCents'] as num?)?.toInt() ?? 0,
+            ? OwnerGamePlayer(nameOf(p), (p['netCents'] as num?)?.toInt() ?? 0,
                 (p['buyIns'] as num?)?.toInt() ?? 0)
             : OwnerGamePlayer('$p', 0, 0),
   ];

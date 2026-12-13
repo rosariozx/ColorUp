@@ -181,18 +181,20 @@ void main() {
     expect(env.calls.where((c) => c == 'GET /players').length, 2);
   });
 
-  testWidgets('merge picker: search and top-5 rule, hidden never offered',
+  testWidgets(
+      'merge picker: lists every other player; search; hidden never offered',
       (tester) async {
     await pumpOwner(tester, const OwnerPlayersScreen(), env: await _manyEnv());
     await _openSheet(tester, 'p23');
     await _tapInSheet(tester, 'merge-player');
     expect(find.text('Search 22 players'), findsOneWidget);
-    expect(find.byKey(_k('merge-to-p23')), findsNothing);
-    for (int i = 18; i <= 22; i++) {
-      expect(find.byKey(_k('merge-to-p$i')), findsOneWidget);
+    expect(find.byKey(_k('merge-to-p23'), skipOffstage: false), findsNothing);
+    for (int i = 1; i <= 22; i++) {
+      expect(
+          find.byKey(_k('merge-to-p$i'), skipOffstage: false), findsOneWidget,
+          reason: 'p$i');
     }
-    expect(find.byKey(_k('merge-to-p17')), findsNothing);
-    expect(find.text('Showing 5 of 22. Type to find anyone.'), findsOneWidget);
+    expect(find.textContaining('Showing'), findsNothing);
     await tester.enterText(find.byKey(_k('merge-search')), 'player 2');
     await tester.pumpAndSettle();
     expect(find.byKey(_k('merge-to-p20')), findsOneWidget);

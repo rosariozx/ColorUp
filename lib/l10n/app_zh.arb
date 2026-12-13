@@ -267,7 +267,6 @@
   "groupResetJoinLinkButton": "重置链接",
   "groupPlayersSearch": "搜索 {count} 位玩家",
   "groupPlayersMostGames": "按局数从多到少",
-  "groupPlayersShowingTop": "显示 {total} 位中的 {shown} 位。输入名字可查找任何人。",
   "groupPlayersNoMatch": "没有匹配的玩家",
   "groupPlayersNone": "记分板上还没有玩家。",
   "groupPlayerGames": "{count} 局",
@@ -278,5 +277,8 @@
   "groupMergeConfirmTitle": "将 {from} 合并到 {to}？",
   "groupMergeConfirmBody": "其对局将计入 {to}。可在“已合并的名字”中撤销。",
   "groupMergedNames": "已合并的名字",
-  "groupAllTimeUnavailable": "无法打开历史总榜，请稍后再试。"
+  "groupAllTimeUnavailable": "无法打开历史总榜，请稍后再试。",
+  "groupAnonPlayer": "玩家 {n}",
+  "groupViewerExpired": "此链接已过期，点“重试”获取新链接。",
+  "groupGamesSeasonCount": "{season} 赛季"
 }

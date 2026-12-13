@@ -35,6 +35,9 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
   /// False while the public flag couldn't be loaded: the switch is off-limits.
   bool _statsOk = false;
   int? _seasons, _players, _games;
+
+  /// The season the Games count is for (the current one).
+  String? _seasonName;
   int _elsewhere = 0;
   String? _newJoin;
 
@@ -64,6 +67,9 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
         _public = g is Map ? g['public'] != false : true;
         _seasons = manualSeasons(ownerList(s['seasons'])).length;
         _games = ownerList(s['games']).length;
+        final Object? sea = s['season'];
+        final Object? name = sea is Map ? sea['name'] : null;
+        _seasonName = name is String && name.isNotEmpty ? name : null;
       }
       if (r[1].ok) {
         _players = r[1].list.where((p) => p['hidden'] == null).length;
@@ -145,6 +151,9 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
           ),
           NavRow(
             title: t.groupGames,
+            subtitle: _seasonName == null
+                ? null
+                : t.groupGamesSeasonCount(_seasonName!),
             trailingText: _games?.toString(),
             onTap: () => _open(const OwnerGamesScreen()),
           ),

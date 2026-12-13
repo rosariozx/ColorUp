@@ -4,9 +4,6 @@ import 'package:flutter/material.dart';
 import '../../widgets/group_ui.dart';
 import 'owner_common.dart';
 
-/// How many players show before the owner types a search.
-const int kPlayersTop = 5;
-
 int playerGames(OwnerJson p) => (p['games'] as num?)?.toInt() ?? 0;
 
 /// Players not hidden by the owner, most games first, then by name.
@@ -21,16 +18,10 @@ List<OwnerJson> visiblePlayers(List<OwnerJson> players) {
 }
 
 /// [players] filtered by [query]: a trimmed, case-insensitive substring of
-/// the name. An empty query gives the first [top] players, or all of them
-/// when [top] is null.
-List<OwnerJson> searchPlayers(List<OwnerJson> players, String query,
-    {int? top = kPlayersTop}) {
+/// the name. An empty query gives everyone.
+List<OwnerJson> searchPlayers(List<OwnerJson> players, String query) {
   final String q = query.trim().toLowerCase();
-  if (q.isEmpty) {
-    return top == null
-        ? List<OwnerJson>.of(players)
-        : players.take(top).toList();
-  }
+  if (q.isEmpty) return List<OwnerJson>.of(players);
   return players
       .where((p) => '${p['name']}'.toLowerCase().contains(q))
       .toList();
@@ -108,9 +99,6 @@ class PlayerSearchList extends StatefulWidget {
   /// Label above the unfiltered list (no label while searching).
   final String? topLabel;
 
-  /// How many players show before a search; null shows everyone.
-  final int? top;
-
   const PlayerSearchList({
     super.key,
     required this.players,
@@ -119,7 +107,6 @@ class PlayerSearchList extends StatefulWidget {
     required this.rowKeyPrefix,
     required this.emptyText,
     this.topLabel,
-    this.top = kPlayersTop,
   });
 
   @override
@@ -134,8 +121,7 @@ class _PlayerSearchListState extends State<PlayerSearchList> {
     final AppLocalizations t = AppLocalizations.of(context);
     final int total = widget.players.length;
     final bool searching = _query.trim().isNotEmpty;
-    final List<OwnerJson> shown =
-        searchPlayers(widget.players, _query, top: widget.top);
+    final List<OwnerJson> shown = searchPlayers(widget.players, _query);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -177,8 +163,6 @@ class _PlayerSearchListState extends State<PlayerSearchList> {
                 onTap: () => widget.onPick(p),
               ),
           ]),
-          if (!searching && total > shown.length)
-            InfoText(t.groupPlayersShowingTop(shown.length, total)),
         ],
       ],
     );

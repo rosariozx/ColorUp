@@ -279,6 +279,10 @@ void main() {
     v.onHttpError(Uri.parse('https://x.test/s/s/all?t=old&app=1&season=m3'), 403);
     await tester.pumpAndSettle();
     expect(find.text("Couldn't load the scoreboard"), findsOneWidget);
+    // Not a connection problem: say the link ran out, not "check your internet".
+    expect(find.text('Check your internet connection.'), findsNothing);
+    expect(find.text('This link has expired. Tap Try again for a fresh one.'),
+        findsOneWidget);
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(env.loadCalls, 2);
@@ -292,6 +296,9 @@ void main() {
       v.onHttpError(v.loads.last, status);
       await tester.pumpAndSettle();
       expect(find.text("Couldn't load the scoreboard"), findsOneWidget,
+          reason: '$status');
+      expect(find.text('Check your internet connection.'),
+          status >= 500 ? findsOneWidget : findsNothing,
           reason: '$status');
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();

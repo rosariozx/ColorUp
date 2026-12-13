@@ -74,7 +74,13 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
         // server's own "doesn't exist or isn't public" page, so it shows.
         if (!mounted || !_isCurrentPage(url)) return;
         const Set<int> pageErrors = <int>{401, 403, 410};
-        if (pageErrors.contains(status) || status >= 500) {
+        if (pageErrors.contains(status)) {
+          // Refused, not offline: the link ran out (or the page went private).
+          setState(() {
+            _error = true;
+            _failure = AppLocalizations.of(context).groupViewerExpired;
+          });
+        } else if (status >= 500) {
           setState(() => _error = true);
         }
       },
@@ -90,6 +96,7 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
   void _reload() {
     setState(() {
       _error = false;
+      _failure = null;
       _loading = true;
       _progress = 0;
     });
