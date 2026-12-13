@@ -45,7 +45,11 @@ Data types collected (only when a group is joined and a game is added):
 - Does your app collect or share any of the required user data types? **Yes**
 - Is all user data encrypted in transit? **Yes**
 - Do you provide a way for users to request that their data is deleted? **Yes**,
-  by emailing rosariozx.dev@gmail.com (see the privacy policy).
+  by emailing rosariozx.dev@gmail.com (see the privacy policy). The data is then
+  permanently deleted from the server (procedure: `server/README.md`). Removing a
+  game or player in the app's owner tools only hides it from the scoreboard; the
+  record stays on the server, visible only to the owner, until deleted on request
+  or the group is deleted.
 
 | Data type | Collected | Shared | Processed ephemerally | Required or optional | Purpose |
 |---|---|---|---|---|---|
