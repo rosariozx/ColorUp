@@ -133,3 +133,45 @@ Under 500 characters per language, so the same text works for Google Play.
 > • 中文和英文界面
 >
 > ColorUp 只是一个计算工具：它不提供下注、不经手资金，也不进行任何转账。
+
+## App Store — English (U.S.) listing
+
+**Name (≤30):** ColorUp
+
+**Subtitle (≤30):** Settle home poker in seconds
+
+**Promotional text (≤170):**
+
+> New: group records. Join your poker group and every night's results go onto a shared season scoreboard, with standings and player stats right in the app.
+
+**Keywords (≤100, comma-separated, no spaces):**
+
+```
+poker,settle,chips,buy-in,home game,payout,ledger,scoreboard,poker night,split,bankroll,tracker
+```
+
+**Description:**
+
+> ColorUp settles a home poker game in seconds. No pen and paper, no calculator, no arguing about who owes whom.
+>
+> START A ROOM
+> The host creates a room on their phone and sets the buy-in amount and chips. Everyone else scans a QR code and joins from their phone's browser. No app install and no sign-up for players.
+>
+> ENTER BUY-INS AND CHIPS
+> Each player enters how many times they bought in and how many chips they finished with, or the host types it in for them. If the chip count doesn't add up, ColorUp tells you how far off it is.
+>
+> SETTLE WITH ONE TAP
+> Tap Settle to see everyone's result and a short list of payments: who pays whom, and how much. Fun stats like Biggest winner, Rough night and Most buy-ins can be shared to your group chat as an image.
+>
+> GROUP RECORDS (OPTIONAL)
+> Play with the same crew? Start a group. Settled games go onto a shared season scoreboard with standings, win rates, streaks, each player's trend and every night's results, all inside the app. Adding a player suggests your group's names so everyone uses the same spelling. Group owners can manage seasons, games and players, merge duplicate names, or hide players who'd rather not appear.
+>
+> PRIVATE AND OFFLINE
+> Without a group, ColorUp runs entirely on your local Wi-Fi. Nothing is uploaded and no account is needed. In a group, only the games you choose to add are uploaded, and only player names, buy-ins, chips and results.
+>
+> ALSO
+> • Dollar, euro, pound and yuan
+> • History of past games
+> • English and Chinese
+>
+> ColorUp is a calculator only. It does not take bets, hold money, or move funds.
