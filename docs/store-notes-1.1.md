@@ -33,10 +33,11 @@ Data types collected (only when a group is joined and a game is added):
 |---|---|---|---|
 | Contact Info → **Name** | No (Data Not Linked to You) | No | App Functionality |
 | User Content → **Other User Content** (buy-ins, chips, game results) | No (Data Not Linked to You) | No | App Functionality |
+| Identifiers → **Device ID** (random per-install id, used to stop other phones overwriting a host's games) | No (Data Not Linked to You) | No | App Functionality |
 
 - Tracking: **No**, the app does not track users.
-- No other data types are collected (no identifiers, usage data, diagnostics,
-  location or contacts).
+- No other data types are collected (no usage data, diagnostics, location or
+  contacts).
 - Privacy policy URL: https://rosariozx.github.io/ColorUp/privacy.html
 
 ## Google Play — Data safety
@@ -50,6 +51,7 @@ Data types collected (only when a group is joined and a game is added):
 |---|---|---|---|---|---|
 | Personal info → **Name** (player names) | Yes | No | No | Optional | App functionality |
 | App activity → **Other in-app content** (buy-ins, chips, game results) | Yes | No | No | Optional | App functionality |
+| Device or other IDs (random per-install id) | Yes | No | No | Optional | App functionality |
 
 Note for reviewers / policy text: uploaded names and results are shown on the
 group's scoreboard page, which is visible to anyone with its address (not indexed),

@@ -33,7 +33,9 @@ You need a Cloudflare account (the free plan is enough) and Node.js.
    ```
 
    Copy the printed `database_id` into `wrangler.jsonc`, replacing
-   `00000000-0000-0000-0000-000000000000`.
+   `00000000-0000-0000-0000-000000000000`. If wrangler offers to add the binding
+   to your config for you, decline: `wrangler.jsonc` already has the `DB` binding,
+   so just paste the id.
 
 4. Create the tables:
 
@@ -58,6 +60,11 @@ You need a Cloudflare account (the free plan is enough) and Node.js.
 
    It prints the Worker's address, e.g. `https://colorup-records.<you>.workers.dev`.
    That is `<worker>` below.
+
+   In the commands below, replace `<worker>` and `<ADMIN_TOKEN>` with your values,
+   **including the angle brackets** (e.g. `https://colorup-records.you.workers.dev`,
+   not `https://<colorup-records.you.workers.dev>`). The `curl` quoting is for
+   macOS/Linux shells (Terminal, bash, zsh); on Windows use WSL or Git Bash.
 
 7. Create the group:
 
@@ -97,6 +104,22 @@ The reply is `{"ownerKey":"…"}`. The new owner link is
 
 A lost **group key** does not need the admin token: the owner can reset it from
 the app's owner tools, then shares the new join link.
+
+## Delete a group
+
+Uploaded games are kept until the owner removes them or the group is deleted. To
+delete a group and everything in it (cannot be undone), run these in order,
+children before the group itself:
+
+```bash
+npx wrangler d1 execute colorup --remote --command "DELETE FROM games WHERE group_id = (SELECT id FROM groups WHERE slug = 'arrowfest-sbsz')"
+npx wrangler d1 execute colorup --remote --command "DELETE FROM seasons WHERE group_id = (SELECT id FROM groups WHERE slug = 'arrowfest-sbsz')"
+npx wrangler d1 execute colorup --remote --command "DELETE FROM aliases WHERE group_id = (SELECT id FROM groups WHERE slug = 'arrowfest-sbsz')"
+npx wrangler d1 execute colorup --remote --command "DELETE FROM hidden_players WHERE group_id = (SELECT id FROM groups WHERE slug = 'arrowfest-sbsz')"
+npx wrangler d1 execute colorup --remote --command "DELETE FROM groups WHERE slug = 'arrowfest-sbsz'"
+```
+
+Replace `arrowfest-sbsz` with the group's slug.
 
 ## Local testing
 

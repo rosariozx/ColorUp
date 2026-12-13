@@ -60,9 +60,10 @@
 
   <h2>Group records (optional)</h2>
   <p>A host can join a group with a link shared by the group's owner, so that settled
-    games add up into a shared scoreboard. Data leaves the host's phone
-    <strong>only</strong> when the host has joined a group <strong>and</strong> leaves
-    the “Add to &lt;group&gt;” switch on for a game. For each such game, the app uploads:</p>
+    games add up into a shared scoreboard. The app contacts a group's server only
+    after you join a group, and game data is uploaded <strong>only</strong> when the
+    “Add to &lt;group&gt;” switch is on for that game. For each such game, the app
+    uploads:</p>
   <ul>
     <li>player names, buy‑ins, remaining chips, and each player's result;</li>
     <li>the game's date and room code, and its chip settings;</li>
@@ -71,10 +72,13 @@
       other phones from overwriting a host's games; it is not linked to you or your
       device's hardware identifiers).</li>
   </ul>
-  <p>No location, contacts, photos, or other device data is uploaded.</p>
+  <p>No location, contacts, photos, or other device data is uploaded. Like any web
+    server, the group's server and Cloudflare see your IP address when the app
+    connects; it is used briefly to limit abuse and is not stored by the app's server.</p>
   <p><strong>Who processes it.</strong> Group data is stored on
     <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> (Cloudflare
-    Workers and D1 database), run by the ColorUp developer for the group.</p>
+    Workers and D1 database). The server is run by whoever operates the group's
+    server; for groups the ColorUp developer set up, that is the developer.</p>
   <p><strong>Who can see it.</strong> Each group has a scoreboard page. That page is
     <strong>public to anyone who has its address</strong>; it is marked so search
     engines do not index it, but anyone the address is shared with can view it. The
