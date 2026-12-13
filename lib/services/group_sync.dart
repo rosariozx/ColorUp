@@ -130,6 +130,29 @@ class GroupSync {
     _retry = null;
   }
 
+  /// Fetches the group's player names for the add-player suggestions and
+  /// caches them; returns the cached names when offline or on an older
+  /// server, and none when no group is joined. Never throws.
+  Future<List<String>> refreshNames() async {
+    final GroupLink? link = _settings.link;
+    if (link == null || _settings.rejected) return const <String>[];
+    try {
+      final OwnerResult r =
+          await GroupApi(_client, link, _settings.deviceId).names();
+      if (!_stillOn(link)) return _settings.groupNames;
+      final Object? n = r.ok ? r.map['names'] : null;
+      if (n is! List) return _settings.groupNames;
+      final List<String> names = <String>[
+        for (final Object? e in n)
+          if (e is String && e.trim().isNotEmpty) e,
+      ];
+      await _settings.setGroupNames(names);
+      return names;
+    } catch (_) {
+      return _settings.groupNames;
+    }
+  }
+
   /// Same group and same key: a re-join with a new key makes results for the
   /// old key stale (an old-key 401 must not mark the new join rejected).
   bool _stillOn(GroupLink link) =>

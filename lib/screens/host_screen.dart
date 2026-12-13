@@ -79,13 +79,17 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   /// Settled games, for the add-player sheet's past-name chips.
   late final Future<List<Room>> _pastGames;
 
+  /// The joined group's player names (cached, then refreshed), for the same
+  /// chips; none when no group is joined.
+  List<String> _cachedGroupNames = const <String>[];
+  late final Future<List<String>> _groupNames;
+
   EditDraft? get _draft => widget.draft;
   bool get _editing => widget.draft != null;
 
   /// Repository for every read and mutation on this screen: the draft's own
   /// store-less repo in edit mode, the real one otherwise.
-  RoomRepository get _repo =>
-      _draft?.repo ?? ref.read(roomRepositoryProvider);
+  RoomRepository get _repo => _draft?.repo ?? ref.read(roomRepositoryProvider);
 
   String? get _code => _draft?.code ?? ref.read(hostSessionProvider).code;
 
@@ -102,6 +106,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
   void initState() {
     super.initState();
     _pastGames = _loadPastGames();
+    _groupNames = _loadGroupNames();
     if (_editing) return;
     WakelockPlus.enable();
     // Covers the restored-room path too, where main() swallowed a start error.
@@ -126,6 +131,17 @@ class _HostScreenState extends ConsumerState<HostScreen> {
       return await ref.read(roomStoreProvider).loadSettledRooms();
     } catch (_) {
       return const <Room>[];
+    }
+  }
+
+  /// Suggestions only: any failure just means no group names.
+  Future<List<String>> _loadGroupNames() async {
+    try {
+      final sync = ref.read(groupSyncProvider);
+      _cachedGroupNames = sync.settings.groupNames;
+      return await sync.refreshNames();
+    } catch (_) {
+      return const <String>[];
     }
   }
 
@@ -186,6 +202,8 @@ class _HostScreenState extends ConsumerState<HostScreen> {
       AddPlayerSheet(
         config: room.config,
         pastGames: _pastGames,
+        initialGroupNames: _cachedGroupNames,
+        groupNames: _groupNames,
         players: () => _repo.snapshot(room.code)?.players ?? const <Player>[],
         initialName: () => _addNamePrefill(room.code),
         onAdd: _addPlayer,
@@ -247,8 +265,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
           final RoomRepository repo = _repo;
           try {
             if (name != current) {
-              await repo.renamePlayer(
-                  code: code, name: current, newName: name);
+              await repo.renamePlayer(code: code, name: current, newName: name);
               final bool wasHost = current == defaults.hostName;
               current = name;
               if (!_editing && wasHost) await defaults.saveHostName(name);
@@ -421,7 +438,8 @@ class _HostScreenState extends ConsumerState<HostScreen> {
     final String? code = ref.read(hostSessionProvider).code;
     if (code == null) return;
     final CurrencySymbol effective = ref.read(effectiveCurrencyProvider);
-    await ref.read(roomRepositoryProvider)
+    await ref
+        .read(roomRepositoryProvider)
         .updateRoomCurrency(code: code, symbol: effective);
     if (!mounted) return;
     ref.read(hostSessionProvider.notifier).bump();
@@ -463,13 +481,13 @@ class _HostScreenState extends ConsumerState<HostScreen> {
         .where((p) => p.submission != null && !p.submission!.markedAbsent)
         .length;
     final bool canSettle = activeSubmissions >= 2;
-    final String configLabel =
-        t.configPillLabel(room.config.startingAmount, buyInPriceLabel(room.config));
+    final String configLabel = t.configPillLabel(
+        room.config.startingAmount, buyInPriceLabel(room.config));
 
     // Guests are still scanning while everyone here joined by QR and nobody
     // has entered numbers, so the QR stays up.
-    final bool canHideQr = room.players
-        .any((p) => !p.joinedFromBrowser || p.submission != null);
+    final bool canHideQr =
+        room.players.any((p) => !p.joinedFromBrowser || p.submission != null);
 
     final Widget scaffold = Scaffold(
       appBar: AppBar(
@@ -508,8 +526,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                   onPressed: () => setState(() => _showQr = false),
                   child: Text(t.buttonHideQr),
                 ),
-            ]
-            else if (error != null)
+            ] else if (error != null)
               WifiErrorPanel(message: error!, onRetry: _retryConnect)
             else
               BrandedLoader(messages: <String>[
@@ -544,8 +561,7 @@ class _HostScreenState extends ConsumerState<HostScreen> {
                         value: prog.entered / prog.active,
                         minHeight: 6,
                         backgroundColor: palette.surfaceAlt,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(palette.win),
+                        valueColor: AlwaysStoppedAnimation<Color>(palette.win),
                       ),
                     ),
                   ),
@@ -740,4 +756,3 @@ class _SettleBar extends StatelessWidget {
     );
   }
 }
-

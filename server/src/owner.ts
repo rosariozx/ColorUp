@@ -97,6 +97,40 @@ async function listPlayers(env: Env, group: GroupRow): Promise<Response> {
   return json([...out.values()].sort((a, b) => b.games - a.games || a.name.localeCompare(b.name)));
 }
 
+/**
+ * Member-visible player names for the add-player suggestions: every live player's newest
+ * spelling (aliases applied), most games first. Hidden players (removed or anonymised) are
+ * left out so a member never sees a name the owner hid.
+ */
+async function listNames(env: Env, group: GroupRow): Promise<Response> {
+  const [games, alias, hr] = await Promise.all([
+    liveGames(env, group.id),
+    allAliases(env, group.id),
+    env.DB.prepare("SELECT key FROM hidden_players WHERE group_id = ?").bind(group.id).all<any>(),
+  ]);
+  // A hidden row applies to the key it resolves to today (same rule as stats).
+  const hidden = new Set<string>(hr.results.map((h: any) => alias.get(h.key as string) ?? (h.key as string)));
+  games.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
+  const out = new Map<string, { name: string; games: number }>();
+  for (const g of games) {
+    const seen = new Set<string>();
+    for (const p of g.players) {
+      const raw = playerKey(p.name);
+      const k = alias.get(raw) ?? raw;
+      if (hidden.has(k)) continue;
+      const e = out.get(k) ?? { name: p.name, games: 0 };
+      e.name = p.name; // newest spelling wins
+      if (!seen.has(k)) {
+        e.games++;
+        seen.add(k);
+      }
+      out.set(k, e);
+    }
+  }
+  const names = [...out.values()].sort((a, b) => b.games - a.games || a.name.localeCompare(b.name));
+  return json({ names: names.map((e) => e.name) });
+}
+
 async function addSeason(req: Request, env: Env, group: GroupRow): Promise<Response> {
   const b = await readBody(req);
   if (b instanceof Response) return b;
@@ -165,9 +199,14 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
 
   type Handler = (role: KeyRole, group: GroupRow) => Promise<Response>;
   let h: Handler | null = null;
+  /** Routes a member (group key) may call; everything else is owner only. */
+  let memberOk = false;
   const id = n >= 2 ? decode(rest[1]!) : null;
 
-  if (r0 === "games" && n === 2 && m === "DELETE") {
+  if (r0 === "names" && n === 1 && m === "GET") {
+    memberOk = true;
+    h = (_r, g) => listNames(env, g);
+  } else if (r0 === "games" && n === 2 && m === "DELETE") {
     h = async (_r, g) => {
       const gid = (id ?? "").toLowerCase();
       const row = await env.DB.prepare("SELECT deleted_at FROM games WHERE group_id = ? AND id = ?").bind(g.id, gid).first<any>();
@@ -336,6 +375,6 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
   if (!group) return json({ error: "not found" }, 404);
   const role = await roleFor(req, group);
   if (role === null) return json({ error: "unauthorized" }, 401);
-  if (role !== "owner") return json({ error: "forbidden" }, 403);
+  if (role !== "owner" && !memberOk) return json({ error: "forbidden" }, 403);
   return h(role, group);
 }

@@ -58,4 +58,60 @@ void main() {
   test('no games, no names', () {
     expect(pastPlayerNames(const <Room>[], exclude: const <String>[]), isEmpty);
   });
+
+  group('with the group\'s names', () {
+    test('phone names first, then group names fill in', () {
+      final games = [
+        _game(['Zed', 'Amy']),
+      ];
+      expect(
+          pastPlayerNames(games,
+              exclude: const <String>[],
+              groupNames: const ['Ian', 'Amy', 'Kk']),
+          ['Zed', 'Amy', 'Ian', 'Kk']);
+    });
+
+    test('a phone name takes the group spelling', () {
+      final games = [
+        _game(['amy', 'zeyu  li']),
+      ];
+      expect(
+          pastPlayerNames(games,
+              exclude: const <String>[], groupNames: const ['Amy', 'Zeyu Li']),
+          ['Amy', 'Zeyu Li']);
+    });
+
+    test('excluded names (already in the room) are skipped from both', () {
+      expect(
+          pastPlayerNames([
+            _game(['Amy'])
+          ], exclude: const <String>[
+            'AMY',
+            'ian'
+          ], groupNames: const [
+            'Ian',
+            'Amy',
+            'Kk'
+          ]),
+          ['Kk']);
+    });
+
+    test('group names fill up to groupLimit in total; phone names keep limit',
+        () {
+      final List<String> phone = [for (int i = 0; i < 10; i++) 'P$i'];
+      final List<String> group = [for (int i = 0; i < 10; i++) 'G$i'];
+      final List<String> out = pastPlayerNames([_game(phone)],
+          exclude: const <String>[], groupNames: group);
+      expect(out.length, 12);
+      expect(out.take(8), [for (int i = 0; i < 8; i++) 'P$i']);
+      expect(out.skip(8), ['G0', 'G1', 'G2', 'G3']);
+    });
+
+    test('a fresh phone gets the group\'s names', () {
+      expect(
+          pastPlayerNames(const [],
+              exclude: const <String>[], groupNames: const ['Ian', 'Kk']),
+          ['Ian', 'Kk']);
+    });
+  });
 }

@@ -238,6 +238,40 @@ describe("hide", () => {
   });
 });
 
+describe("names for add-player suggestions", () => {
+  it("members and owners get live names, newest spelling, most games first; hidden left out", async () => {
+    const k = await mk("ow-names");
+    await upload(k, game(1, "2027-01-03T12:00:00Z", [["Alice", 1000], ["Bob", -400], ["Cy", -600]]));
+    await upload(k, game(2, "2027-01-10T12:00:00Z", [["Dee", 500], ["Al", -500]]));
+    await upload(k, game(3, "2027-01-17T12:00:00Z", [["Eve", 300], ["Dee", -300], ["Gil", 0]]));
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "al", to: "alice" });
+    await call(k, "POST", "/players/bob/hide", k.ownerKey, { mode: "remove" });
+    await call(k, "POST", "/players/cy/hide", k.ownerKey, { mode: "anonymise" });
+    const r = await call(k, "GET", "/names", k.groupKey);
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as any).names).toEqual(["Al", "Dee", "Eve", "Gil"]);
+    expect((await call(k, "GET", "/names", k.ownerKey)).status).toBe(200);
+    expect((await call(k, "GET", "/names", null)).status).toBe(401);
+    expect((await call(k, "GET", "/names", "nope")).status).toBe(401);
+  });
+
+  it("removed games don't contribute names; a hide via an alias spelling applies", async () => {
+    const k = await mk("ow-names2");
+    await upload(k, G1());
+    await upload(k, game(2, "2027-01-10T12:00:00Z", [["Zed", 500], ["Al", -500]]));
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "al", to: "alice" });
+    await call(k, "POST", "/players/al/hide", k.ownerKey, { mode: "remove" });
+    await call(k, "DELETE", `/games/${gameId(2)}`, k.ownerKey);
+    expect(((await (await call(k, "GET", "/names", k.groupKey)).json()) as any).names).toEqual(["Bob"]);
+  });
+
+  it("other member-key routes stay owner only", async () => {
+    const k = await mk("ow-names3");
+    for (const [m, p] of [["GET", "/players"], ["GET", "/removed"], ["GET", "/aliases"]] as const)
+      expect((await call(k, m, p, k.groupKey)).status).toBe(403);
+  });
+});
+
 describe("player colours", () => {
   it("GET /players carries each player's scoreboard colour, distinct per player", async () => {
     const k = await mk("ow-colour");

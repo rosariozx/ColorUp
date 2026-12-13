@@ -80,10 +80,19 @@ class AddPlayerSheet extends StatefulWidget {
   /// Adds the player. Returns the message to show if that failed.
   final Future<String?> Function(String name, int buyIns, int chips) onAdd;
 
+  /// The joined group's player names as cached, shown at once.
+  final List<String> initialGroupNames;
+
+  /// The group's names freshly fetched; replace [initialGroupNames] when
+  /// they arrive.
+  final Future<List<String>>? groupNames;
+
   const AddPlayerSheet({
     super.key,
     required this.config,
     required this.pastGames,
+    this.initialGroupNames = const <String>[],
+    this.groupNames,
     required this.players,
     required this.initialName,
     required this.onAdd,
@@ -96,6 +105,7 @@ class AddPlayerSheet extends StatefulWidget {
 class _AddPlayerSheetState extends State<AddPlayerSheet> {
   final ScrollController _scroll = ScrollController();
   List<Room> _pastGames = const <Room>[];
+  late List<String> _groupNames = widget.initialGroupNames;
   String? _added;
   String? _error;
   int _formGen = 0;
@@ -107,6 +117,9 @@ class _AddPlayerSheetState extends State<AddPlayerSheet> {
     widget.pastGames.then((games) {
       if (mounted) setState(() => _pastGames = games);
     });
+    widget.groupNames?.then((names) {
+      if (mounted && names.isNotEmpty) setState(() => _groupNames = names);
+    }, onError: (Object _) {});
   }
 
   @override
@@ -162,6 +175,7 @@ class _AddPlayerSheetState extends State<AddPlayerSheet> {
                   ...p.formerNames,
                 ],
               ],
+              groupNames: _groupNames,
             ),
             config: widget.config,
             softMaxChips: widget.config.startingAmount * 50,
@@ -231,8 +245,7 @@ class _EditPlayerSheetState extends State<EditPlayerSheet> {
       _submit(name, buyIns, null);
       return;
     }
-    setState(
-        () => _error = AppLocalizations.of(context).enterRemainingChips);
+    setState(() => _error = AppLocalizations.of(context).enterRemainingChips);
     _showBottom(_scroll);
   }
 

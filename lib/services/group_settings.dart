@@ -18,6 +18,7 @@ class GroupSettings {
   static const String kRejected = 'group.rejected';
   static const String kName = 'group.name';
   static const String kJoinedAt = 'group.joinedAt';
+  static const String kNames = 'group.names';
 
   final SharedPreferences _prefs;
   GroupSettings(this._prefs);
@@ -44,6 +45,12 @@ class GroupSettings {
 
   bool get rejected => _prefs.getBool(kRejected) ?? false;
 
+  /// The group's player names as last fetched (add-player suggestions).
+  List<String> get groupNames =>
+      _prefs.getStringList(kNames) ?? const <String>[];
+  Future<void> setGroupNames(List<String> names) =>
+      _prefs.setStringList(kNames, names);
+
   /// Stable per-install id; created on first use, survives leave.
   String get deviceId {
     final String? id = _prefs.getString(kDeviceId);
@@ -61,6 +68,7 @@ class GroupSettings {
     if (!sameGroup) {
       await _prefs.remove(kUploaded);
       await _prefs.remove(kJoinedAt);
+      await _prefs.remove(kNames);
     }
     await _prefs.setString(kUploadedSlug, link.slug);
     await _prefs.setString(kBase, link.base.toString());
@@ -91,6 +99,7 @@ class GroupSettings {
       kName,
       kRejected,
       kState,
+      kNames,
     ]) {
       await _prefs.remove(k);
     }

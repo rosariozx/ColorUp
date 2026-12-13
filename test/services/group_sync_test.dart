@@ -446,4 +446,67 @@ void main() {
       });
     });
   });
+
+  group('refreshNames', () {
+    test('fetches with the group key, caches, and survives restart', () async {
+      await setUpPrefs();
+      await joined();
+      final calls = <http.Request>[];
+      final s = syncWith(MockClient((req) async {
+        calls.add(req);
+        return http.Response(
+            jsonEncode({
+              'names': ['Ian', 'Amy', 7, ' ']
+            }),
+            200);
+      }));
+      expect(await s.refreshNames(), ['Ian', 'Amy']);
+      expect(calls.single.method, 'GET');
+      expect(calls.single.url.toString(),
+          'https://colorup.example.com/api/g/abc/names');
+      expect(calls.single.headers['Authorization'], 'Bearer KEY1');
+      final again = GroupSettings(await SharedPreferences.getInstance());
+      expect(again.groupNames, ['Ian', 'Amy']);
+    });
+
+    test('offline, older server (404) or junk: keeps the cache', () async {
+      await setUpPrefs();
+      await joined();
+      await settings.setGroupNames(['Old']);
+      for (final http.Response res in <http.Response>[
+        http.Response('', 500),
+        http.Response('{"error":"not found"}', 404),
+        http.Response('not json', 200),
+      ]) {
+        final s = syncWith(MockClient((_) async => res));
+        expect(await s.refreshNames(), ['Old']);
+      }
+      final s = syncWith(MockClient((_) async => throw Exception('down')));
+      expect(await s.refreshNames(), ['Old']);
+      expect(settings.groupNames, ['Old']);
+      // A 404 must not mark the join rejected.
+      expect(settings.rejected, isFalse);
+    });
+
+    test('not joined: none, and no request', () async {
+      await setUpPrefs();
+      final s = syncWith(MockClient((_) async => fail('no request expected')));
+      expect(await s.refreshNames(), isEmpty);
+    });
+
+    test('leaving or joining another group drops the cached names', () async {
+      await setUpPrefs();
+      await joined();
+      await settings.setGroupNames(['Ian']);
+      await settings.join(GroupLink.parse(joinUrl)!, groupName: 'G');
+      expect(settings.groupNames, ['Ian']); // same group re-join keeps them
+      await settings.join(
+          GroupLink.parse('https://colorup.example.com/j/other#K')!,
+          groupName: 'O');
+      expect(settings.groupNames, isEmpty);
+      await settings.setGroupNames(['Zed']);
+      await settings.leave();
+      expect(settings.groupNames, isEmpty);
+    });
+  });
 }

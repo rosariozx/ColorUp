@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:colorup/l10n/app_localizations.dart';
 import 'package:colorup/models/player.dart';
@@ -11,6 +15,8 @@ import 'package:colorup/providers/app_providers.dart';
 import 'package:colorup/providers/currency_provider.dart';
 import 'package:colorup/services/currency_preference.dart';
 import 'package:colorup/services/embedded_server.dart';
+import 'package:colorup/services/group_link.dart';
+import 'package:colorup/services/group_settings.dart';
 import 'package:colorup/services/network_info.dart';
 import 'package:colorup/services/room_defaults.dart';
 import 'package:colorup/services/room_repository.dart';
@@ -110,12 +116,12 @@ Future<(RoomRepository, String)> _newRoom(
 }
 
 /// The host screen with no usable network: everything is typed in by hand.
-Future<void> _pumpOffline(
-    WidgetTester tester, RoomRepository repo, String code,
-    {RoomStore? store}) async {
+Future<void> _pumpOffline(WidgetTester tester, RoomRepository repo, String code,
+    {RoomStore? store, List<Override> extra = const <Override>[]}) async {
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      ...extra,
       roomRepositoryProvider.overrideWithValue(repo),
       roomStoreProvider.overrideWithValue(store ?? _FakeStore()),
       hostSessionProvider
@@ -354,7 +360,8 @@ void main() {
   // Regression: when the server never bound, _resolveJoinUrl bailed out before
   // arming the timeout, so the screen sat on the loader forever with no error
   // and no retry. The host must still be able to run the game by hand.
-  testWidgets('server that never bound shows the WiFi error, not an endless loader',
+  testWidgets(
+      'server that never bound shows the WiFi error, not an endless loader',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final repo = RoomRepository();
@@ -406,6 +413,53 @@ void main() {
     expect(RoomDefaults(prefs).hostName, 'Alice');
     // The roster behind the sheet followed.
     expect(find.text('Roster (2)', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('joined group: its names join the chips, cached first then fresh',
+      (tester) async {
+    final (repo, code) = await _newRoom(['Jake']);
+    final prefs = await SharedPreferences.getInstance();
+    final settings = GroupSettings(prefs);
+    await settings.join(
+        GroupLink.parse('https://colorup.example.com/j/abc#KEY1')!,
+        groupName: 'G');
+    await settings.setGroupNames(['Ian', 'jake']);
+    final Completer<http.Response> reply = Completer<http.Response>();
+    final List<String> asked = <String>[];
+    await _pumpOffline(tester, repo, code,
+        store: _FakeStore(settled: [
+          _pastGame(['Jake', 'amy']),
+        ]),
+        extra: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          httpClientProvider.overrideWithValue(MockClient((req) {
+            asked.add(req.url.path);
+            return reply.future;
+          })),
+        ]);
+    await _openAddSheet(tester);
+    // Cached at once; Jake is in the room under any spelling.
+    expect(
+        tester
+            .widgetList<ActionChip>(find.byType(ActionChip))
+            .map((c) => (c.label as Text).data),
+        ['amy', 'Ian']);
+    expect(asked, ['/api/g/abc/names']);
+
+    reply.complete(http.Response(
+        jsonEncode({
+          'names': ['Amy', 'Zeyu', 'Ian']
+        }),
+        200));
+    await tester.pumpAndSettle();
+    // Fresh names; the phone's 'amy' takes the group spelling.
+    expect(
+        tester
+            .widgetList<ActionChip>(find.byType(ActionChip))
+            .map((c) => (c.label as Text).data),
+        ['Amy', 'Zeyu', 'Ian']);
+    await _tapInSheet(tester, find.widgetWithText(ActionChip, 'Zeyu'));
+    expect(_fieldText(tester, 'ynName'), 'Zeyu');
   });
 
   testWidgets('a past-name chip fills the name; present players are left out',
@@ -568,8 +622,8 @@ void main() {
       await _fillAndSubmit(tester, name: newName);
 
       expect(find.byType(BottomSheet), findsOneWidget);
-      expect(find.text('Enter remaining chips to save buy-ins'),
-          findsOneWidget);
+      expect(
+          find.text('Enter remaining chips to save buy-ins'), findsOneWidget);
       final waiting = repo.snapshot(code)!.players.single;
       expect(waiting.name, 'Jake');
       expect(waiting.submission, isNull);

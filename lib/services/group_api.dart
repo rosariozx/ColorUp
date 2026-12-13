@@ -252,6 +252,10 @@ class GroupApi {
       _call('DELETE', '/seasons/${_seg(id)}');
 
   Future<OwnerResult> players() => _call('GET', '/players');
+
+  /// `GET /names` (member or owner): the group's visible player names, most
+  /// games first, for the add-player suggestions.
+  Future<OwnerResult> names() => _call('GET', '/names');
   Future<OwnerResult> aliases() => _call('GET', '/aliases');
   Future<OwnerResult> addAlias(String from, String to) => _call(
       'POST', '/aliases',
