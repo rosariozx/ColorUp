@@ -7,7 +7,7 @@
     {
       "binding": "DB",
       "database_name": "colorup",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "117e8c0c-f5fd-4948-840c-1ae86b2f6f0b",
       "migrations_dir": "migrations"
     }
   ]
