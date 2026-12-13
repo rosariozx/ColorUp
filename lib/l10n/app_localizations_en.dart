@@ -872,4 +872,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupViewerOpenInBrowser => 'Open in browser';
+
+  @override
+  String get groupScoreboardLabel => 'Scoreboard';
+
+  @override
+  String get groupManageLabel => 'Manage';
+
+  @override
+  String get groupJoinLinkLabel => 'Join link';
+
+  @override
+  String get groupPublicPage => 'Public page';
+
+  @override
+  String get groupPublicPageHint => 'Anyone with the address can view';
+
+  @override
+  String get groupSeasons => 'Seasons';
+
+  @override
+  String get groupPlayers => 'Players';
+
+  @override
+  String get groupGames => 'Games';
+
+  @override
+  String get groupGamesElsewhere => 'Games from another phone';
+
+  @override
+  String get groupResetJoinLink => 'Reset join link';
+
+  @override
+  String get groupResetJoinLinkHint => 'Hosts must paste the new link';
+
+  @override
+  String get groupResetPill => 'Reset';
+
+  @override
+  String get groupNewSeason => 'New season';
+
+  @override
+  String get groupSeasonsNone =>
+      'No seasons yet. Games are grouped by calendar year.';
 }

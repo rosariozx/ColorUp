@@ -828,4 +828,46 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupViewerOpenInBrowser => '在浏览器中打开';
+
+  @override
+  String get groupScoreboardLabel => '记分板';
+
+  @override
+  String get groupManageLabel => '管理';
+
+  @override
+  String get groupJoinLinkLabel => '加入链接';
+
+  @override
+  String get groupPublicPage => '公开页面';
+
+  @override
+  String get groupPublicPageHint => '任何拿到网址的人都能查看';
+
+  @override
+  String get groupSeasons => '赛季';
+
+  @override
+  String get groupPlayers => '玩家';
+
+  @override
+  String get groupGames => '对局';
+
+  @override
+  String get groupGamesElsewhere => '其他手机的对局';
+
+  @override
+  String get groupResetJoinLink => '重置加入链接';
+
+  @override
+  String get groupResetJoinLinkHint => '主持人需要粘贴新链接';
+
+  @override
+  String get groupResetPill => '重置';
+
+  @override
+  String get groupNewSeason => '新赛季';
+
+  @override
+  String get groupSeasonsNone => '还没有赛季。对局按年份划分。';
 }

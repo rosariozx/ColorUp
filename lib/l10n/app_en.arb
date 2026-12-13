@@ -366,5 +366,19 @@
   "groupViewerRetry": "Try again",
   "groupViewerRefresh": "Refresh",
   "groupViewerCopyLink": "Copy scoreboard link",
-  "groupViewerOpenInBrowser": "Open in browser"
+  "groupViewerOpenInBrowser": "Open in browser",
+  "groupScoreboardLabel": "Scoreboard",
+  "groupManageLabel": "Manage",
+  "groupJoinLinkLabel": "Join link",
+  "groupPublicPage": "Public page",
+  "groupPublicPageHint": "Anyone with the address can view",
+  "groupSeasons": "Seasons",
+  "groupPlayers": "Players",
+  "groupGames": "Games",
+  "groupGamesElsewhere": "Games from another phone",
+  "groupResetJoinLink": "Reset join link",
+  "groupResetJoinLinkHint": "Hosts must paste the new link",
+  "groupResetPill": "Reset",
+  "groupNewSeason": "New season",
+  "groupSeasonsNone": "No seasons yet. Games are grouped by calendar year."
 }

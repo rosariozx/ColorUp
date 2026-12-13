@@ -1615,6 +1615,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in browser'**
   String get groupViewerOpenInBrowser;
+
+  /// No description provided for @groupScoreboardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scoreboard'**
+  String get groupScoreboardLabel;
+
+  /// No description provided for @groupManageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get groupManageLabel;
+
+  /// No description provided for @groupJoinLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Join link'**
+  String get groupJoinLinkLabel;
+
+  /// No description provided for @groupPublicPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Public page'**
+  String get groupPublicPage;
+
+  /// No description provided for @groupPublicPageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the address can view'**
+  String get groupPublicPageHint;
+
+  /// No description provided for @groupSeasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Seasons'**
+  String get groupSeasons;
+
+  /// No description provided for @groupPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get groupPlayers;
+
+  /// No description provided for @groupGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get groupGames;
+
+  /// No description provided for @groupGamesElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Games from another phone'**
+  String get groupGamesElsewhere;
+
+  /// No description provided for @groupResetJoinLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset join link'**
+  String get groupResetJoinLink;
+
+  /// No description provided for @groupResetJoinLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts must paste the new link'**
+  String get groupResetJoinLinkHint;
+
+  /// No description provided for @groupResetPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get groupResetPill;
+
+  /// No description provided for @groupNewSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'New season'**
+  String get groupNewSeason;
+
+  /// No description provided for @groupSeasonsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No seasons yet. Games are grouped by calendar year.'**
+  String get groupSeasonsNone;
 }
 
 class _AppLocalizationsDelegate
