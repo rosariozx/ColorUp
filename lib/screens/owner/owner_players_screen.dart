@@ -212,6 +212,7 @@ class _OwnerPlayersState extends ConsumerState<OwnerPlayersScreen>
           rowKeyPrefix: 'player-',
           emptyText: t.groupPlayersNone,
           topLabel: t.groupPlayersMostGames,
+          top: null,
           onPick: _openPlayer,
         ),
         SectionLabel(t.groupHiddenSection),

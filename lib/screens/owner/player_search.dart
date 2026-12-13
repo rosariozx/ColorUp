@@ -22,10 +22,16 @@ List<OwnerJson> visiblePlayers(List<OwnerJson> players) {
 }
 
 /// [players] filtered by [query]: a trimmed, case-insensitive substring of
-/// the name. An empty query gives the first [kPlayersTop].
-List<OwnerJson> searchPlayers(List<OwnerJson> players, String query) {
+/// the name. An empty query gives the first [top] players, or all of them
+/// when [top] is null.
+List<OwnerJson> searchPlayers(List<OwnerJson> players, String query,
+    {int? top = kPlayersTop}) {
   final String q = query.trim().toLowerCase();
-  if (q.isEmpty) return players.take(kPlayersTop).toList();
+  if (q.isEmpty) {
+    return top == null
+        ? List<OwnerJson>.of(players)
+        : players.take(top).toList();
+  }
   return players
       .where((p) => '${p['name']}'.toLowerCase().contains(q))
       .toList();
@@ -64,7 +70,8 @@ class PlayerAvatar extends StatelessWidget {
 }
 
 /// Search field plus a card of player rows (avatar, name, games, ›).
-/// Shows the top [kPlayersTop] until the owner types; then every match.
+/// Shows the first [top] players (all when null) until the owner types;
+/// then every match.
 /// Rows are keyed `$rowKeyPrefix<player key>`.
 class PlayerSearchList extends StatefulWidget {
   /// Already filtered to the offerable players, in display order.
@@ -76,8 +83,11 @@ class PlayerSearchList extends StatefulWidget {
   /// Shown instead of the list when [players] is empty.
   final String emptyText;
 
-  /// Label above the top-N list (no label while searching).
+  /// Label above the unfiltered list (no label while searching).
   final String? topLabel;
+
+  /// How many players show before a search; null shows everyone.
+  final int? top;
 
   const PlayerSearchList({
     super.key,
@@ -87,6 +97,7 @@ class PlayerSearchList extends StatefulWidget {
     required this.rowKeyPrefix,
     required this.emptyText,
     this.topLabel,
+    this.top = kPlayersTop,
   });
 
   @override
@@ -101,7 +112,8 @@ class _PlayerSearchListState extends State<PlayerSearchList> {
     final AppLocalizations t = AppLocalizations.of(context);
     final int total = widget.players.length;
     final bool searching = _query.trim().isNotEmpty;
-    final List<OwnerJson> shown = searchPlayers(widget.players, _query);
+    final List<OwnerJson> shown =
+        searchPlayers(widget.players, _query, top: widget.top);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,

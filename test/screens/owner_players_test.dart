@@ -43,18 +43,17 @@ Future<void> _tapInSheet(WidgetTester tester, String key) async {
 }
 
 void main() {
-  testWidgets('shows the top 5 by games with an info line when more exist',
+  testWidgets('lists every visible player, most games first, no info line',
       (tester) async {
     await pumpOwner(tester, const OwnerPlayersScreen(), env: await _manyEnv());
     expect(find.text('Search 23 players'), findsOneWidget);
     expect(find.text('Most games first'), findsOneWidget);
-    for (int i = 19; i <= 23; i++) {
+    for (int i = 1; i <= 23; i++) {
       expect(find.byKey(_k('player-p$i')), findsOneWidget);
     }
-    expect(find.byKey(_k('player-p18')), findsNothing);
     expect(find.byKey(_k('player-ghost')), findsNothing);
     expect(find.text('23 games'), findsOneWidget);
-    expect(find.text('Showing 5 of 23. Type to find anyone.'), findsOneWidget);
+    expect(find.textContaining('Showing'), findsNothing);
     // Order: most games first.
     final double y23 = tester.getTopLeft(find.byKey(_k('player-p23'))).dy;
     final double y19 = tester.getTopLeft(find.byKey(_k('player-p19'))).dy;
@@ -108,7 +107,7 @@ void main() {
     expect(find.textContaining('Showing'), findsNothing);
   });
 
-  testWidgets('120 players: top 5 shown; a query narrows correctly',
+  testWidgets('120 players: all listed; a query narrows correctly',
       (tester) async {
     final GroupTestEnv env = await groupTestEnv(owner: true);
     env.players = <Map<String, Object?>>[
@@ -121,11 +120,10 @@ void main() {
     ];
     await pumpOwner(tester, const OwnerPlayersScreen(), env: env);
     expect(find.text('Search 120 players'), findsOneWidget);
-    for (int i = 116; i <= 120; i++) {
+    for (int i = 1; i <= 120; i++) {
       expect(find.byKey(_k('player-m$i')), findsOneWidget);
     }
-    expect(find.byKey(_k('player-m115')), findsNothing);
-    expect(find.text('Showing 5 of 120. Type to find anyone.'), findsOneWidget);
+    expect(find.textContaining('Showing'), findsNothing);
 
     await tester.enterText(find.byKey(_k('player-search')), 'member 10');
     await tester.pumpAndSettle();
