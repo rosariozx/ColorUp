@@ -238,6 +238,29 @@ describe("hide", () => {
   });
 });
 
+describe("player colours", () => {
+  it("GET /players carries each player's scoreboard colour, distinct per player", async () => {
+    const k = await mk("ow-colour");
+    await upload(k, game(1, "2027-01-03T12:00:00Z", [["Alice", 1000], ["Bob", -400], ["Cy", -600]]));
+    await upload(k, game(2, "2027-01-10T12:00:00Z", [["Dee", 500], ["Al", -500]]));
+    await call(k, "POST", "/aliases", k.ownerKey, { from: "al", to: "alice" });
+    await call(k, "POST", "/players/cy/hide", k.ownerKey, { mode: "anonymise" });
+    await call(k, "POST", "/players/bob/hide", k.ownerKey, { mode: "remove" });
+    const own = (await (await call(k, "GET", "/players", k.ownerKey)).json()) as any[];
+    const col = (key: string) => own.find((p) => p.key === key)?.color;
+    const s = await stats(k);
+    const sc = (key: string) => s.players.find((p: any) => p.key === key)?.color;
+    // Same colour as on the scoreboard (stats keys), including an anonymised player.
+    expect(col("alice")).toBe(sc("alice"));
+    expect(col("dee")).toBe(sc("dee"));
+    expect(col("cy")).toBe(sc("anon:1"));
+    expect(col("alice")).toBeDefined();
+    expect(new Set([col("alice"), col("cy"), col("dee")]).size).toBe(3);
+    // Removed players take no colour slot.
+    expect(col("bob")).toBeUndefined();
+  });
+});
+
 describe("hide vs alias changes never leak a hidden name", () => {
   const leaks = async (k: any, name: string) => {
     const j = JSON.stringify(await stats(k));
@@ -363,8 +386,8 @@ describe("players list", () => {
     expect((await call(k, "GET", "/players", k.groupKey)).status).toBe(403);
     const list = (await (await call(k, "GET", "/players", k.ownerKey)).json()) as any[];
     expect(list).toEqual([
-      { key: "alice", name: "Al", games: 2 },
-      { key: "bob", name: "Bob", games: 2, hidden: "anonymise" },
+      { key: "alice", name: "Al", games: 2, color: "#5B5BD6" },
+      { key: "bob", name: "Bob", games: 2, color: "#0E9F9B", hidden: "anonymise" },
       { key: "cy", name: "Cy", games: 1, hidden: "remove" },
     ]);
   });

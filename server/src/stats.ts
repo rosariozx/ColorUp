@@ -67,6 +67,45 @@ function top(players: StatsPlayer[], val: (p: StatsPlayer) => number, min = 1) {
   return { value: best, names: winners.map((p) => p.name), keys: winners.map((p) => p.key) };
 }
 
+/**
+ * The scoreboard colour of every player, keyed by real (alias-resolved) key, using the same
+ * rule as computeStats (ruling R11): slot = first appearance across the whole history,
+ * anonymised players by their anon position, removed players take no slot (and get none here).
+ */
+export function playerColours(allGames: GamePayload[], aliases: AliasRow[], hidden: HiddenRow[]): Map<string, string> {
+  const alias = new Map(aliases.map((a) => [a.from_key, a.to_key]));
+  const hide = new Map<string, "remove" | "anonymise">();
+  for (const h of hidden) {
+    const k = alias.get(h.key) ?? h.key;
+    if (hide.get(k) !== "remove") hide.set(k, h.mode);
+  }
+  const realKey = (name: string) => {
+    const k = playerKey(name);
+    return alias.get(k) ?? k;
+  };
+  const ordered = [...allGames].sort(
+    (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id),
+  );
+  const anon = new Map<string, number>();
+  for (const g of ordered)
+    for (const p of g.players) {
+      const k = realKey(p.name);
+      if (hide.get(k) === "anonymise" && !anon.has(k)) anon.set(k, anon.size + 1);
+    }
+  const slot = new Map<string, number>();
+  const byReal = new Map<string, string>();
+  for (const g of ordered)
+    for (const p of g.players) {
+      const k = realKey(p.name);
+      if (hide.get(k) === "remove") continue;
+      const n = anon.get(k);
+      const out = n ? `anon:${n}` : k;
+      if (!slot.has(out)) slot.set(out, slot.size);
+      byReal.set(k, PALETTE[slot.get(out)! % PALETTE.length]!);
+    }
+  return byReal;
+}
+
 export function computeStats(
   allGames: GamePayload[],
   seasonId: string,

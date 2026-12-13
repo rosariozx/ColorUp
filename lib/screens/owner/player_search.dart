@@ -1,7 +1,6 @@
 import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
-import '../../theme/app_palette.dart';
 import '../../widgets/group_ui.dart';
 import 'owner_common.dart';
 
@@ -37,26 +36,49 @@ List<OwnerJson> searchPlayers(List<OwnerJson> players, String query,
       .toList();
 }
 
-/// First letter of [name] on a circle whose colour is stable per name.
+/// The scoreboard's player palette (server/src/stats.ts PALETTE), so an
+/// owner-tools icon matches the player's colour on the web scoreboard.
+const List<Color> kPlayerPalette = <Color>[
+  Color(0xFF5B5BD6),
+  Color(0xFF0E9F9B),
+  Color(0xFFD97706),
+  Color(0xFFDB2777),
+  Color(0xFF0284C7),
+  Color(0xFF7C3AED),
+  Color(0xFF65A30D),
+  Color(0xFFDC2626),
+];
+
+/// Parses the server's `#RRGGBB` colour; null when missing or malformed.
+Color? parsePlayerColor(Object? hex) {
+  if (hex is! String) return null;
+  final RegExpMatch? m = RegExp(r'^#([0-9a-fA-F]{6})$').firstMatch(hex);
+  return m == null ? null : Color(0xFF000000 | int.parse(m[1]!, radix: 16));
+}
+
+/// The player's scoreboard colour, or a stable pick from [kPlayerPalette]
+/// by name when the server sent none.
+Color playerColor(OwnerJson p) =>
+    parsePlayerColor(p['color']) ?? fallbackPlayerColor('${p['name']}');
+
+Color fallbackPlayerColor(String name) {
+  final int sum =
+      name.trim().toLowerCase().codeUnits.fold<int>(0, (a, b) => a + b);
+  return kPlayerPalette[sum % kPlayerPalette.length];
+}
+
+/// First letter of [name] on a circle in [color] (the player's scoreboard
+/// colour; a stable palette pick by name when null).
 class PlayerAvatar extends StatelessWidget {
   final String name;
   final double radius;
-  const PlayerAvatar(this.name, {super.key, this.radius = 16});
+  final Color? color;
+  const PlayerAvatar(this.name, {super.key, this.radius = 16, this.color});
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final AppPalette palette = theme.extension<AppPalette>()!;
-    final List<Color> colors = <Color>[
-      theme.colorScheme.primary,
-      palette.win,
-      theme.colorScheme.tertiary,
-      palette.loss,
-      theme.colorScheme.secondary,
-    ];
     final String trimmed = name.trim();
-    final Color c =
-        colors[trimmed.codeUnits.fold<int>(0, (a, b) => a + b) % colors.length];
+    final Color c = color ?? fallbackPlayerColor(name);
     return CircleAvatar(
       radius: radius,
       backgroundColor: c.withValues(alpha: 0.16),
@@ -149,7 +171,7 @@ class _PlayerSearchListState extends State<PlayerSearchList> {
             for (final OwnerJson p in shown)
               NavRow(
                 key: ValueKey<String>('${widget.rowKeyPrefix}${p['key']}'),
-                leading: PlayerAvatar('${p['name']}'),
+                leading: PlayerAvatar('${p['name']}', color: playerColor(p)),
                 title: '${p['name']}',
                 subtitle: t.groupPlayerGames(playerGames(p)),
                 onTap: () => widget.onPick(p),

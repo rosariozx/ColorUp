@@ -1,6 +1,7 @@
 import { hashKey, newKey, roleFor, type KeyRole } from "./auth";
 import { normName, playerKey } from "./names";
 import { localDate, previewMove, seasonsFor, todayIn, type ManualSeason } from "./seasons";
+import { playerColours } from "./stats";
 import type { Env, GamePayload, GroupRow } from "./types";
 
 const json = (body: unknown, status = 200) =>
@@ -68,7 +69,12 @@ async function listPlayers(env: Env, group: GroupRow): Promise<Response> {
   ]);
   const modes = new Map<string, string>(hr.results.map((h: any) => [h.key as string, h.mode as string]));
   games.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
-  const out = new Map<string, { key: string; name: string; games: number; hidden?: string }>();
+  const colours = playerColours(
+    games,
+    [...alias].map(([from_key, to_key]) => ({ from_key, to_key })),
+    hr.results.map((h: any) => ({ key: h.key as string, mode: h.mode as "remove" | "anonymise" })),
+  );
+  const out = new Map<string, { key: string; name: string; games: number; color?: string; hidden?: string }>();
   for (const g of games) {
     const seen = new Set<string>();
     for (const p of g.players) {
@@ -83,7 +89,11 @@ async function listPlayers(env: Env, group: GroupRow): Promise<Response> {
       out.set(k, e);
     }
   }
-  for (const e of out.values()) if (modes.has(e.key)) e.hidden = modes.get(e.key);
+  for (const e of out.values()) {
+    const c = colours.get(e.key);
+    if (c) e.color = c;
+    if (modes.has(e.key)) e.hidden = modes.get(e.key);
+  }
   return json([...out.values()].sort((a, b) => b.games - a.games || a.name.localeCompare(b.name)));
 }
 

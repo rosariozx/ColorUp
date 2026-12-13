@@ -88,7 +88,7 @@ class _OwnerPlayersState extends ConsumerState<OwnerPlayersScreen>
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Row(children: <Widget>[
-              PlayerAvatar(name, radius: 22),
+              PlayerAvatar(name, radius: 22, color: playerColor(p)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
