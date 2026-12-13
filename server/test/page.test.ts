@@ -361,6 +361,17 @@ describe("app=1 in-app viewer flag", () => {
     expect(a).not.toContain("app=");
   });
 
+  it("app=1 pages are not cached (Refresh shows fresh data); others keep max-age=60", async () => {
+    const k = await mk("pg-app-cc");
+    await seed(k.id, season2027());
+    for (const p of ["/s/pg-app-cc?season=2027&lang=en&app=1", "/s/pg-app-cc?season=2027&p=sam&lang=en&app=1"]) {
+      expect((await page(p)).headers.get("Cache-Control"), p).toBe("no-store");
+    }
+    for (const p of ["/s/pg-app-cc?season=2027&lang=en", "/s/pg-app-cc?season=2027&p=sam&lang=en"]) {
+      expect((await page(p)).headers.get("Cache-Control"), p).toBe("public, max-age=60");
+    }
+  });
+
   it("the flag is render-only: alternating requests do not leak through the stats cache", async () => {
     const k = await mk("pg-app-cache");
     await seed(k.id, season2027());

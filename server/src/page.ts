@@ -510,11 +510,13 @@ export async function publicPage(req: Request, env: Env, slug: string): Promise<
   if (!raw) return notFound(c);
   const s = localise(raw, c);
   const cx: Ctx = { c, lang, g: glyphOf(group.currency), group, app: appFlag(url) };
+  // The in-app viewer's Refresh must show fresh data; browsers keep the short cache.
+  const cache = cx.app ? "no-store" : PUBLIC;
   const p = url.searchParams.get("p");
   if (p !== null) {
     const player = s.players.find((x) => x.key === p);
     if (!player) return notFound(c);
-    return html(shell(c.htmlLang, `${player.name} · ${group.name}`, playerPage(cx, s, player)), 200, PUBLIC);
+    return html(shell(c.htmlLang, `${player.name} · ${group.name}`, playerPage(cx, s, player)), 200, cache);
   }
   let lastLeader: { season: string; player: StatsPlayer } | null = null;
   if (!s.games.length || !s.players.length) {
@@ -524,7 +526,7 @@ export async function publicPage(req: Request, env: Env, slug: string): Promise<
       if (ps?.games.length && ps.players[0]) lastLeader = { season: prev.name, player: localise(ps, c).players[0]! };
     }
   }
-  return html(shell(c.htmlLang, c.title(group.name), overview(cx, s, lastLeader)), 200, PUBLIC);
+  return html(shell(c.htmlLang, c.title(group.name), overview(cx, s, lastLeader)), 200, cache);
 }
 
 /** GET /s/:slug/all?t= — owner all-time view behind a short-lived signed link. */
