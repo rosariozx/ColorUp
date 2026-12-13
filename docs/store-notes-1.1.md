@@ -66,12 +66,14 @@ group and leaves "Add to <group>" on for a game.
 
 **English**
 
-> The group scoreboard now opens inside the app. Simpler owner tools, with a
-> player search for merging, anonymising or removing names.
+> The group scoreboard now opens inside the app. Adding a player suggests your
+> group's names, so everyone uses the same spelling. Owner tools are simpler:
+> a clearer Games page with a summary and each night's results, and player
+> search for merging, anonymising or removing names.
 
 **中文（简体）**
 
-> 群组记分板现在直接在应用内打开。群主工具更简洁，并可搜索玩家来合并、匿名或移除名字。
+> 群组记分板现在直接在应用内打开。添加玩家时会推荐群组里的名字，大家的拼写保持一致。群主工具更简洁：对局页面更清晰，带汇总和每晚结果；并可搜索玩家来合并、匿名或移除名字。
 
 ## What's new (1.1.0)
 
