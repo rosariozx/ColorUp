@@ -47,6 +47,8 @@ export interface Copy {
   day: (d: string) => string;
   mon: (d: string) => string;
   empty: (season: string) => string;
+  /** Label for an anonymised player (stats key `anon:N`). */
+  anon: (n: string) => string;
   lastLeader: string;
   back: string;
   otherLang: string;
@@ -100,6 +102,7 @@ export const T: Record<Lang, Copy> = {
     day: (d) => `${MON[md(d)[0] - 1]} ${md(d)[1]}`,
     mon: (d) => MON[md(d)[0] - 1]!.toUpperCase(),
     empty: (s) => `No games yet in ${s}`,
+    anon: (n) => `Player ${n}`,
     lastLeader: "Last season’s leader",
     back: "Back to the season",
     otherLang: "中",
@@ -151,6 +154,7 @@ export const T: Record<Lang, Copy> = {
     day: (d) => `${md(d)[0]}月${md(d)[1]}日`,
     mon: (d) => `${md(d)[0]}月`,
     empty: (s) => `${s} 赛季还没有牌局`,
+    anon: (n) => `玩家 ${n}`,
     lastLeader: "上赛季领先",
     back: "返回赛季",
     otherLang: "EN",
@@ -186,6 +190,6 @@ export function pickLang(url: URL, req: Request): Lang {
 
 /** Bilingual "open in the app" page copy (shown in both languages at once). */
 export const APP_LINK = {
-  en: { h: "Open this link in the ColorUp app", p: "This link is meant for the ColorUp app on your phone. Open it on a phone that has ColorUp installed, or copy it and paste it into the app." },
-  zh: { h: "请在 ColorUp 应用中打开此链接", p: "此链接需要用手机上的 ColorUp 应用打开。请在装有 ColorUp 的手机上打开，或复制链接粘贴到应用中。" },
+  en: { h: "Open this link in the ColorUp app", p: "This link is meant for the ColorUp app on your phone. Copy this link, then in ColorUp tap Group and paste it." },
+  zh: { h: "请在 ColorUp 应用中打开此链接", p: "此链接需要用手机上的 ColorUp 应用打开。请复制此链接，然后在 ColorUp 中点“群组”并粘贴。" },
 };

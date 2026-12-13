@@ -467,6 +467,24 @@ ${hero(c.allLead, lead.name, lead.netCents, g, `<small class="full">${esc(c.allS
   return top + `<div class="body">${body}</div>`;
 }
 
+/** Swap the stable English anonymised label for the page language (stats key `anon:N`). */
+function localise(s: Stats, c: Copy): Stats {
+  const label = (key: string, name: string) => (key.startsWith("anon:") ? c.anon(key.slice(5)) : name);
+  const award = <A extends { names: string[]; keys: string[] }>(a: A | null): A | null =>
+    a && { ...a, names: a.keys.map((k, i) => label(k, a.names[i]!)) };
+  return {
+    ...s,
+    players: s.players.map((p) => ({ ...p, name: label(p.key, p.name) })),
+    games: s.games.map((g) => ({ ...g, players: g.players.map((p) => ({ ...p, name: label(p.key, p.name) })) })),
+    awards: {
+      hotStreak: award(s.awards.hotStreak),
+      biggestNight: award(s.awards.biggestNight),
+      mostBuyIns: award(s.awards.mostBuyIns),
+      neverMisses: award(s.awards.neverMisses),
+    },
+  };
+}
+
 /** GET /s/:slug — season overview, or a player page with ?p=. */
 export async function publicPage(req: Request, env: Env, slug: string): Promise<Response> {
   const url = new URL(req.url);
@@ -476,8 +494,9 @@ export async function publicPage(req: Request, env: Env, slug: string): Promise<
   if (!group || !group.public) return notFound(c);
   const season = url.searchParams.get("season");
   if (season === "all") return notFound(c); // all-time is owner only (signed link)
-  const s = await getStats(env, group, season);
-  if (!s) return notFound(c);
+  const raw = await getStats(env, group, season);
+  if (!raw) return notFound(c);
+  const s = localise(raw, c);
   const cx: Ctx = { c, lang, g: glyphOf(group.currency), group };
   const p = url.searchParams.get("p");
   if (p !== null) {
@@ -490,7 +509,7 @@ export async function publicPage(req: Request, env: Env, slug: string): Promise<
     const prev = s.seasons[s.seasons.findIndex((x) => x.id === s.season.id) + 1];
     if (prev && s.seasons.some((x) => x.id === s.season.id)) {
       const ps = await getStats(env, group, prev.id);
-      if (ps?.games.length && ps.players[0]) lastLeader = { season: prev.name, player: ps.players[0] };
+      if (ps?.games.length && ps.players[0]) lastLeader = { season: prev.name, player: localise(ps, c).players[0]! };
     }
   }
   return html(shell(c.htmlLang, c.title(group.name), overview(cx, s, lastLeader)), 200, PUBLIC);
@@ -505,8 +524,9 @@ export async function allTimeRoute(req: Request, env: Env, slug: string): Promis
   const group = await groupBySlug(env, slug);
   if (!group) return notFound(c);
   if (!(await verifyOwnerToken(env.OWNER_VIEW_SECRET, group.slug, group.owner_key_hash, token))) return forbidden(c);
-  const s = await getStats(env, group, "all");
-  if (!s) return notFound(c);
+  const raw = await getStats(env, group, "all");
+  if (!raw) return notFound(c);
+  const s = localise(raw, c);
   const cx: Ctx = { c, lang, g: glyphOf(group.currency), group };
   return html(shell(c.htmlLang, `${c.all} · ${group.name}`, allTimePage(cx, s, token!)), 200, "private, no-store");
 }

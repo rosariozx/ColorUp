@@ -34,10 +34,10 @@ export interface Stats {
   totals: { games: number; movedCents: number; avgPlayers: number };
   players: StatsPlayer[];
   awards: {
-    hotStreak: { names: string[]; count: number } | null;
-    biggestNight: { names: string[]; cents: number } | null;
-    mostBuyIns: { names: string[]; count: number } | null;
-    neverMisses: { names: string[]; games: number } | null;
+    hotStreak: { names: string[]; keys: string[]; count: number } | null;
+    biggestNight: { names: string[]; keys: string[]; cents: number } | null;
+    mostBuyIns: { names: string[]; keys: string[]; count: number } | null;
+    neverMisses: { names: string[]; keys: string[]; games: number } | null;
   };
   bySeason?: { id: string; name: string; nets: Record<string, number> }[];
 }
@@ -63,7 +63,8 @@ function top(players: StatsPlayer[], val: (p: StatsPlayer) => number, min = 1) {
   let best = 0;
   for (const p of players) best = Math.max(best, val(p));
   if (best < min) return null;
-  return { value: best, names: players.filter((p) => val(p) === best).map((p) => p.name) };
+  const winners = players.filter((p) => val(p) === best);
+  return { value: best, names: winners.map((p) => p.name), keys: winners.map((p) => p.key) };
 }
 
 export function computeStats(
@@ -90,7 +91,7 @@ export function computeStats(
     (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id),
   );
 
-  // Stable "Player N" numbering by first appearance across the whole history.
+  // Stable "Player N" numbering (key `anon:N`; the public page localises the label) by first appearance across the whole history.
   const anon = new Map<string, number>();
   for (const g of ordered)
     for (const p of g.players) {
@@ -207,10 +208,10 @@ export function computeStats(
     },
     players,
     awards: {
-      hotStreak: hot && { names: hot.names, count: hot.value },
-      biggestNight: night && { names: night.names, cents: night.value },
-      mostBuyIns: buys && { names: buys.names, count: buys.value },
-      neverMisses: never && { names: never.names, games: never.value },
+      hotStreak: hot && { names: hot.names, keys: hot.keys, count: hot.value },
+      biggestNight: night && { names: night.names, keys: night.keys, cents: night.value },
+      mostBuyIns: buys && { names: buys.names, keys: buys.keys, count: buys.value },
+      neverMisses: never && { names: never.names, keys: never.keys, games: never.value },
     },
   };
 
@@ -279,10 +280,12 @@ export async function statsRoute(req: Request, env: Env, slug: string): Promise<
   const group = await env.DB.prepare("SELECT * FROM groups WHERE slug = ?").bind(slug).first<GroupRow>();
   if (!group) return json({ error: "not found" }, 404);
   const role = await roleFor(req, group);
-  if (!group.public && role === null) return json({ error: "unauthorized" }, 401);
+  // A key that was sent must be valid even for a public group (the app joins with it);
+  // browsers send no Authorization header and get the public rules.
+  if (role === null && (!group.public || req.headers.has("Authorization"))) return json({ error: "unauthorized" }, 401);
   const season = new URL(req.url).searchParams.get("season");
   if (season === "all" && role !== "owner") return json({ error: "forbidden" }, 403);
   const stats = await getStats(env, group, season);
   if (!stats) return json({ error: "unknown season" }, 404);
-  return json(stats);
+  return json(role === null ? stats : { ...stats, role: role === "owner" ? "owner" : "member" });
 }

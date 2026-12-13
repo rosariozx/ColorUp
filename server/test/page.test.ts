@@ -209,6 +209,15 @@ describe("GET /s/:slug?p=", () => {
     expect(h).toContain("?p=anon%3A1&amp;season=2027");
     expect((await page("/s/pg-anon?season=2027&p=anon%3A1")).status).toBe(200);
     expect((await page("/s/pg-anon?season=2027&p=leo")).status).toBe(404);
+    const zh = await (await page("/s/pg-anon?season=2027&lang=zh")).text();
+    expect(zh).toContain("玩家 1");
+    expect(zh).not.toContain("Player 1");
+    const zp = await (await page("/s/pg-anon?season=2027&p=anon%3A1&lang=zh")).text();
+    expect(zp).toContain("玩家 1");
+    expect(zp).not.toContain("Player 1");
+    // The JSON keeps the stable English label for the app.
+    const j = (await (await SELF.fetch("https://h.test/api/g/pg-anon/stats?season=2027")).json()) as any;
+    expect(j.players.map((p: any) => p.name)).toContain("Player 1");
   });
 });
 
@@ -260,6 +269,9 @@ describe("owner all-time view", () => {
     expect(h).toContain("Alice");
     expect(h).toContain("Player 1");
     expect(h).not.toMatch(/Leo|Priya|priya|leo/);
+    const zh = await (await SELF.fetch(url + "&lang=zh")).text();
+    expect(zh).toContain("玩家 1");
+    expect(zh).not.toContain("Player 1");
     // Nina's 2025 and 2026 nets are 0.
     expect(h).toContain('">0</td>');
     expect(h).not.toContain(">+0<");
@@ -298,6 +310,8 @@ describe("app-link pages", () => {
       expect(h).toContain("Open this link in the ColorUp app");
       expect(h).toContain("请在 ColorUp 应用中打开此链接");
       expect(h).not.toContain("<script");
+      expect(h).toContain("Copy this link, then in ColorUp tap Group and paste it.");
+      expect(h).toContain("请复制此链接，然后在 ColorUp 中点“群组”并粘贴。");
     }
     expect((await page("/j/pg-missing")).status).toBe(404);
   });

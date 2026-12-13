@@ -54,10 +54,10 @@ describe("computeStats fixture", () => {
   });
   it("awards", () => {
     expect(s.awards).toEqual({
-      hotStreak: { names: ["Alice"], count: 2 },
-      biggestNight: { names: ["Alice"], cents: 4000 },
-      mostBuyIns: { names: ["Marcus"], count: 24 },
-      neverMisses: { names: ["Sam"], games: 12 },
+      hotStreak: { names: ["Alice"], keys: ["alice"], count: 2 },
+      biggestNight: { names: ["Alice"], keys: ["alice"], cents: 4000 },
+      mostBuyIns: { names: ["Marcus"], keys: ["marcus"], count: 24 },
+      neverMisses: { names: ["Sam"], keys: ["sam"], games: 12 },
     });
   });
   it("movedCents is sum of positive nets", () => {
@@ -81,8 +81,8 @@ describe("computeStats fixture", () => {
 describe("computeStats rules", () => {
   it("ties list every name", () => {
     const s = calc([g(1, 1, [["A", 1000], ["B", 1000], ["C", -2000]]), g(2, 2, [["A", 500], ["B", 500], ["C", -1000]]), g(3, 3, [["A", 100], ["B", 100], ["C", -200]])]);
-    expect(s.awards.hotStreak).toEqual({ names: ["A", "B"], count: 3 });
-    expect(s.awards.biggestNight).toEqual({ names: ["A", "B"], cents: 1000 });
+    expect(s.awards.hotStreak).toEqual({ names: ["A", "B"], keys: ["a", "b"], count: 3 });
+    expect(s.awards.biggestNight).toEqual({ names: ["A", "B"], keys: ["a", "b"], cents: 1000 });
     expect(s.awards.neverMisses!.names.sort()).toEqual(["A", "B", "C"]);
   });
   it("a zero breaks a streak and neverMisses needs 3 games", () => {
@@ -199,6 +199,17 @@ describe("GET /api/g/:slug/stats", () => {
     const b = (await all.json()) as any;
     expect(b.players.find((p: any) => p.name === "Alice").netCents).toBe(42800);
     expect(b.bySeason).toHaveLength(3);
+  });
+  it("a sent key must be valid even when public; role says which key it is", async () => {
+    const k = await mk("pub-role");
+    const anon = await get("pub-role", "");
+    expect(anon.status).toBe(200);
+    expect(((await anon.json()) as any).role).toBeUndefined();
+    expect((await get("pub-role", "", "not-a-key")).status).toBe(401);
+    const bad = await SELF.fetch("https://h.test/api/g/pub-role/stats", { headers: { Authorization: "Basic x" } });
+    expect(bad.status).toBe(401);
+    expect(((await (await get("pub-role", "", k.groupKey)).json()) as any).role).toBe("member");
+    expect(((await (await get("pub-role", "", k.ownerKey)).json()) as any).role).toBe("owner");
   });
   it("all is 403 for member and anonymous even when public", async () => {
     const k = await mk("pub-all");
