@@ -299,6 +299,81 @@ describe("owner all-time view", () => {
   });
 });
 
+describe("app=1 in-app viewer flag", () => {
+  /** Every in-page link (query-only or /s/ path) in the HTML. */
+  const links = (h: string) => [...h.matchAll(/href="([^"]*)"/g)].map((m) => m[1]!).filter((x) => x.startsWith("?") || x.startsWith("/s/"));
+  const post = (slug: string, key: string) =>
+    SELF.fetch(`https://h.test/api/g/${slug}/owner-view`, { method: "POST", headers: { Authorization: `Bearer ${key}` } });
+
+  it("overview drops the title bar and language link; every link keeps app=1", async () => {
+    const k = await mk("pg-app");
+    await seed(k.id, [...earlierSeasons(), ...season2027()]);
+    const h = await (await page("/s/pg-app?season=2027&lang=en&app=1")).text();
+    expect(h).not.toContain('class="bar"');
+    expect(h).not.toContain("lang=zh");
+    expect(h).toContain("Season leader");
+    const ls = links(h);
+    expect(ls.length).toBeGreaterThan(6);
+    for (const l of ls) expect(l, l).toContain("app=1");
+    expect(h).toContain('href="?season=2026&amp;lang=en&amp;app=1"');
+    expect(h).toContain('href="?p=sam&amp;season=2027&amp;lang=en&amp;app=1"');
+    // Empty season still drops the bar.
+    const e = await (await page("/s/pg-app?season=2028&lang=en&app=1")).text();
+    expect(e).not.toContain('class="bar"');
+  });
+
+  it("player page keeps the back link (with app=1) but no language link", async () => {
+    const k = await mk("pg-app-p");
+    await seed(k.id, season2027());
+    const h = await (await page("/s/pg-app-p?season=2027&p=sam&lang=en&app=1")).text();
+    expect(h).toContain('class="back"');
+    expect(h).toContain('<a class="back" href="?season=2027&amp;lang=en&amp;app=1"');
+    expect(h).not.toContain("lang=zh");
+    expect(h).not.toContain('<a class="ib"');
+    for (const l of links(h)) expect(l, l).toContain("app=1");
+  });
+
+  it("all-time drops the bar; public season chips keep app=1", async () => {
+    const k = await mk("pg-app-all");
+    await seed(k.id, [...earlierSeasons(), ...season2027()]);
+    const { url } = (await (await post("pg-app-all", k.ownerKey)).json()) as any;
+    const h = await (await SELF.fetch(url + "&lang=en&app=1")).text();
+    expect(h).toContain("All-time leader");
+    expect(h).not.toContain('class="bar"');
+    expect(h).not.toContain("lang=zh");
+    const ls = links(h);
+    expect(ls.length).toBe(3);
+    for (const l of ls) expect(l, l).toMatch(/^\/s\/pg-app-all\?season=\d{4}&amp;lang=en&amp;app=1$/);
+  });
+
+  it("without app=1 the pages are unchanged (bar present, no app=1 anywhere)", async () => {
+    const k = await mk("pg-noapp");
+    await seed(k.id, [...earlierSeasons(), ...season2027()]);
+    const { url } = (await (await post("pg-noapp", k.ownerKey)).json()) as any;
+    for (const p of ["/s/pg-noapp?season=2027&lang=en", "/s/pg-noapp?season=2027&p=sam&lang=en", "/s/pg-noapp?season=2027&lang=en&app=0"]) {
+      const h = await (await page(p)).text();
+      expect(h, p).toContain('class="bar"');
+      expect(h, p).toContain("lang=zh");
+      expect(h, p).not.toContain("app=");
+    }
+    const a = await (await SELF.fetch(url + "&lang=en")).text();
+    expect(a).toContain('class="bar"');
+    expect(a).not.toContain("app=");
+  });
+
+  it("the flag is render-only: alternating requests do not leak through the stats cache", async () => {
+    const k = await mk("pg-app-cache");
+    await seed(k.id, season2027());
+    const a = await (await page("/s/pg-app-cache?season=2027&lang=en&app=1")).text();
+    const b = await (await page("/s/pg-app-cache?season=2027&lang=en")).text();
+    const c = await (await page("/s/pg-app-cache?season=2027&lang=en&app=1")).text();
+    expect(a).toBe(c);
+    expect(a).not.toContain('class="bar"');
+    expect(b).toContain('class="bar"');
+    expect(b).not.toContain("app=");
+  });
+});
+
 describe("app-link pages", () => {
   it("/j and /o show the bilingual open-in-app page; missing group 404", async () => {
     await mk("pg-link", 0);

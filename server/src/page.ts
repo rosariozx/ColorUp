@@ -324,7 +324,14 @@ interface Ctx {
   lang: Lang;
   g: string;
   group: GroupRow;
+  /** Rendered inside the app's viewer (`app=1`): no title bar / language switch; links keep the flag. Render-only. */
+  app: boolean;
 }
+
+/** Reads the render-only in-app viewer flag. */
+const appFlag = (url: URL) => url.searchParams.get("app") === "1";
+/** In-page link query string; carries `app=1` when rendering for the in-app viewer. */
+const link = (cx: Ctx, pairs: [string, string][]) => qs(cx.app ? [...pairs, ["app", "1"]] : pairs);
 
 const other = (l: Lang): Lang => (l === "en" ? "zh" : "en");
 const langLink = (cx: Ctx, pairs: [string, string][]) =>
@@ -335,7 +342,7 @@ function seasonChips(cx: Ctx, s: Stats, hrefBase = ""): string {
     .map((x) =>
       x.id === s.season.id
         ? `<span class="chip on" aria-current="page">${esc(x.name)}</span>`
-        : `<a class="chip" href="${hrefBase}${qs([["season", x.id], ["lang", cx.lang]])}">${esc(x.name)}</a>`,
+        : `<a class="chip" href="${hrefBase}${link(cx, [["season", x.id], ["lang", cx.lang]])}">${esc(x.name)}</a>`,
     )
     .join("")}</nav>`;
 }
@@ -371,14 +378,16 @@ function standings(cx: Ctx, s: Stats): string {
       .slice(-5)
       .map((v) => `<i class="${v === null ? "" : v > 0 ? "w" : v < 0 ? "l" : "z"}"></i>`)
       .join("");
-    return `<a class="st" href="${qs([["p", p.key], ["season", s.season.id], ["lang", cx.lang]])}"><span class="rk">${r + 1}</span>${avatar(p)}<span class="nm"><span class="ell">${esc(p.name)}</span> <span class="pill">${p.buyIns}</span></span><span class="money ${tone(p.netCents)}">${money(p.netCents, g)}</span><div class="bt"><i class="${p.netCents >= 0 ? "w" : "l"}" style="left:${left.toFixed(2)}%;width:${w.toFixed(2)}%"></i></div><div class="meta"><span class="sub">${esc(c.ng(p.games))}</span><span class="form">${dots}</span></div></a>`;
+    return `<a class="st" href="${link(cx, [["p", p.key], ["season", s.season.id], ["lang", cx.lang]])}"><span class="rk">${r + 1}</span>${avatar(p)}<span class="nm"><span class="ell">${esc(p.name)}</span> <span class="pill">${p.buyIns}</span></span><span class="money ${tone(p.netCents)}">${money(p.netCents, g)}</span><div class="bt"><i class="${p.netCents >= 0 ? "w" : "l"}" style="left:${left.toFixed(2)}%;width:${w.toFixed(2)}%"></i></div><div class="meta"><span class="sub">${esc(c.ng(p.games))}</span><span class="form">${dots}</span></div></a>`;
   });
   return `<div class="sec"><h3>${esc(c.stand)}</h3><span>${esc(c.last5)}</span></div><div class="card">${rows.join("")}</div>`;
 }
 
 function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: StatsPlayer } | null): string {
   const { c, g, group } = cx;
-  const top = `<div class="bar"><h2 class="ell">${esc(group.name)}</h2><div class="acts">${langLink(cx, [["season", s.season.id]])}</div></div>`;
+  const top = cx.app
+    ? ""
+    : `<div class="bar"><h2 class="ell">${esc(group.name)}</h2><div class="acts">${langLink(cx, [["season", s.season.id]])}</div></div>`;
   let body = seasonChips(cx, s);
   if (!s.games.length || !s.players.length) {
     body += `<div class="card empty">${esc(c.empty(s.season.name))}</div>`;
@@ -404,8 +413,9 @@ function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: Stats
 function playerPage(cx: Ctx, s: Stats, p: StatsPlayer): string {
   const { c, g } = cx;
   const rank = s.players.indexOf(p) + 1;
-  const back = qs([["season", s.season.id], ["lang", cx.lang]]);
-  const top = `<div class="bar"><a class="back" href="${back}" aria-label="${esc(c.back)}"><b>‹</b><span class="ell">${esc(p.name)}</span></a><div class="acts"><span class="ib">${esc(s.season.name)}</span>${langLink(cx, [["p", p.key], ["season", s.season.id]])}</div></div>`;
+  const back = link(cx, [["season", s.season.id], ["lang", cx.lang]]);
+  const lang = cx.app ? "" : langLink(cx, [["p", p.key], ["season", s.season.id]]);
+  const top = `<div class="bar"><a class="back" href="${back}" aria-label="${esc(c.back)}"><b>‹</b><span class="ell">${esc(p.name)}</span></a><div class="acts"><span class="ib">${esc(s.season.name)}</span>${lang}</div></div>`;
   const avg = Math.round(p.netCents / p.games);
   const recent: string[] = [];
   for (let i = s.games.length - 1; i >= 0 && recent.length < 5; i--) {
@@ -434,12 +444,14 @@ function playerPage(cx: Ctx, s: Stats, p: StatsPlayer): string {
 
 function allTimePage(cx: Ctx, s: Stats, token: string): string {
   const { c, g, group } = cx;
-  const top = `<div class="bar"><h2 class="ell">${esc(group.name)}</h2><div class="acts">${langLink(cx, [["t", token]])}</div></div>`;
+  const top = cx.app
+    ? ""
+    : `<div class="bar"><h2 class="ell">${esc(group.name)}</h2><div class="acts">${langLink(cx, [["t", token]])}</div></div>`;
   const base = `/s/${encodeURIComponent(group.slug)}`;
   const chips = `<nav class="chips">${s.seasons
     .map((x) =>
       group.public
-        ? `<a class="chip" href="${base}${qs([["season", x.id], ["lang", cx.lang]])}">${esc(x.name)}</a>`
+        ? `<a class="chip" href="${base}${link(cx, [["season", x.id], ["lang", cx.lang]])}">${esc(x.name)}</a>`
         : `<span class="chip">${esc(x.name)}</span>`,
     )
     .join("")}<span class="chip on" aria-current="page">${esc(c.all)}</span></nav>`;
@@ -497,7 +509,7 @@ export async function publicPage(req: Request, env: Env, slug: string): Promise<
   const raw = await getStats(env, group, season);
   if (!raw) return notFound(c);
   const s = localise(raw, c);
-  const cx: Ctx = { c, lang, g: glyphOf(group.currency), group };
+  const cx: Ctx = { c, lang, g: glyphOf(group.currency), group, app: appFlag(url) };
   const p = url.searchParams.get("p");
   if (p !== null) {
     const player = s.players.find((x) => x.key === p);
@@ -527,7 +539,7 @@ export async function allTimeRoute(req: Request, env: Env, slug: string): Promis
   const raw = await getStats(env, group, "all");
   if (!raw) return notFound(c);
   const s = localise(raw, c);
-  const cx: Ctx = { c, lang, g: glyphOf(group.currency), group };
+  const cx: Ctx = { c, lang, g: glyphOf(group.currency), group, app: appFlag(url) };
   return html(shell(c.htmlLang, `${c.all} · ${group.name}`, allTimePage(cx, s, token!)), 200, "private, no-store");
 }
 
