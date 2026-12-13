@@ -1,6 +1,6 @@
 # ColorUp 1.1 — store submission notes
 
-Version `1.1.0` (build `7`). Nothing in this file is secret.
+Version `1.1.0` (build `7`); update `1.1.1` (build `8`). Nothing in this file is secret.
 
 ## Apple — App Review notes
 
@@ -62,7 +62,18 @@ group's scoreboard page, which is visible to anyone with its address (not indexe
 as described in the privacy policy. Collection happens only if the user joins a
 group and leaves "Add to <group>" on for a game.
 
-## What's new
+## 1.1.1 What's new
+
+**English**
+
+> The group scoreboard now opens inside the app. Simpler owner tools, with a
+> player search for merging, anonymising or removing names.
+
+**中文（简体）**
+
+> 群组记分板现在直接在应用内打开。群主工具更简洁，并可搜索玩家来合并、匿名或移除名字。
+
+## What's new (1.1.0)
 
 **English**
 
