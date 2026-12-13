@@ -34,28 +34,59 @@
 <body>
 <div class="wrap">
   <h1>Privacy Policy</h1>
-  <div class="sub">ColorUp · last updated 2026</div>
+  <div class="sub">ColorUp · last updated 2026-12-13</div>
 
-  <p class="lead"><strong>Short version:</strong> ColorUp collects nothing about you.
-    There are no accounts, no analytics, no ads, and no cloud. Everything you enter
+  <p class="lead"><strong>Short version:</strong> ColorUp collects nothing about you
+    unless you choose to use <strong>group records</strong>. There are no accounts, no
+    analytics, no ads, and no tracking. If you never join a group, everything you enter
     stays on your device and your local Wi‑Fi.</p>
 
   <h2>Information we collect</h2>
-  <p><strong>None.</strong> We do not collect, store, or transmit any personal
-    information to us or to any third party. ColorUp has no user accounts, no
-    sign‑in, no analytics, no advertising, and no tracking.</p>
+  <p><strong>None by default.</strong> ColorUp has no user accounts, no sign‑in, no
+    analytics, no advertising, and no tracking. If you do not join a group, nothing is
+    collected, stored, or transmitted to us or to any third party.</p>
 
   <h2>Where your data lives</h2>
   <p>Game data — room settings, player names, buy‑ins, chip counts, and your
     history of past games — is stored <strong>locally on your device</strong>.
-    It is never uploaded to us or anyone else.</p>
+    It is not uploaded anywhere unless you use group records, described below.</p>
 
   <h2>Local network</h2>
   <p>When you host a game, ColorUp runs a small web server on your local Wi‑Fi so
     other players can join from their own phone's browser. The names and chip
     numbers guests enter are sent over your local network to the host's device
-    only. This information does not pass through any server we operate, and we
-    never see it.</p>
+    only. Guests who join from a browser are not tracked: no cookies, accounts, or
+    identifiers are collected about them.</p>
+
+  <h2>Group records (optional)</h2>
+  <p>A host can join a group with a link shared by the group's owner, so that settled
+    games add up into a shared scoreboard. Data leaves the host's phone
+    <strong>only</strong> when the host has joined a group <strong>and</strong> leaves
+    the “Add to &lt;group&gt;” switch on for a game. For each such game, the app uploads:</p>
+  <ul>
+    <li>player names, buy‑ins, remaining chips, and each player's result;</li>
+    <li>the game's date and room code, and its chip settings;</li>
+    <li>the host phone's time‑zone offset (used to place the game on the right day);</li>
+    <li>a random device id created for this install of the app (used only to stop
+      other phones from overwriting a host's games; it is not linked to you or your
+      device's hardware identifiers).</li>
+  </ul>
+  <p>No location, contacts, photos, or other device data is uploaded.</p>
+  <p><strong>Who processes it.</strong> Group data is stored on
+    <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> (Cloudflare
+    Workers and D1 database), run by the ColorUp developer for the group.</p>
+  <p><strong>Who can see it.</strong> Each group has a scoreboard page. That page is
+    <strong>public to anyone who has its address</strong>; it is marked so search
+    engines do not index it, but anyone the address is shared with can view it. The
+    group's owner can also see all‑time statistics, remove games, merge or remove
+    names, anonymise players, switch the public page off, and reset the group's keys.</p>
+  <p><strong>How long it is kept.</strong> Uploaded games are kept until the group's
+    owner removes them, or until the group is deleted.</p>
+  <p><strong>Removing your data.</strong> Anyone — including a player who never used
+    the app — can ask to have their name or games removed by emailing
+    <a href="mailto:rosariozx.dev@gmail.com">rosariozx.dev@gmail.com</a> with the group
+    name and the name shown on the scoreboard. You can also ask the group's owner, who
+    can remove or anonymise a player directly.</p>
 
   <h2>Photos</h2>
   <p>If you choose to save a results image, ColorUp writes that single image to
@@ -63,8 +94,8 @@
 
   <h2>Children</h2>
   <p>ColorUp is a utility for real‑world card games and is not directed to
-    children. Because we collect no data, we collect no data from anyone,
-    including children.</p>
+    children. Unless a host uploads games to a group as described above, ColorUp
+    collects no data from anyone, including children.</p>
 
   <h2>Changes</h2>
   <p>If this policy changes, we'll update this page and the date above.</p>
