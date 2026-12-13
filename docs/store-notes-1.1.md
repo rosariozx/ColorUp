@@ -64,16 +64,21 @@ group and leaves "Add to <group>" on for a game.
 
 ## 1.1.1 What's new
 
+Introduces the whole group feature (users updating from 1.0 have never seen it).
+Under 500 characters per language, so the same text works for Google Play.
+
 **English**
 
-> The group scoreboard now opens inside the app. Adding a player suggests your
-> group's names, so everyone uses the same spelling. Owner tools are simpler:
-> a clearer Games page with a summary and each night's results, and player
-> search for merging, anonymising or removing names.
+> New: group records (optional). Join your poker group with a link from its
+> owner, and settled games go onto a shared season scoreboard with standings,
+> player stats and every night's results, right inside the app. Adding a player
+> suggests your group's names so everyone uses the same spelling. Group owners
+> get tools to manage seasons, games and players. Nothing is uploaded unless you
+> join a group; ColorUp still works fully offline on your Wi-Fi.
 
 **中文（简体）**
 
-> 群组记分板现在直接在应用内打开。添加玩家时会推荐群组里的名字，大家的拼写保持一致。群主工具更简洁：对局页面更清晰，带汇总和每晚结果；并可搜索玩家来合并、匿名或移除名字。
+> 新功能：群组战绩（可选）。通过群主分享的链接加入你的牌局群组，结算后的牌局会进入共享的赛季记分板，在应用内即可查看排名、玩家统计和每晚的对局结果。添加玩家时会推荐群组里的名字，大家的拼写保持一致。群主可以管理赛季、对局和玩家。未加入群组时不会上传任何数据——ColorUp 依然可以在本地 Wi‑Fi 上完全离线使用。
 
 ## What's new (1.1.0)
 
