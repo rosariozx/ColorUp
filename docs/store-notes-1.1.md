@@ -100,7 +100,7 @@ Under 500 characters per language, so the same text works for Google Play.
 
 **宣传文本 (Promotional text, ≤170):**
 
-> 扫码加入，录入筹码，一键算出谁该付谁多少。和固定牌友一起记录整个赛季的战绩。
+> 牌局散了——谁该付谁多少？录入每个人的筹码，ColorUp 秒算出最少的转账。现在还能和牌友一起记录整个赛季的战绩。
 
 **关键词 (Keywords, ≤100, comma-separated, no spaces):**
 
@@ -142,7 +142,7 @@ Under 500 characters per language, so the same text works for Google Play.
 
 **Promotional text (≤170):**
 
-> Scan to join, enter chips, and see who pays whom with one tap. Keep a season-long scoreboard with your regular poker crew.
+> Poker night's over — now who owes whom? Enter everyone's chips and ColorUp shows the fewest payments to settle up. Now with a season scoreboard for your crew.
 
 **Keywords (≤100, comma-separated, no spaces):**
 
