@@ -116,6 +116,8 @@ body{margin:0;background:var(--alt);color:var(--ink);font:15px/1.45 Inter,'Noto 
 a{color:inherit;text-decoration:none}
 .page{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg)}
 @media (min-width:481px){.page{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+/* Small phones (iPhone SE and narrower): everything a touch smaller so labels and amounts fit. */
+@media (max-width:360px){.page{zoom:.88}}
 .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 18px 12px;background:var(--s);border-bottom:1px solid var(--line)}
 .bar h2{font:700 24px/1.2 'Plus Jakarta Sans','Noto Sans SC',Inter,sans-serif;margin:0;letter-spacing:-.4px}

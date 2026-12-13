@@ -429,3 +429,12 @@ describe("English counts", () => {
     expect(en.allSub(3, 14)).toBe("3 seasons · 14 games");
   });
 });
+
+describe("small phones", () => {
+  it("the page scales down at 360 px and narrower", async () => {
+    const k = await mk("pg-small");
+    await seed(k.id, season2027());
+    const h = await (await page("/s/pg-small?season=2027&lang=en")).text();
+    expect(h).toContain("@media (max-width:360px){.page{zoom:.88}}");
+  });
+});

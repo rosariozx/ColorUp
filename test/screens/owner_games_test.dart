@@ -96,7 +96,7 @@ void main() {
     await pumpOwner(tester, const OwnerGamesScreen());
     expect(
         tester.getSemantics(find.byKey(const ValueKey<String>('game-g1'))),
-        containsSemantics(
+        isSemantics(
           label: 'Tuesday, December 1. 3 players · 4 buy-ins. '
               'Ann +\$64.00. Bo -\$42.00',
           isButton: true,
