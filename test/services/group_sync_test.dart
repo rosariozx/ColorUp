@@ -54,6 +54,11 @@ void main() {
       expect(GroupLink.parse('https://h.dev/#K'), isNull);
       expect(GroupLink.parse('not a url'), isNull);
     });
+    test('https only', () {
+      expect(GroupLink.parse('http://h.dev/j/abc#K'), isNull);
+      expect(GroupLink.parse('ftp://h.dev/j/abc#K'), isNull);
+      expect(GroupLink.parse('https://h.dev/j/abc#K'), isNotNull);
+    });
   });
 
   group('GroupSettings', () {
@@ -353,6 +358,21 @@ void main() {
     expect(settings.uploaded, isEmpty);
   });
 
+  test('late 401 for the old key after re-join with a new key: not rejected',
+      () async {
+    await setUpPrefs();
+    await joined();
+    store.rooms['g1'] = game('g1');
+    final s = syncWith(MockClient((_) async {
+      await settings.join(
+          GroupLink.parse('https://colorup.example.com/j/abc#NEWKEY')!);
+      return http.Response('{}', 401);
+    }));
+    await s.run();
+    expect(settings.rejected, isFalse);
+    expect(settings.link!.key, 'NEWKEY');
+  });
+
   group('joinFromLink', () {
     test('stores group name and joinedAt, then syncs', () async {
       await setUpPrefs();
@@ -384,6 +404,46 @@ void main() {
               .joinFromLink(joinUrl),
           JoinOutcome.offline);
       expect(settings.link, isNull);
+    });
+    // The server answers 401 for a key it does not know, public group or not.
+    test('bad key on a public group is rejected', () async {
+      await setUpPrefs();
+      final s = syncWith(MockClient((req) async {
+        expect(req.headers['Authorization'], 'Bearer KEY1');
+        return http.Response(jsonEncode({'error': 'unauthorized'}), 401);
+      }));
+      expect(await s.joinFromLink(joinUrl), JoinOutcome.rejected);
+      expect(settings.link, isNull);
+    });
+    group('owner link needs role owner', () {
+      const String ownerUrl = 'https://colorup.example.com/o/abc#KEY1';
+      Future<JoinOutcome> joinAs(Object? role) async {
+        await setUpPrefs();
+        return syncWith(MockClient((req) async {
+          if (req.url.path != '/api/g/abc/stats') {
+            return http.Response('{}', 404);
+          }
+          return http.Response(
+              jsonEncode({
+                'group': {'name': 'G', 'slug': 'abc'},
+                if (role != null) 'role': role,
+              }),
+              200);
+        })).joinFromLink(ownerUrl);
+      }
+
+      test('member key on an owner link fails', () async {
+        expect(await joinAs('member'), JoinOutcome.invalidLink);
+        expect(settings.link, isNull);
+      });
+      test('no role (no or unknown key) fails', () async {
+        expect(await joinAs(null), JoinOutcome.invalidLink);
+        expect(settings.link, isNull);
+      });
+      test('owner key joins', () async {
+        expect(await joinAs('owner'), JoinOutcome.joined);
+        expect(settings.link!.isOwner, isTrue);
+      });
     });
   });
 }

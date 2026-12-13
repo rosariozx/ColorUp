@@ -18,7 +18,7 @@ class GroupLink {
   static GroupLink? parse(String text) {
     final Uri? uri = Uri.tryParse(text.trim());
     if (uri == null || !uri.hasAuthority) return null;
-    if (uri.scheme != 'https' && uri.scheme != 'http') return null;
+    if (uri.scheme != 'https') return null;
     if (uri.fragment.isEmpty) return null;
     final List<String> segs =
         uri.pathSegments.where((s) => s.isNotEmpty).toList();

@@ -130,7 +130,10 @@ class GroupSync {
     _retry = null;
   }
 
-  bool _stillOn(GroupLink link) => _settings.link?.slug == link.slug;
+  /// Same group and same key: a re-join with a new key makes results for the
+  /// old key stale (an old-key 401 must not mark the new join rejected).
+  bool _stillOn(GroupLink link) =>
+      _settings.link?.slug == link.slug && _settings.link?.key == link.key;
 
   bool _eligible(Room room, DateTime? joinedAt) {
     if (room.status != RoomStatus.settled || room.settlement == null) {
@@ -167,6 +170,9 @@ class GroupSync {
       case StatsStatus.offline:
         return JoinOutcome.offline;
       case StatsStatus.ok:
+        // A public group answers 200 to anyone; only an owner key may join
+        // through an owner link.
+        if (link.isOwner && s.role != 'owner') return JoinOutcome.invalidLink;
         await _settings.join(link, groupName: s.groupName);
         unawaited(run());
         return JoinOutcome.joined;

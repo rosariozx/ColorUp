@@ -69,8 +69,11 @@ enum StatsStatus { ok, rejected, offline }
 class StatsResult {
   final StatsStatus status;
   final String? groupName;
+
+  /// `member` or `owner` when the server recognised the key; null otherwise.
+  final String? role;
   final Map<String, Object?>? body;
-  const StatsResult(this.status, {this.groupName, this.body});
+  const StatsResult(this.status, {this.groupName, this.role, this.body});
 }
 
 enum OwnerStatus { ok, rejected, invalid, offline }
@@ -174,8 +177,10 @@ class GroupApi {
         if (d is! Map) return const StatsResult(StatsStatus.offline);
         final Object? g = d['group'];
         final Object? name = g is Map ? g['name'] : null;
+        final Object? role = d['role'];
         return StatsResult(StatsStatus.ok,
             groupName: name is String ? name : null,
+            role: role is String ? role : null,
             body: d.cast<String, Object?>());
       }
       if (r.statusCode == 401 || r.statusCode == 403 || r.statusCode == 404) {
