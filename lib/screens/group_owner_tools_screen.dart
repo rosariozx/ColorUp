@@ -518,7 +518,10 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen> {
   List<Widget> _removedSection(AppLocalizations t, AppPalette palette) =>
       <Widget>[
         if (_removed.isEmpty)
-          Text(t.groupRemovedNone, style: TextStyle(color: palette.muted)),
+          Text(t.groupRemovedNone, style: TextStyle(color: palette.muted))
+        else
+          Text(t.groupRestoreNote,
+              style: TextStyle(color: palette.muted, fontSize: 13)),
         for (final _Json g in _removed)
           ListTile(
             contentPadding: EdgeInsets.zero,

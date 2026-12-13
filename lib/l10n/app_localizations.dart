@@ -1424,6 +1424,12 @@ abstract class AppLocalizations {
   /// **'Restore'**
   String get groupRestore;
 
+  /// No description provided for @groupRestoreNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Restores the last version uploaded before removal.'**
+  String get groupRestoreNote;
+
   /// No description provided for @groupRemoveGameSection.
   ///
   /// In en, this message translates to:

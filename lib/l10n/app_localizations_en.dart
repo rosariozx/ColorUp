@@ -773,6 +773,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupRestore => 'Restore';
 
   @override
+  String get groupRestoreNote =>
+      'Restores the last version uploaded before removal.';
+
+  @override
   String get groupRemoveGameSection => 'Remove a game';
 
   @override

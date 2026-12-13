@@ -492,6 +492,8 @@ void main() {
       expect(env.calls, isNot(contains('DELETE /games/g1')));
       await _confirm(tester, 'Remove');
       expect(env.calls, contains('DELETE /games/g1'));
+      expect(find.text('Restores the last version uploaded before removal.'),
+          findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('restore-r1')));
       await tester.pumpAndSettle();
       expect(env.calls, contains('POST /games/r1/restore'));

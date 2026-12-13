@@ -734,6 +734,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupRestore => '恢复';
 
   @override
+  String get groupRestoreNote => '恢复的是移除前最后上传的版本。';
+
+  @override
   String get groupRemoveGameSection => '移除对局';
 
   @override

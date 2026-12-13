@@ -335,6 +335,7 @@
   "groupRemovedGamesSection": "Removed games",
   "groupRemovedNone": "No removed games.",
   "groupRestore": "Restore",
+  "groupRestoreNote": "Restores the last version uploaded before removal.",
   "groupRemoveGameSection": "Remove a game",
   "groupRemoveGameTitle": "Remove this game?",
   "groupRemoveGameBody": "It disappears from the scoreboard. You can restore it from Removed games.",

@@ -223,6 +223,7 @@
   "groupRemovedGamesSection": "已移除的对局",
   "groupRemovedNone": "没有已移除的对局。",
   "groupRestore": "恢复",
+  "groupRestoreNote": "恢复的是移除前最后上传的版本。",
   "groupRemoveGameSection": "移除对局",
   "groupRemoveGameTitle": "移除此对局？",
   "groupRemoveGameBody": "它将从记分板消失。你可以在“已移除的对局”中恢复。",
