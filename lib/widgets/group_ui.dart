@@ -17,9 +17,7 @@ class SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
       child: Text(text,
           style: TextStyle(
-              color: palette.muted,
-              fontSize: 13,
-              fontWeight: FontWeight.w700)),
+              color: palette.muted, fontSize: 13, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -74,7 +72,8 @@ class GroupCard extends StatelessWidget {
 class _RowText extends StatelessWidget {
   final String title;
   final String? subtitle;
-  const _RowText(this.title, this.subtitle);
+  final Color? titleColor;
+  const _RowText(this.title, this.subtitle, {this.titleColor});
 
   @override
   Widget build(BuildContext context) {
@@ -84,29 +83,34 @@ class _RowText extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Text(title,
-            style:
-                const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+            style: TextStyle(
+                fontSize: 15, fontWeight: FontWeight.w500, color: titleColor)),
         if (subtitle != null) ...<Widget>[
           const SizedBox(height: 2),
-          Text(subtitle!,
-              style: TextStyle(color: palette.muted, fontSize: 13)),
+          Text(subtitle!, style: TextStyle(color: palette.muted, fontSize: 13)),
         ],
       ],
     );
   }
 }
 
-/// A whole-row tap target with a › chevron at the right.
+/// A whole-row tap target with a › chevron at the right. [leading] (e.g. an
+/// avatar) sits before the text; [titleColor] tints the title, e.g. loss
+/// red for a destructive row.
 class NavRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String? trailingText;
+  final Widget? leading;
+  final Color? titleColor;
   final VoidCallback onTap;
   const NavRow({
     super.key,
     required this.title,
     this.subtitle,
     this.trailingText,
+    this.leading,
+    this.titleColor,
     required this.onTap,
   });
 
@@ -121,7 +125,12 @@ class NavRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: <Widget>[
-              Expanded(child: _RowText(title, subtitle)),
+              if (leading != null) ...<Widget>[
+                leading!,
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                  child: _RowText(title, subtitle, titleColor: titleColor)),
               if (trailingText != null) ...<Widget>[
                 const SizedBox(width: 8),
                 Text(trailingText!,
@@ -207,8 +216,8 @@ class PillButton extends StatelessWidget {
         minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 36)),
         padding: const WidgetStatePropertyAll<EdgeInsets>(
             EdgeInsets.symmetric(horizontal: 14)),
-        shape: WidgetStatePropertyAll<OutlinedBorder>(RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(999))),
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
         textStyle: const WidgetStatePropertyAll<TextStyle>(TextStyle(
             fontFamily: 'Inter', fontWeight: FontWeight.w600, fontSize: 14)),
       ),

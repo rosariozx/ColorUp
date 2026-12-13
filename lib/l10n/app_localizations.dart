@@ -1238,24 +1238,6 @@ abstract class AppLocalizations {
   /// **'Owner tools'**
   String get groupOwnerToolsTitle;
 
-  /// No description provided for @groupPublicSwitch.
-  ///
-  /// In en, this message translates to:
-  /// **'Public scoreboard'**
-  String get groupPublicSwitch;
-
-  /// No description provided for @groupPublicHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Anyone with the scoreboard link can view it.'**
-  String get groupPublicHint;
-
-  /// No description provided for @groupSeasonSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Start a season'**
-  String get groupSeasonSection;
-
   /// No description provided for @groupSeasonName.
   ///
   /// In en, this message translates to:
@@ -1310,41 +1292,11 @@ abstract class AppLocalizations {
   /// **'Its games return to the calendar-year season.'**
   String get groupSeasonDeleteBody;
 
-  /// No description provided for @groupMergeSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Merge names'**
-  String get groupMergeSection;
-
-  /// No description provided for @groupMergeFrom.
-  ///
-  /// In en, this message translates to:
-  /// **'Merge this name'**
-  String get groupMergeFrom;
-
-  /// No description provided for @groupMergeInto.
-  ///
-  /// In en, this message translates to:
-  /// **'into'**
-  String get groupMergeInto;
-
   /// No description provided for @groupMergeButton.
   ///
   /// In en, this message translates to:
   /// **'Merge'**
   String get groupMergeButton;
-
-  /// No description provided for @groupPlayerEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} ({games, plural, =1{1 game} other{{games} games}})'**
-  String groupPlayerEntry(String name, int games);
-
-  /// No description provided for @groupMergesCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Current merges'**
-  String get groupMergesCurrent;
 
   /// No description provided for @groupMergeUndo.
   ///
@@ -1357,18 +1309,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hidden players stay hidden after merges are undone.'**
   String get groupMergeHiddenNote;
-
-  /// No description provided for @groupPlayerSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove or anonymise a player'**
-  String get groupPlayerSection;
-
-  /// No description provided for @groupPlayerPick.
-  ///
-  /// In en, this message translates to:
-  /// **'Player'**
-  String get groupPlayerPick;
 
   /// No description provided for @groupPlayerRemove.
   ///
@@ -1430,12 +1370,6 @@ abstract class AppLocalizations {
   /// **'Restores the last version uploaded before removal.'**
   String get groupRestoreNote;
 
-  /// No description provided for @groupRemoveGameSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove a game'**
-  String get groupRemoveGameSection;
-
   /// No description provided for @groupRemoveGameTitle.
   ///
   /// In en, this message translates to:
@@ -1472,29 +1406,11 @@ abstract class AppLocalizations {
   /// **'Rebind'**
   String get groupRebindButton;
 
-  /// No description provided for @groupResetKeySection.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset group key'**
-  String get groupResetKeySection;
-
-  /// No description provided for @groupResetKeyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset the group key?'**
-  String get groupResetKeyTitle;
-
   /// No description provided for @groupResetKeyBody.
   ///
   /// In en, this message translates to:
   /// **'The old join link stops working. Members must join again with the new one.'**
   String get groupResetKeyBody;
-
-  /// No description provided for @groupResetKeyButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset key'**
-  String get groupResetKeyButton;
 
   /// No description provided for @groupNewJoinLink.
   ///
@@ -1531,12 +1447,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get groupRemoveConfirm;
-
-  /// No description provided for @groupConfirmButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm'**
-  String get groupConfirmButton;
 
   /// No description provided for @groupLoadFailed.
   ///
@@ -1711,6 +1621,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset link'**
   String get groupResetJoinLinkButton;
+
+  /// No description provided for @groupPlayersSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Search 1 player} other{Search {count} players}}'**
+  String groupPlayersSearch(int count);
+
+  /// No description provided for @groupPlayersMostGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Most games first'**
+  String get groupPlayersMostGames;
+
+  /// No description provided for @groupPlayersShowingTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}. Type to find anyone.'**
+  String groupPlayersShowingTop(int shown, int total);
+
+  /// No description provided for @groupPlayersNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No players match'**
+  String get groupPlayersNoMatch;
+
+  /// No description provided for @groupPlayersNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No players on the scoreboard yet.'**
+  String get groupPlayersNone;
+
+  /// No description provided for @groupPlayerGames.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 game} other{{count} games}}'**
+  String groupPlayerGames(int count);
+
+  /// No description provided for @groupPlayerMergeInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge into another name…'**
+  String get groupPlayerMergeInto;
+
+  /// No description provided for @groupPlayerRemoveFromScoreboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from scoreboard'**
+  String get groupPlayerRemoveFromScoreboard;
+
+  /// No description provided for @groupMergePickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge {name} into…'**
+  String groupMergePickTitle(String name);
+
+  /// No description provided for @groupMergeNoOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'No other players to merge into.'**
+  String get groupMergeNoOthers;
+
+  /// No description provided for @groupMergeConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge {from} into {to}?'**
+  String groupMergeConfirmTitle(String from, String to);
+
+  /// No description provided for @groupMergeConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Their games count under {to}. You can undo this under Merged names.'**
+  String groupMergeConfirmBody(String to);
+
+  /// No description provided for @groupMergedNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged names'**
+  String get groupMergedNames;
 }
 
 class _AppLocalizationsDelegate

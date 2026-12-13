@@ -3,13 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/group_api.dart';
+import '../../theme/app_palette.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/group_ui.dart';
 import 'owner_common.dart';
+import 'player_search.dart';
 
-/// Merge names, remove/anonymise a player, hidden players and merges.
-/// Interim page with the 1.1.0 pickers; replaced by the searchable players
-/// list.
+enum _PlayerAction { merge, anonymise, remove }
+
+/// Searchable players list. Tapping a player opens a sheet to merge,
+/// anonymise or remove them; below are hidden players and merged names.
+/// Hidden players are never offered in the list, the actions or the merge
+/// picker.
 class OwnerPlayersScreen extends ConsumerStatefulWidget {
   const OwnerPlayersScreen({super.key});
 
@@ -21,9 +26,9 @@ class _OwnerPlayersState extends ConsumerState<OwnerPlayersScreen>
     with OwnerPage<OwnerPlayersScreen> {
   bool _loading = true;
   bool _loadFailed = false;
+  bool _busy = false;
   List<OwnerJson> _players = <OwnerJson>[];
   List<OwnerJson> _aliases = <OwnerJson>[];
-  String? _mergeFrom, _mergeTo, _hideKey;
 
   @override
   void initState() {
@@ -43,14 +48,13 @@ class _OwnerPlayersState extends ConsumerState<OwnerPlayersScreen>
       _loadFailed = r.any((x) => !x.ok);
       if (r[0].ok) _players = r[0].list;
       if (r[1].ok) _aliases = r[1].list;
-      if (_mergeFrom != null && !_selectable(_mergeFrom!)) _mergeFrom = null;
-      if (_mergeTo != null && !_selectable(_mergeTo!)) _mergeTo = null;
-      if (_hideKey != null && !_selectable(_hideKey!)) _hideKey = null;
     });
   }
 
-  /// A picker selection survives a reload only while it is still offered.
-  bool _selectable(String key) =>
+  List<OwnerJson> get _visible => visiblePlayers(_players);
+
+  /// Still offered: present and not hidden as of the last load.
+  bool _offered(String key) =>
       _players.any((p) => p['key'] == key && p['hidden'] == null);
 
   String _nameOf(String key) {
@@ -60,18 +64,112 @@ class _OwnerPlayersState extends ConsumerState<OwnerPlayersScreen>
     return key;
   }
 
-  Future<void> _merge() async {
-    final String from = _mergeFrom!, to = _mergeTo!;
-    if (await runOwnerAction((a) => a.addAlias(from, to)) && mounted) {
-      setState(() => _mergeFrom = _mergeTo = null);
+  /// Bottom sheet at most 70% of the screen height.
+  Future<R?> _sheet<R>(WidgetBuilder builder) => showModalBottomSheet<R>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+        builder: (ctx) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+              18, 0, 18, 24 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: builder(ctx),
+        ),
+      );
+
+  Future<void> _openPlayer(OwnerJson p) async {
+    if (_busy) return;
+    final AppLocalizations t = AppLocalizations.of(context);
+    final AppPalette palette = Theme.of(context).extension<AppPalette>()!;
+    final String name = '${p['name']}';
+    final _PlayerAction? action = await _sheet<_PlayerAction>((ctx) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Row(children: <Widget>[
+              PlayerAvatar(name, radius: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(name,
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w700)),
+                    Text(t.groupPlayerGames(playerGames(p)),
+                        style: TextStyle(color: palette.muted, fontSize: 13)),
+                  ],
+                ),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            GroupCard(children: <Widget>[
+              NavRow(
+                key: const ValueKey<String>('merge-player'),
+                title: t.groupPlayerMergeInto,
+                onTap: () => Navigator.pop(ctx, _PlayerAction.merge),
+              ),
+              NavRow(
+                key: const ValueKey<String>('anonymise-player'),
+                title: t.groupPlayerAnonymise,
+                onTap: () => Navigator.pop(ctx, _PlayerAction.anonymise),
+              ),
+              NavRow(
+                key: const ValueKey<String>('remove-player'),
+                title: t.groupPlayerRemoveFromScoreboard,
+                titleColor: palette.loss,
+                onTap: () => Navigator.pop(ctx, _PlayerAction.remove),
+              ),
+            ]),
+          ],
+        ));
+    if (action == null || !mounted) return;
+    final String key = '${p['key']}';
+    if (!_offered(key)) return;
+    switch (action) {
+      case _PlayerAction.merge:
+        await _merge(key, name);
+      case _PlayerAction.anonymise:
+        await _hide(key, name, 'anonymise');
+      case _PlayerAction.remove:
+        await _hide(key, name, 'remove');
     }
   }
 
-  Future<void> _hide(String mode) async {
+  Future<void> _merge(String from, String fromName) async {
     final AppLocalizations t = AppLocalizations.of(context);
-    final String? key = _hideKey;
-    if (key == null) return;
-    final String name = _nameOf(key);
+    final List<OwnerJson> others =
+        _visible.where((p) => p['key'] != from).toList();
+    final OwnerJson? into = await _sheet<OwnerJson>((ctx) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(t.groupMergePickTitle(fromName),
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            PlayerSearchList(
+              players: others,
+              searchKey: const ValueKey<String>('merge-search'),
+              rowKeyPrefix: 'merge-to-',
+              emptyText: t.groupMergeNoOthers,
+              onPick: (p) => Navigator.pop(ctx, p),
+            ),
+          ],
+        ));
+    if (into == null || !mounted) return;
+    final String to = '${into['key']}';
+    final String toName = '${into['name']}';
+    final bool ok = await confirmAction(context,
+        title: t.groupMergeConfirmTitle(fromName, toName),
+        body: t.groupMergeConfirmBody(toName),
+        confirmLabel: t.groupMergeButton);
+    if (!ok || !mounted || !_offered(from) || !_offered(to)) return;
+    await _run((a) => a.addAlias(from, to));
+  }
+
+  Future<void> _hide(String key, String name, String mode) async {
+    final AppLocalizations t = AppLocalizations.of(context);
     final bool remove = mode == 'remove';
     final bool ok = await confirmAction(context,
         title: remove
@@ -79,32 +177,19 @@ class _OwnerPlayersState extends ConsumerState<OwnerPlayersScreen>
             : t.groupPlayerAnonymiseTitle(name),
         body: remove ? t.groupPlayerRemoveBody : t.groupPlayerAnonymiseBody,
         confirmLabel: remove ? t.groupPlayerRemove : t.groupPlayerAnonymise);
-    if (ok && mounted) await runOwnerAction((a) => a.hidePlayer(key, mode));
+    if (!ok || !mounted || !_offered(key)) return;
+    await _run((a) => a.hidePlayer(key, mode));
   }
 
-  Widget _picker(String key, AppLocalizations t, String? value,
-      ValueChanged<String?> onChanged,
-      {String? exclude, String? hint}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: DropdownButton<String>(
-        key: ValueKey<String>(key),
-        isExpanded: true,
-        underline: const SizedBox.shrink(),
-        value: value,
-        hint: Text(hint ?? t.groupPlayerPick),
-        items: <DropdownMenuItem<String>>[
-          for (final OwnerJson p in _players)
-            if (p['key'] != exclude && p['hidden'] == null)
-              DropdownMenuItem<String>(
-                value: '${p['key']}',
-                child: Text(t.groupPlayerEntry(
-                    '${p['name']}', (p['games'] as num?)?.toInt() ?? 0)),
-              ),
-        ],
-        onChanged: onChanged,
-      ),
-    );
+  /// One action at a time.
+  Future<void> _run(Future<OwnerResult> Function(GroupApi api) call) async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      await runOwnerAction(call);
+    } finally {
+      _busy = false;
+    }
   }
 
   @override
@@ -120,49 +205,15 @@ class _OwnerPlayersState extends ConsumerState<OwnerPlayersScreen>
           const SizedBox(height: 12),
           OwnerLoadFailedBanner(onRetry: reload),
         ],
-        SectionLabel(t.groupMergeSection),
-        GroupCard(children: <Widget>[
-          _picker('merge-from', t, _mergeFrom,
-              (v) => setState(() => _mergeFrom = v),
-              exclude: _mergeTo, hint: t.groupMergeFrom),
-          _picker('merge-to', t, _mergeTo, (v) => setState(() => _mergeTo = v),
-              exclude: _mergeFrom, hint: t.groupMergeInto),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: PillButton(
-                label: t.groupMergeButton,
-                onPressed:
-                    _mergeFrom == null || _mergeTo == null ? null : _merge,
-              ),
-            ),
-          ),
-        ]),
-        SectionLabel(t.groupPlayerSection),
-        GroupCard(children: <Widget>[
-          _picker(
-              'hide-player', t, _hideKey, (v) => setState(() => _hideKey = v)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: <Widget>[
-                PillButton(
-                  key: const ValueKey<String>('remove-player'),
-                  label: t.groupPlayerRemove,
-                  kind: PillKind.danger,
-                  onPressed: _hideKey == null ? null : () => _hide('remove'),
-                ),
-                const SizedBox(width: 10),
-                PillButton(
-                  key: const ValueKey<String>('anonymise-player'),
-                  label: t.groupPlayerAnonymise,
-                  onPressed: _hideKey == null ? null : () => _hide('anonymise'),
-                ),
-              ],
-            ),
-          ),
-        ]),
+        PlayerSearchList(
+          key: const ValueKey<String>('players-list'),
+          players: _visible,
+          searchKey: const ValueKey<String>('player-search'),
+          rowKeyPrefix: 'player-',
+          emptyText: t.groupPlayersNone,
+          topLabel: t.groupPlayersMostGames,
+          onPick: _openPlayer,
+        ),
         SectionLabel(t.groupHiddenSection),
         if (hidden.isEmpty)
           InfoText(t.groupHiddenNone)
@@ -178,13 +229,12 @@ class _OwnerPlayersState extends ConsumerState<OwnerPlayersScreen>
                 trailing: PillButton(
                   key: ValueKey<String>('unhide-${p['key']}'),
                   label: t.groupShowAgain,
-                  onPressed: () =>
-                      runOwnerAction((a) => a.unhidePlayer('${p['key']}')),
+                  onPressed: () => _run((a) => a.unhidePlayer('${p['key']}')),
                 ),
               ),
           ]),
         if (_aliases.isNotEmpty) ...<Widget>[
-          SectionLabel(t.groupMergesCurrent),
+          SectionLabel(t.groupMergedNames),
           GroupCard(children: <Widget>[
             for (final OwnerJson a in _aliases)
               ActionRow(
@@ -193,7 +243,7 @@ class _OwnerPlayersState extends ConsumerState<OwnerPlayersScreen>
                   key: ValueKey<String>('undo-${a['from']}'),
                   label: t.groupMergeUndo,
                   onPressed: () =>
-                      runOwnerAction((api) => api.deleteAlias('${a['from']}')),
+                      _run((api) => api.deleteAlias('${a['from']}')),
                 ),
               ),
           ]),

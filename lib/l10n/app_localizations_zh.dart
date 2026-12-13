@@ -631,15 +631,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupOwnerToolsTitle => '管理工具';
 
   @override
-  String get groupPublicSwitch => '公开记分板';
-
-  @override
-  String get groupPublicHint => '任何拿到记分板链接的人都能查看。';
-
-  @override
-  String get groupSeasonSection => '开始新赛季';
-
-  @override
   String get groupSeasonName => '赛季名称';
 
   @override
@@ -671,36 +662,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupSeasonDeleteBody => '其中的对局会回到按年份划分的赛季。';
 
   @override
-  String get groupMergeSection => '合并名字';
-
-  @override
-  String get groupMergeFrom => '要合并的名字';
-
-  @override
-  String get groupMergeInto => '合并到';
-
-  @override
   String get groupMergeButton => '合并';
-
-  @override
-  String groupPlayerEntry(String name, int games) {
-    return '$name（$games 局）';
-  }
-
-  @override
-  String get groupMergesCurrent => '当前合并';
 
   @override
   String get groupMergeUndo => '撤销';
 
   @override
   String get groupMergeHiddenNote => '撤销合并后，已隐藏的玩家仍保持隐藏。';
-
-  @override
-  String get groupPlayerSection => '移除或匿名玩家';
-
-  @override
-  String get groupPlayerPick => '玩家';
 
   @override
   String get groupPlayerRemove => '移除';
@@ -737,9 +705,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupRestoreNote => '恢复的是移除前最后上传的版本。';
 
   @override
-  String get groupRemoveGameSection => '移除对局';
-
-  @override
   String get groupRemoveGameTitle => '移除此对局？';
 
   @override
@@ -758,16 +723,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupRebindButton => '改由本机';
 
   @override
-  String get groupResetKeySection => '重置群组密钥';
-
-  @override
-  String get groupResetKeyTitle => '重置群组密钥？';
-
-  @override
   String get groupResetKeyBody => '旧的加入链接将失效，成员需用新链接重新加入。';
-
-  @override
-  String get groupResetKeyButton => '重置密钥';
 
   @override
   String get groupNewJoinLink => '新的加入链接';
@@ -786,9 +742,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupRemoveConfirm => '移除';
-
-  @override
-  String get groupConfirmButton => '确认';
 
   @override
   String get groupLoadFailed => '部分群组数据加载失败。请检查网络。';
@@ -876,4 +829,55 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupResetJoinLinkButton => '重置链接';
+
+  @override
+  String groupPlayersSearch(int count) {
+    return '搜索 $count 位玩家';
+  }
+
+  @override
+  String get groupPlayersMostGames => '按局数从多到少';
+
+  @override
+  String groupPlayersShowingTop(int shown, int total) {
+    return '显示 $total 位中的 $shown 位。输入名字可查找任何人。';
+  }
+
+  @override
+  String get groupPlayersNoMatch => '没有匹配的玩家';
+
+  @override
+  String get groupPlayersNone => '记分板上还没有玩家。';
+
+  @override
+  String groupPlayerGames(int count) {
+    return '$count 局';
+  }
+
+  @override
+  String get groupPlayerMergeInto => '合并到另一个名字…';
+
+  @override
+  String get groupPlayerRemoveFromScoreboard => '从记分板移除';
+
+  @override
+  String groupMergePickTitle(String name) {
+    return '将 $name 合并到…';
+  }
+
+  @override
+  String get groupMergeNoOthers => '没有可以合并到的其他玩家。';
+
+  @override
+  String groupMergeConfirmTitle(String from, String to) {
+    return '将 $from 合并到 $to？';
+  }
+
+  @override
+  String groupMergeConfirmBody(String to) {
+    return '其对局将计入 $to。可在“已合并的名字”中撤销。';
+  }
+
+  @override
+  String get groupMergedNames => '已合并的名字';
 }

@@ -90,4 +90,20 @@ void main() {
     expect(find.text('Hosts must paste the new link'), findsOneWidget);
     expect(find.text('Reset'), findsOneWidget);
   });
+
+  testWidgets('NavRow leading widget and title colour', (tester) async {
+    await _pump(
+        tester,
+        NavRow(
+          title: 'Remove',
+          titleColor: const Color(0xFFCC0000),
+          leading: const Text('L'),
+          onTap: () {},
+        ));
+    expect(find.text('L'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('Remove')).style?.color,
+        const Color(0xFFCC0000));
+    expect(tester.getTopLeft(find.text('L')).dx,
+        lessThan(tester.getTopLeft(find.text('Remove')).dx));
+  });
 }

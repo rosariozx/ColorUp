@@ -40,6 +40,9 @@ class GroupTestEnv {
   final Map<String, Completer<void>> holds = <String, Completer<void>>{};
   bool launchOk = true;
   bool ahHidden = false;
+
+  /// When set, `GET /players` returns this list instead of Ann/Al/Zed.
+  List<Map<String, Object?>>? players;
   late final MockClient client;
   GroupTestEnv(this.prefs) {
     client = MockClient((req) async {
@@ -74,21 +77,22 @@ class GroupTestEnv {
             ],
           };
         case 'GET /players':
-          body = <Object?>[
-            <String, Object?>{
-              'key': 'ann',
-              'name': 'Ann',
-              'games': 3,
-              if (ahHidden) 'hidden': 'remove'
-            },
-            <String, Object?>{'key': 'al', 'name': 'Al', 'games': 1},
-            <String, Object?>{
-              'key': 'zed',
-              'name': 'Zed',
-              'games': 2,
-              'hidden': 'remove'
-            },
-          ];
+          body = players ??
+              <Object?>[
+                <String, Object?>{
+                  'key': 'ann',
+                  'name': 'Ann',
+                  'games': 3,
+                  if (ahHidden) 'hidden': 'remove'
+                },
+                <String, Object?>{'key': 'al', 'name': 'Al', 'games': 1},
+                <String, Object?>{
+                  'key': 'zed',
+                  'name': 'Zed',
+                  'games': 2,
+                  'hidden': 'remove'
+                },
+              ];
         case 'GET /aliases':
           body = <Object?>[
             <String, Object?>{'from': 'bo', 'to': 'ann'}

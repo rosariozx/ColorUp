@@ -1,0 +1,152 @@
+import 'package:colorup/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+
+import '../../theme/app_palette.dart';
+import '../../widgets/group_ui.dart';
+import 'owner_common.dart';
+
+/// How many players show before the owner types a search.
+const int kPlayersTop = 5;
+
+int playerGames(OwnerJson p) => (p['games'] as num?)?.toInt() ?? 0;
+
+/// Players not hidden by the owner, most games first, then by name.
+List<OwnerJson> visiblePlayers(List<OwnerJson> players) {
+  final List<OwnerJson> v = players.where((p) => p['hidden'] == null).toList();
+  v.sort((a, b) {
+    final int byGames = playerGames(b).compareTo(playerGames(a));
+    if (byGames != 0) return byGames;
+    return '${a['name']}'.toLowerCase().compareTo('${b['name']}'.toLowerCase());
+  });
+  return v;
+}
+
+/// [players] filtered by [query]: a trimmed, case-insensitive substring of
+/// the name. An empty query gives the first [kPlayersTop].
+List<OwnerJson> searchPlayers(List<OwnerJson> players, String query) {
+  final String q = query.trim().toLowerCase();
+  if (q.isEmpty) return players.take(kPlayersTop).toList();
+  return players
+      .where((p) => '${p['name']}'.toLowerCase().contains(q))
+      .toList();
+}
+
+/// First letter of [name] on a circle whose colour is stable per name.
+class PlayerAvatar extends StatelessWidget {
+  final String name;
+  final double radius;
+  const PlayerAvatar(this.name, {super.key, this.radius = 16});
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppPalette palette = theme.extension<AppPalette>()!;
+    final List<Color> colors = <Color>[
+      theme.colorScheme.primary,
+      palette.win,
+      theme.colorScheme.tertiary,
+      palette.loss,
+      theme.colorScheme.secondary,
+    ];
+    final String trimmed = name.trim();
+    final Color c =
+        colors[trimmed.codeUnits.fold<int>(0, (a, b) => a + b) % colors.length];
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: c.withValues(alpha: 0.16),
+      child: Text(
+        trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase(),
+        style: TextStyle(
+            color: c, fontWeight: FontWeight.w700, fontSize: radius * 0.9),
+      ),
+    );
+  }
+}
+
+/// Search field plus a card of player rows (avatar, name, games, ›).
+/// Shows the top [kPlayersTop] until the owner types; then every match.
+/// Rows are keyed `$rowKeyPrefix<player key>`.
+class PlayerSearchList extends StatefulWidget {
+  /// Already filtered to the offerable players, in display order.
+  final List<OwnerJson> players;
+  final ValueChanged<OwnerJson> onPick;
+  final Key searchKey;
+  final String rowKeyPrefix;
+
+  /// Shown instead of the list when [players] is empty.
+  final String emptyText;
+
+  /// Label above the top-N list (no label while searching).
+  final String? topLabel;
+
+  const PlayerSearchList({
+    super.key,
+    required this.players,
+    required this.onPick,
+    required this.searchKey,
+    required this.rowKeyPrefix,
+    required this.emptyText,
+    this.topLabel,
+  });
+
+  @override
+  State<PlayerSearchList> createState() => _PlayerSearchListState();
+}
+
+class _PlayerSearchListState extends State<PlayerSearchList> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations t = AppLocalizations.of(context);
+    final int total = widget.players.length;
+    final bool searching = _query.trim().isNotEmpty;
+    final List<OwnerJson> shown = searchPlayers(widget.players, _query);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        const SizedBox(height: 12),
+        TextField(
+          key: widget.searchKey,
+          onChanged: (v) => setState(() => _query = v),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: t.groupPlayersSearch(total),
+            prefixIcon: const Icon(Icons.search),
+            isDense: true,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+        if (total == 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: InfoText(widget.emptyText),
+          )
+        else if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: InfoText(t.groupPlayersNoMatch),
+          )
+        else ...<Widget>[
+          if (!searching && widget.topLabel != null)
+            SectionLabel(widget.topLabel!)
+          else
+            const SizedBox(height: 12),
+          GroupCard(children: <Widget>[
+            for (final OwnerJson p in shown)
+              NavRow(
+                key: ValueKey<String>('${widget.rowKeyPrefix}${p['key']}'),
+                leading: PlayerAvatar('${p['name']}'),
+                title: '${p['name']}',
+                subtitle: t.groupPlayerGames(playerGames(p)),
+                onTap: () => widget.onPick(p),
+              ),
+          ]),
+          if (!searching && total > shown.length)
+            InfoText(t.groupPlayersShowingTop(shown.length, total)),
+        ],
+      ],
+    );
+  }
+}

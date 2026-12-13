@@ -660,15 +660,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupOwnerToolsTitle => 'Owner tools';
 
   @override
-  String get groupPublicSwitch => 'Public scoreboard';
-
-  @override
-  String get groupPublicHint => 'Anyone with the scoreboard link can view it.';
-
-  @override
-  String get groupSeasonSection => 'Start a season';
-
-  @override
   String get groupSeasonName => 'Season name';
 
   @override
@@ -701,30 +692,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Its games return to the calendar-year season.';
 
   @override
-  String get groupMergeSection => 'Merge names';
-
-  @override
-  String get groupMergeFrom => 'Merge this name';
-
-  @override
-  String get groupMergeInto => 'into';
-
-  @override
   String get groupMergeButton => 'Merge';
-
-  @override
-  String groupPlayerEntry(String name, int games) {
-    String _temp0 = intl.Intl.pluralLogic(
-      games,
-      locale: localeName,
-      other: '$games games',
-      one: '1 game',
-    );
-    return '$name ($_temp0)';
-  }
-
-  @override
-  String get groupMergesCurrent => 'Current merges';
 
   @override
   String get groupMergeUndo => 'Undo';
@@ -732,12 +700,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get groupMergeHiddenNote =>
       'Hidden players stay hidden after merges are undone.';
-
-  @override
-  String get groupPlayerSection => 'Remove or anonymise a player';
-
-  @override
-  String get groupPlayerPick => 'Player';
 
   @override
   String get groupPlayerRemove => 'Remove';
@@ -777,9 +739,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Restores the last version uploaded before removal.';
 
   @override
-  String get groupRemoveGameSection => 'Remove a game';
-
-  @override
   String get groupRemoveGameTitle => 'Remove this game?';
 
   @override
@@ -799,17 +758,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupRebindButton => 'Rebind';
 
   @override
-  String get groupResetKeySection => 'Reset group key';
-
-  @override
-  String get groupResetKeyTitle => 'Reset the group key?';
-
-  @override
   String get groupResetKeyBody =>
       'The old join link stops working. Members must join again with the new one.';
-
-  @override
-  String get groupResetKeyButton => 'Reset key';
 
   @override
   String get groupNewJoinLink => 'New join link';
@@ -829,9 +779,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupRemoveConfirm => 'Remove';
-
-  @override
-  String get groupConfirmButton => 'Confirm';
 
   @override
   String get groupLoadFailed =>
@@ -921,4 +868,67 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupResetJoinLinkButton => 'Reset link';
+
+  @override
+  String groupPlayersSearch(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Search $count players',
+      one: 'Search 1 player',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupPlayersMostGames => 'Most games first';
+
+  @override
+  String groupPlayersShowingTop(int shown, int total) {
+    return 'Showing $shown of $total. Type to find anyone.';
+  }
+
+  @override
+  String get groupPlayersNoMatch => 'No players match';
+
+  @override
+  String get groupPlayersNone => 'No players on the scoreboard yet.';
+
+  @override
+  String groupPlayerGames(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count games',
+      one: '1 game',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupPlayerMergeInto => 'Merge into another name…';
+
+  @override
+  String get groupPlayerRemoveFromScoreboard => 'Remove from scoreboard';
+
+  @override
+  String groupMergePickTitle(String name) {
+    return 'Merge $name into…';
+  }
+
+  @override
+  String get groupMergeNoOthers => 'No other players to merge into.';
+
+  @override
+  String groupMergeConfirmTitle(String from, String to) {
+    return 'Merge $from into $to?';
+  }
+
+  @override
+  String groupMergeConfirmBody(String to) {
+    return 'Their games count under $to. You can undo this under Merged names.';
+  }
+
+  @override
+  String get groupMergedNames => 'Merged names';
 }
