@@ -1574,6 +1574,60 @@ abstract class AppLocalizations {
   /// **'Games'**
   String get groupGames;
 
+  /// No description provided for @groupGamesStatGames.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{game} other{games}}'**
+  String groupGamesStatGames(int n);
+
+  /// No description provided for @groupGamesStatMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'changed hands'**
+  String get groupGamesStatMoved;
+
+  /// No description provided for @groupGamesStatAvgPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'players a night'**
+  String get groupGamesStatAvgPlayers;
+
+  /// No description provided for @groupGamePlayerCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 player} other{{n} players}}'**
+  String groupGamePlayerCount(int n);
+
+  /// No description provided for @groupGameBuyInCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 buy-in} other{{n} buy-ins}}'**
+  String groupGameBuyInCount(int n);
+
+  /// No description provided for @groupGameChangedHands.
+  ///
+  /// In en, this message translates to:
+  /// **'{money} changed hands'**
+  String groupGameChangedHands(String money);
+
+  /// No description provided for @groupGameRemoveFromScoreboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from scoreboard'**
+  String get groupGameRemoveFromScoreboard;
+
+  /// No description provided for @groupRemovedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get groupRemovedLabel;
+
+  /// No description provided for @groupRemovedGamesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from the scoreboard; you can restore them'**
+  String get groupRemovedGamesHint;
+
   /// No description provided for @groupGamesElsewhere.
   ///
   /// In en, this message translates to:

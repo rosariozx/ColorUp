@@ -845,6 +845,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupGames => 'Games';
 
   @override
+  String groupGamesStatGames(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'games',
+      one: 'game',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupGamesStatMoved => 'changed hands';
+
+  @override
+  String get groupGamesStatAvgPlayers => 'players a night';
+
+  @override
+  String groupGamePlayerCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n players',
+      one: '1 player',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupGameBuyInCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n buy-ins',
+      one: '1 buy-in',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupGameChangedHands(String money) {
+    return '$money changed hands';
+  }
+
+  @override
+  String get groupGameRemoveFromScoreboard => 'Remove from scoreboard';
+
+  @override
+  String get groupRemovedLabel => 'Removed';
+
+  @override
+  String get groupRemovedGamesHint =>
+      'Hidden from the scoreboard; you can restore them';
+
+  @override
   String get groupGamesElsewhere => 'Games from another phone';
 
   @override

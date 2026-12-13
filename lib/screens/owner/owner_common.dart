@@ -2,6 +2,8 @@ import 'package:colorup/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../format.dart';
+import '../../models/room.dart';
 import '../../providers/app_providers.dart';
 import '../../services/group_api.dart';
 import '../../theme/app_palette.dart';
@@ -24,6 +26,89 @@ List<OwnerJson> ownerList(Object? v) => v is List
 String ownerNames(Object? players) => players is List
     ? players.map((p) => p is Map ? '${p['name']}' : '$p').join(', ')
     : '';
+
+/// One player of a game, as `stats.games` and `/removed` list them.
+class OwnerGamePlayer {
+  final String name;
+  final int netCents;
+  final int buyIns;
+  const OwnerGamePlayer(this.name, this.netCents, this.buyIns);
+}
+
+/// Players of a game, best net first (ties by name). Plain-string entries
+/// count as a zero net with no buy-ins.
+List<OwnerGamePlayer> ownerGamePlayers(Object? players) {
+  final List<OwnerGamePlayer> out = <OwnerGamePlayer>[
+    if (players is List)
+      for (final Object? p in players)
+        p is Map
+            ? OwnerGamePlayer(
+                '${p['name']}',
+                (p['netCents'] as num?)?.toInt() ?? 0,
+                (p['buyIns'] as num?)?.toInt() ?? 0)
+            : OwnerGamePlayer('$p', 0, 0),
+  ];
+  out.sort((a, b) => b.netCents.compareTo(a.netCents) != 0
+      ? b.netCents.compareTo(a.netCents)
+      : a.name.compareTo(b.name));
+  return out;
+}
+
+/// The biggest winner of a game (ties: first by name), or null.
+OwnerGamePlayer? ownerTopWinner(List<OwnerGamePlayer> sorted) =>
+    sorted.isNotEmpty && sorted.first.netCents > 0 ? sorted.first : null;
+
+/// The biggest loser of a game (ties: first by name), or null.
+OwnerGamePlayer? ownerTopLoser(List<OwnerGamePlayer> sorted) {
+  OwnerGamePlayer? worst;
+  for (final OwnerGamePlayer p in sorted) {
+    if (p.netCents < 0 &&
+        (worst == null ||
+            p.netCents < worst.netCents ||
+            (p.netCents == worst.netCents &&
+                p.name.compareTo(worst.name) < 0))) {
+      worst = p;
+    }
+  }
+  return worst;
+}
+
+/// Money that changed hands in a game: the sum of the positive nets.
+int ownerMovedCents(List<OwnerGamePlayer> players) => players.fold<int>(
+    0, (int s, OwnerGamePlayer p) => s + (p.netCents > 0 ? p.netCents : 0));
+
+/// The group's currency from `stats.group.currency`; dollar when unknown.
+CurrencySymbol ownerCurrency(Object? group) {
+  final Object? c = group is Map ? group['currency'] : null;
+  for (final CurrencySymbol s in CurrencySymbol.values) {
+    if (s.name == c) return s;
+  }
+  return CurrencySymbol.dollar;
+}
+
+/// Signed money for [cents], e.g. `+$64.00`.
+String ownerSigned(int cents, CurrencySymbol c) => formatSigned(cents / 100, c);
+
+/// `▲ {winner} +$64.00`.
+String ownerWinnerText(OwnerGamePlayer p, CurrencySymbol c) =>
+    '▲ ${p.name} ${ownerSigned(p.netCents, c)}';
+
+/// `▼ {loser} -$42.00`.
+String ownerLoserText(OwnerGamePlayer p, CurrencySymbol c) =>
+    '▼ ${p.name} ${ownerSigned(p.netCents, c)}';
+
+/// A `yyyy-mm-dd` game date as a local calendar day; null when malformed.
+DateTime? ownerParseDate(Object? date) {
+  final RegExpMatch? m =
+      RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch('$date');
+  return m == null
+      ? null
+      : DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+}
+
+/// The app locale as an intl locale name, e.g. `en` or `zh`.
+String ownerLocale(BuildContext context) =>
+    Localizations.localeOf(context).toLanguageTag();
 
 /// `yyyy-mm-dd`.
 String ownerDate(DateTime d) =>

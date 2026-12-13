@@ -807,6 +807,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupGames => '对局';
 
   @override
+  String groupGamesStatGames(int n) {
+    return '场对局';
+  }
+
+  @override
+  String get groupGamesStatMoved => '易手金额';
+
+  @override
+  String get groupGamesStatAvgPlayers => '人/场';
+
+  @override
+  String groupGamePlayerCount(int n) {
+    return '$n 人';
+  }
+
+  @override
+  String groupGameBuyInCount(int n) {
+    return '$n 次买入';
+  }
+
+  @override
+  String groupGameChangedHands(String money) {
+    return '易手 $money';
+  }
+
+  @override
+  String get groupGameRemoveFromScoreboard => '从记分板移除';
+
+  @override
+  String get groupRemovedLabel => '已移除';
+
+  @override
+  String get groupRemovedGamesHint => '已从记分板隐藏，可以恢复';
+
+  @override
   String get groupGamesElsewhere => '其他手机的对局';
 
   @override
