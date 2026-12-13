@@ -80,7 +80,8 @@ void main() {
     repo.hydrate(original);
 
     final edited = await editAndSettle(original);
-    final result = await repo.replaceSettled(original: original, edited: edited);
+    final result =
+        await repo.replaceSettled(original: original, edited: edited);
 
     expect(result.code, '1234');
     expect(result.status, RoomStatus.settled);
@@ -105,10 +106,58 @@ void main() {
     original.revision = 3;
     repo.hydrate(original);
     final edited = await editAndSettle(original);
-    final result = await repo.replaceSettled(original: original, edited: edited);
+    final result =
+        await repo.replaceSettled(original: original, edited: edited);
     expect(result.id, original.id);
     expect(result.revision, 4);
     expect(store.saved.single.revision, 4);
+  });
+
+  group('stale History copy of an in-memory game', () {
+    // History loads its own copy from disk; the in-memory game can move on
+    // (Add-to-group switch, currency) before the edit is committed.
+    Room diskCopy(Room r) =>
+        Room.fromJson(Map<String, dynamic>.from(r.toJson()));
+
+    test('switch off+on after load: revision moves past it, switch kept',
+        () async {
+      final repo = RoomRepository(store: RecordingStore());
+      final live = makeSettled('1234', created)..addToGroup = true;
+      repo.hydrate(live);
+      final stale = diskCopy(live);
+      await repo.updateSettled(live, (r) => r.addToGroup = false);
+      await repo.updateSettled(live, (r) => r.addToGroup = true);
+      final uploaded = repo.snapshot('1234')!.revision; // 2, may be synced
+      final edited = await editAndSettle(stale);
+      final result = await repo.replaceSettled(original: stale, edited: edited);
+      expect(result.revision, greaterThan(uploaded));
+      expect(result.addToGroup, isTrue);
+    });
+
+    test('switch off then edit from the stale copy keeps it off', () async {
+      final repo = RoomRepository(store: RecordingStore());
+      final live = makeSettled('1234', created)..addToGroup = true;
+      repo.hydrate(live);
+      final stale = diskCopy(live);
+      await repo.updateSettled(live, (r) => r.addToGroup = false);
+      final edited = await editAndSettle(stale);
+      final result = await repo.replaceSettled(original: stale, edited: edited);
+      expect(result.addToGroup, isFalse);
+      expect(result.revision, 2);
+    });
+
+    test('currency changed after load is kept', () async {
+      final repo = RoomRepository(store: RecordingStore());
+      final live = makeSettled('1234', created);
+      repo.hydrate(live);
+      final stale = diskCopy(live);
+      await repo.updateRoomCurrency(
+          code: '1234', symbol: CurrencySymbol.dollar);
+      final edited = await editAndSettle(stale);
+      final result = await repo.replaceSettled(original: stale, edited: edited);
+      expect(result.config.currencySymbol, CurrencySymbol.dollar);
+      expect(result.revision, 2);
+    });
   });
 
   test('changing currency after settle increments revision', () async {
@@ -139,7 +188,8 @@ void main() {
     final original = makeSettled('5678', created);
 
     final edited = await editAndSettle(original);
-    final result = await repo.replaceSettled(original: original, edited: edited);
+    final result =
+        await repo.replaceSettled(original: original, edited: edited);
 
     expect(result.players[1].submission!.remainingChips, 200);
     expect(result.settledAt!.isAtSameMomentAs(original.settledAt!), isTrue);

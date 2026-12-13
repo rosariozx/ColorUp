@@ -364,8 +364,8 @@ void main() {
     await joined();
     store.rooms['g1'] = game('g1');
     final s = syncWith(MockClient((_) async {
-      await settings.join(
-          GroupLink.parse('https://colorup.example.com/j/abc#NEWKEY')!);
+      await settings
+          .join(GroupLink.parse('https://colorup.example.com/j/abc#NEWKEY')!);
       return http.Response('{}', 401);
     }));
     await s.run();

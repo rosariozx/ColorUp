@@ -330,6 +330,11 @@ class RoomRepository {
   /// memory: it is only written to the store then. If the code is held in
   /// memory by a different game (id differs), nothing is written. Bumps the
   /// revision.
+  ///
+  /// [original] may be a stale copy (History loads its own from disk) while
+  /// [updateSettled] keeps changing the in-memory game: the in-memory
+  /// revision, config and addToGroup win, so the edit never reuses an
+  /// uploaded revision or undoes a later switch/currency change.
   Future<Room> replaceSettled({
     required Room original,
     required Room edited,
@@ -347,17 +352,18 @@ class RoomRepository {
       }
       final Room result = Room(
         id: original.id,
-        revision: original.revision,
+        revision: max(existing?.revision ?? 0, original.revision),
         code: original.code,
         createdAt: original.createdAt,
         status: RoomStatus.settled,
-        config: original.config,
+        config: existing?.config ?? original.config,
         players: edited.players
             .map((p) => Player.fromJson(p.toJson()))
             .toList(),
         settlement: edited.settlement,
         settledAt: original.settledAt,
-        addToGroup: original.addToGroup,
+        addToGroup:
+            existing != null ? existing.addToGroup : original.addToGroup,
       );
       if (existing != null) _rooms[original.code] = result;
       // updateSettled's path: bump revision and save (settled rooms leave the
