@@ -165,7 +165,7 @@ describe("GET /api/g/:slug/stats", () => {
     const r = await get("pub-one", "?season=2027");
     expect(r.status).toBe(200);
     const b = (await r.json()) as any;
-    expect(b.group).toEqual({ name: "Friday", slug: "pub-one", public: true });
+    expect(b.group).toEqual({ name: "Friday", slug: "pub-one", public: true, currency: "dollar" });
     expect(b.players[0].name).toBe("Alice");
     expect(b.currency).toBe("dollar");
   });

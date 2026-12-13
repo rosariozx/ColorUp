@@ -217,7 +217,13 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
       return json(
         r.results.map((x: any) => {
           const p = JSON.parse(x.payload) as GamePayload;
-          return { id: x.id, createdAt: p.createdAt, date: localDate(p), deletedAt: x.deleted_at, players: p.players.map((q) => q.name) };
+          return {
+            id: x.id,
+            createdAt: p.createdAt,
+            date: localDate(p),
+            deletedAt: x.deleted_at,
+            players: p.players.map((q) => ({ name: q.name, netCents: q.netCents, buyIns: q.buyInCount })),
+          };
         }),
       );
     };

@@ -79,12 +79,18 @@ describe("games", () => {
     await upload(k, G1());
     await upload(k, G2());
     expect((await stats(k)).totals.games).toBe(2);
+    expect((await stats(k)).group.currency).toBe("dollar");
     const v0 = await version(k);
     expect((await call(k, "DELETE", `/games/${gameId(1)}`, k.ownerKey)).status).toBe(200);
     expect(await version(k)).toBe(v0 + 1);
     expect((await stats(k)).totals.games).toBe(1);
     const rem = (await (await call(k, "GET", "/removed", k.ownerKey)).json()) as any[];
     expect(rem.map((x) => x.id)).toEqual([gameId(1)]);
+    expect(rem[0].date).toBe("2027-01-03");
+    expect(rem[0].players).toEqual([
+      { name: "Alice", netCents: 1000, buyIns: 1 },
+      { name: "Bob", netCents: -1000, buyIns: 1 },
+    ]);
     // device re-upload is told it is deleted
     expect(((await (await upload(k, { ...G1(), clientRevision: 2 })).json()) as any).status).toBe("deleted");
     // idempotent: no bump

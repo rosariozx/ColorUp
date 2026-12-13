@@ -26,7 +26,7 @@ export interface StatsPlayer {
 }
 
 export interface Stats {
-  group?: { name: string; slug: string; public: boolean };
+  group?: { name: string; slug: string; public: boolean; currency: string };
   season: { id: string; name: string; startsOn?: string };
   seasons: { id: string; name: string }[];
   currency: string;
@@ -264,7 +264,7 @@ async function loadStats(env: Env, group: GroupRow, seasonParam: string | null):
     hr!.results as unknown as HiddenRow[],
     group.currency,
   );
-  stats.group = { name: group.name, slug: group.slug, public: !!group.public };
+  stats.group = { name: group.name, slug: group.slug, public: !!group.public, currency: group.currency };
   return stats;
 }
 
