@@ -61,14 +61,13 @@ describe("auth matrix", () => {
       ["DELETE", "/players/a/hide"],
       ["PUT", "/settings", { public: false }],
       ["POST", "/group-key"],
+      ["GET", "/players"],
     ];
     for (const [m, p, b] of endpoints) {
       expect((await call(k, m, p, null, b)).status, `${m} ${p} none`).toBe(401);
       expect((await call(k, m, p, "bad", b)).status, `${m} ${p} bad`).toBe(401);
       expect((await call(k, m, p, k.groupKey, b)).status, `${m} ${p} group`).toBe(403);
     }
-    expect((await call(k, "GET", "/players", null)).status).toBe(401);
-    expect((await call(k, "GET", "/players", k.groupKey)).status).toBe(200);
     const r = await SELF.fetch("https://h.test/api/g/nope-none/removed", { headers: auth(k.ownerKey) });
     expect(r.status).toBe(404);
   });
@@ -229,9 +228,7 @@ describe("hide", () => {
     const own = (await (await call(k, "GET", "/players", k.ownerKey)).json()) as any[];
     expect(own.find((p) => p.key === "alice").hidden).toBe("remove");
     expect(own.find((p) => p.key === "bob").hidden).toBe("anonymise");
-    const mem = (await (await call(k, "GET", "/players", k.groupKey)).json()) as any[];
-    expect(mem.map((p) => p.key)).not.toContain("alice");
-    expect(mem.every((p) => p.hidden === undefined)).toBe(true);
+    expect((await call(k, "GET", "/players", k.groupKey)).status).toBe(403);
   });
 });
 
@@ -349,17 +346,20 @@ describe("misc bumps and validation", () => {
 });
 
 describe("players list", () => {
-  it("aliases applied, removed excluded, anonymised shown by real name", async () => {
+  it("owner only: aliases applied, hidden players listed with their mode", async () => {
     const k = await mk("ow-players");
     await upload(k, G1());
     await upload(k, game(2, "2027-01-10T12:00:00Z", [["Al", 500], ["Bob", -500], ["Cy", 0]]));
     await call(k, "POST", "/aliases", k.ownerKey, { from: "al", to: "alice" });
     await call(k, "POST", "/players/cy/hide", k.ownerKey, { mode: "remove" });
     await call(k, "POST", "/players/bob/hide", k.ownerKey, { mode: "anonymise" });
-    const list = (await (await call(k, "GET", "/players", k.groupKey)).json()) as any[];
+    // Members must not see hidden players' real names.
+    expect((await call(k, "GET", "/players", k.groupKey)).status).toBe(403);
+    const list = (await (await call(k, "GET", "/players", k.ownerKey)).json()) as any[];
     expect(list).toEqual([
       { key: "alice", name: "Al", games: 2 },
-      { key: "bob", name: "Bob", games: 2 },
+      { key: "bob", name: "Bob", games: 2, hidden: "anonymise" },
+      { key: "cy", name: "Cy", games: 1, hidden: "remove" },
     ]);
   });
 });
@@ -386,8 +386,8 @@ describe("settings and group key", () => {
     const b = (await r.json()) as any;
     expect(b.join).toBe(`https://h.test/j/ow-gk#${b.groupKey}`);
     expect(b.groupKey).not.toBe(k.groupKey);
-    expect((await call(k, "GET", "/players", k.groupKey)).status).toBe(401);
-    expect((await call(k, "GET", "/players", b.groupKey)).status).toBe(200);
+    expect((await call(k, "GET", "/stats", k.groupKey)).status).toBe(401);
+    expect((await call(k, "GET", "/stats", b.groupKey)).status).toBe(200);
     expect((await call(k, "GET", "/removed", k.ownerKey)).status).toBe(200);
   });
 
