@@ -90,6 +90,21 @@ void main() {
         findsOneWidget);
   });
 
+  testWidgets('each game row reads as one button for screen readers',
+      (tester) async {
+    final SemanticsHandle h = tester.ensureSemantics();
+    await pumpOwner(tester, const OwnerGamesScreen());
+    expect(
+        tester.getSemantics(find.byKey(const ValueKey<String>('game-g1'))),
+        containsSemantics(
+          label: 'Tuesday, December 1. 3 players · 4 buy-ins. '
+              'Ann +\$64.00. Bo -\$42.00',
+          isButton: true,
+          hasTapAction: true,
+        ));
+    h.dispose();
+  });
+
   testWidgets('anonymised players read Player N in the app language',
       (tester) async {
     final List<Map<String, Object?>> games = <Map<String, Object?>>[

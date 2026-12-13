@@ -328,54 +328,68 @@ class _GameRow extends StatelessWidget {
     final OwnerGamePlayer? win = ownerTopWinner(game.players);
     final OwnerGamePlayer? loss = ownerTopLoser(game.players);
     const TextStyle small = TextStyle(fontSize: 13);
-    return InkWell(
+    // One spoken label for the whole row: full date, counts, then the
+    // winner and loser by name (the ▲ ▼ arrows and "›" are left unspoken).
+    final String spoken = <String>[
+      if (d != null) DateFormat.MMMMEEEEd(locale).format(d),
+      title,
+      if (win != null) '${win.name} ${ownerSigned(win.netCents, currency)}',
+      if (loss != null) '${loss.name} ${ownerSigned(loss.netCents, currency)}',
+    ].join('. ');
+    return Semantics(
+      button: true,
+      label: spoken,
       onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            children: <Widget>[
-              SizedBox(
-                width: 40,
-                child: Column(
-                  children: <Widget>[
-                    Text(d == null ? '' : d.day.toString().padLeft(2, '0'),
-                        style: const TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.w700)),
-                    Text(d == null ? '' : DateFormat.E(locale).format(d),
-                        style: TextStyle(color: palette.muted, fontSize: 12)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(title,
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w500)),
-                    if (win != null || loss != null) ...<Widget>[
-                      const SizedBox(height: 2),
-                      Wrap(
-                        spacing: 12,
-                        children: <Widget>[
-                          if (win != null)
-                            Text(ownerWinnerText(win, currency),
-                                style: small.copyWith(color: palette.win)),
-                          if (loss != null)
-                            Text(ownerLoserText(loss, currency),
-                                style: small.copyWith(color: palette.loss)),
-                        ],
-                      ),
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              children: <Widget>[
+                SizedBox(
+                  width: 40,
+                  child: Column(
+                    children: <Widget>[
+                      Text(d == null ? '' : d.day.toString().padLeft(2, '0'),
+                          style: const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w700)),
+                      Text(d == null ? '' : DateFormat.E(locale).format(d),
+                          style: TextStyle(color: palette.muted, fontSize: 12)),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text('›', style: TextStyle(color: palette.muted, fontSize: 22)),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(title,
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w500)),
+                      if (win != null || loss != null) ...<Widget>[
+                        const SizedBox(height: 2),
+                        Wrap(
+                          spacing: 12,
+                          children: <Widget>[
+                            if (win != null)
+                              Text(ownerWinnerText(win, currency),
+                                  style: small.copyWith(color: palette.win)),
+                            if (loss != null)
+                              Text(ownerLoserText(loss, currency),
+                                  style: small.copyWith(color: palette.loss)),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text('›', style: TextStyle(color: palette.muted, fontSize: 22)),
+              ],
+            ),
           ),
         ),
       ),

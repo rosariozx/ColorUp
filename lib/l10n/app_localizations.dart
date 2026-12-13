@@ -122,18 +122,6 @@ abstract class AppLocalizations {
   /// **'Chips per buy-in'**
   String get fieldChipsPerBuyIn;
 
-  /// No description provided for @fieldChipsPerUnit.
-  ///
-  /// In en, this message translates to:
-  /// **'Chips per 1 unit of money'**
-  String get fieldChipsPerUnit;
-
-  /// No description provided for @fieldCurrency.
-  ///
-  /// In en, this message translates to:
-  /// **'Currency'**
-  String get fieldCurrency;
-
   /// No description provided for @buttonCreateRoom.
   ///
   /// In en, this message translates to:
@@ -158,24 +146,6 @@ abstract class AppLocalizations {
   /// **'When off, each player\'s browser decides.'**
   String get toggleEnforceHostLocaleSubtitle;
 
-  /// No description provided for @labelRoomCode.
-  ///
-  /// In en, this message translates to:
-  /// **'ROOM CODE'**
-  String get labelRoomCode;
-
-  /// No description provided for @buttonCopyJoinLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy join link'**
-  String get buttonCopyJoinLink;
-
-  /// No description provided for @labelConfig.
-  ///
-  /// In en, this message translates to:
-  /// **'CONFIG'**
-  String get labelConfig;
-
   /// No description provided for @rosterTitle.
   ///
   /// In en, this message translates to:
@@ -194,71 +164,11 @@ abstract class AppLocalizations {
   /// **'No players yet. Share the code.'**
   String get rosterEmpty;
 
-  /// No description provided for @playerStatusWaiting.
-  ///
-  /// In en, this message translates to:
-  /// **'waiting on submission'**
-  String get playerStatusWaiting;
-
-  /// No description provided for @playerStatusAbsent.
-  ///
-  /// In en, this message translates to:
-  /// **'marked absent'**
-  String get playerStatusAbsent;
-
-  /// No description provided for @playerStatusSubmitted.
-  ///
-  /// In en, this message translates to:
-  /// **'{buyIns} buy-ins · {chips} chips'**
-  String playerStatusSubmitted(int buyIns, int chips);
-
-  /// No description provided for @buttonAbsent.
-  ///
-  /// In en, this message translates to:
-  /// **'Absent'**
-  String get buttonAbsent;
-
   /// No description provided for @buttonSettle.
   ///
   /// In en, this message translates to:
   /// **'Settle'**
   String get buttonSettle;
-
-  /// No description provided for @hostCardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your numbers'**
-  String get hostCardTitle;
-
-  /// No description provided for @hostCardName.
-  ///
-  /// In en, this message translates to:
-  /// **'Your name'**
-  String get hostCardName;
-
-  /// No description provided for @hostCardBuyIns.
-  ///
-  /// In en, this message translates to:
-  /// **'Number of buy-ins'**
-  String get hostCardBuyIns;
-
-  /// No description provided for @hostCardChips.
-  ///
-  /// In en, this message translates to:
-  /// **'Remaining chips'**
-  String get hostCardChips;
-
-  /// No description provided for @buttonSubmit.
-  ///
-  /// In en, this message translates to:
-  /// **'Submit'**
-  String get buttonSubmit;
-
-  /// No description provided for @buttonEdit.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit'**
-  String get buttonEdit;
 
   /// No description provided for @settleHelpReady.
   ///
@@ -319,12 +229,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get buttonDiscard;
-
-  /// No description provided for @configSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{chips} chips per buy-in · {ratio} chips = 1{symbol}'**
-  String configSummary(int chips, int ratio, String symbol);
 
   /// No description provided for @resultAppBar.
   ///
@@ -500,23 +404,11 @@ abstract class AppLocalizations {
   /// **'Off by {delta} chips'**
   String roomErrorConservationFailed(int delta);
 
-  /// No description provided for @yourNumbersTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'YOUR NUMBERS'**
-  String get yourNumbersTitle;
-
   /// No description provided for @playersAppearAutomatically.
   ///
   /// In en, this message translates to:
   /// **'Add players by hand, or share the code so they can join.'**
   String get playersAppearAutomatically;
-
-  /// No description provided for @buttonSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get buttonSave;
 
   /// No description provided for @enterRemainingChips.
   ///
@@ -607,12 +499,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Absent'**
   String get statusAbsent;
-
-  /// No description provided for @menuMarkAbsent.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark absent'**
-  String get menuMarkAbsent;
 
   /// No description provided for @rosterRowChips.
   ///

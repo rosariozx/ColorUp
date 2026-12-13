@@ -21,12 +21,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldChipsPerBuyIn => 'Chips per buy-in';
 
   @override
-  String get fieldChipsPerUnit => 'Chips per 1 unit of money';
-
-  @override
-  String get fieldCurrency => 'Currency';
-
-  @override
   String get buttonCreateRoom => 'Create room';
 
   @override
@@ -40,15 +34,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'When off, each player\'s browser decides.';
 
   @override
-  String get labelRoomCode => 'ROOM CODE';
-
-  @override
-  String get buttonCopyJoinLink => 'Copy join link';
-
-  @override
-  String get labelConfig => 'CONFIG';
-
-  @override
   String rosterTitle(int count) {
     return 'Roster ($count)';
   }
@@ -60,39 +45,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rosterEmpty => 'No players yet. Share the code.';
 
   @override
-  String get playerStatusWaiting => 'waiting on submission';
-
-  @override
-  String get playerStatusAbsent => 'marked absent';
-
-  @override
-  String playerStatusSubmitted(int buyIns, int chips) {
-    return '$buyIns buy-ins · $chips chips';
-  }
-
-  @override
-  String get buttonAbsent => 'Absent';
-
-  @override
   String get buttonSettle => 'Settle';
-
-  @override
-  String get hostCardTitle => 'Your numbers';
-
-  @override
-  String get hostCardName => 'Your name';
-
-  @override
-  String get hostCardBuyIns => 'Number of buy-ins';
-
-  @override
-  String get hostCardChips => 'Remaining chips';
-
-  @override
-  String get buttonSubmit => 'Submit';
-
-  @override
-  String get buttonEdit => 'Edit';
 
   @override
   String get settleHelpReady =>
@@ -125,11 +78,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get buttonDiscard => 'Discard';
-
-  @override
-  String configSummary(int chips, int ratio, String symbol) {
-    return '$chips chips per buy-in · $ratio chips = 1$symbol';
-  }
 
   @override
   String get resultAppBar => 'Settlement';
@@ -234,14 +182,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get yourNumbersTitle => 'YOUR NUMBERS';
-
-  @override
   String get playersAppearAutomatically =>
       'Add players by hand, or share the code so they can join.';
-
-  @override
-  String get buttonSave => 'Save';
 
   @override
   String get enterRemainingChips => 'Enter remaining chips to save buy-ins';
@@ -288,9 +230,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusAbsent => 'Absent';
-
-  @override
-  String get menuMarkAbsent => 'Mark absent';
 
   @override
   String rosterRowChips(int chips) {

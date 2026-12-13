@@ -21,12 +21,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fieldChipsPerBuyIn => '每次买入筹码';
 
   @override
-  String get fieldChipsPerUnit => '每 1 元货币对应筹码';
-
-  @override
-  String get fieldCurrency => '货币';
-
-  @override
   String get buttonCreateRoom => '创建房间';
 
   @override
@@ -37,15 +31,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get toggleEnforceHostLocaleSubtitle => '关闭时,每位玩家由各自的浏览器决定。';
-
-  @override
-  String get labelRoomCode => '房间号';
-
-  @override
-  String get buttonCopyJoinLink => '复制加入链接';
-
-  @override
-  String get labelConfig => '配置';
 
   @override
   String rosterTitle(int count) {
@@ -59,39 +44,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rosterEmpty => '还没有玩家加入。分享房间号吧。';
 
   @override
-  String get playerStatusWaiting => '等待提交';
-
-  @override
-  String get playerStatusAbsent => '已标记缺席';
-
-  @override
-  String playerStatusSubmitted(int buyIns, int chips) {
-    return '$buyIns 次买入 · $chips 筹码';
-  }
-
-  @override
-  String get buttonAbsent => '缺席';
-
-  @override
   String get buttonSettle => '结算';
-
-  @override
-  String get hostCardTitle => '你的数据';
-
-  @override
-  String get hostCardName => '你的名字';
-
-  @override
-  String get hostCardBuyIns => '买入次数';
-
-  @override
-  String get hostCardChips => '剩余筹码';
-
-  @override
-  String get buttonSubmit => '提交';
-
-  @override
-  String get buttonEdit => '编辑';
 
   @override
   String get settleHelpReady => '核对筹码总数,然后计算转账方案。';
@@ -122,11 +75,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get buttonDiscard => '放弃';
-
-  @override
-  String configSummary(int chips, int ratio, String symbol) {
-    return '每次买入 $chips 筹码 · $ratio 筹码 = 1$symbol';
-  }
 
   @override
   String get resultAppBar => '结算结果';
@@ -228,13 +176,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get yourNumbersTitle => '你的数据';
-
-  @override
   String get playersAppearAutomatically => '手动添加玩家,或分享房间号让他们加入。';
-
-  @override
-  String get buttonSave => '保存';
 
   @override
   String get enterRemainingChips => '请输入剩余筹码以保存买入次数';
@@ -280,9 +222,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get statusAbsent => '已离场';
-
-  @override
-  String get menuMarkAbsent => '标为离场';
 
   @override
   String rosterRowChips(int chips) {

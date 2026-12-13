@@ -4,40 +4,15 @@
   "landingSubtitle": "Settle a poker session in seconds.",
   "createRoomHeader": "Create a room",
   "fieldChipsPerBuyIn": "Chips per buy-in",
-  "fieldChipsPerUnit": "Chips per 1 unit of money",
-  "fieldCurrency": "Currency",
   "buttonCreateRoom": "Create room",
   "buttonCreating": "Creating…",
   "toggleEnforceHostLocale": "Players see my language",
   "toggleEnforceHostLocaleSubtitle": "When off, each player's browser decides.",
-  "labelRoomCode": "ROOM CODE",
-  "buttonCopyJoinLink": "Copy join link",
-  "labelConfig": "CONFIG",
   "rosterTitle": "Roster ({count})",
-  "@rosterTitle": {
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
+  "@rosterTitle": {"placeholders": {"count": {"type": "int"}}},
   "buttonRefresh": "Refresh",
   "rosterEmpty": "No players yet. Share the code.",
-  "playerStatusWaiting": "waiting on submission",
-  "playerStatusAbsent": "marked absent",
-  "playerStatusSubmitted": "{buyIns} buy-ins · {chips} chips",
-  "@playerStatusSubmitted": {
-    "placeholders": {
-      "buyIns": {"type": "int"},
-      "chips": {"type": "int"}
-    }
-  },
-  "buttonAbsent": "Absent",
   "buttonSettle": "Settle",
-  "hostCardTitle": "Your numbers",
-  "hostCardName": "Your name",
-  "hostCardBuyIns": "Number of buy-ins",
-  "hostCardChips": "Remaining chips",
-  "buttonSubmit": "Submit",
-  "buttonEdit": "Edit",
   "settleHelpReady": "Verifies chip totals, then computes who pays whom.",
   "settleHelpWaiting": "Waiting for ≥2 submissions.",
   "errorNoActiveRoom": "No active room",
@@ -48,27 +23,11 @@
   "dialogDiscardTitle": "Discard this room?",
   "dialogDiscardBody": "Players will lose access.",
   "buttonDiscard": "Discard",
-  "configSummary": "{chips} chips per buy-in · {ratio} chips = 1{symbol}",
-  "@configSummary": {
-    "placeholders": {
-      "chips": {"type": "int"},
-      "ratio": {"type": "int"},
-      "symbol": {"type": "String"}
-    }
-  },
   "resultAppBar": "Settlement",
   "resultRoomLabel": "Room {code}",
-  "@resultRoomLabel": {
-    "placeholders": {
-      "code": {"type": "String"}
-    }
-  },
+  "@resultRoomLabel": {"placeholders": {"code": {"type": "String"}}},
   "adjustmentNote": "Settled with a {chips}-chip recount adjustment",
-  "@adjustmentNote": {
-    "placeholders": {
-      "chips": {"type": "int"}
-    }
-  },
+  "@adjustmentNote": {"placeholders": {"chips": {"type": "int"}}},
   "labelReceives": "RECEIVES",
   "labelPays": "PAYS",
   "labelEven": "Even.",
@@ -78,25 +37,11 @@
   "shareCardFooter": "Settled with ColorUp",
   "shareFailed": "Couldn't create the image. Try again.",
   "clipboardHeader": "ColorUp · room {code}",
-  "@clipboardHeader": {
-    "placeholders": {
-      "code": {"type": "String"}
-    }
-  },
+  "@clipboardHeader": {"placeholders": {"code": {"type": "String"}}},
   "clipboardReceivesLine": "  receives {amount} from {from}",
-  "@clipboardReceivesLine": {
-    "placeholders": {
-      "amount": {"type": "String"},
-      "from": {"type": "String"}
-    }
-  },
+  "@clipboardReceivesLine": {"placeholders": {"amount": {"type": "String"}, "from": {"type": "String"}}},
   "clipboardPaysLine": "  pays {amount} to {to}",
-  "@clipboardPaysLine": {
-    "placeholders": {
-      "amount": {"type": "String"},
-      "to": {"type": "String"}
-    }
-  },
+  "@clipboardPaysLine": {"placeholders": {"amount": {"type": "String"}, "to": {"type": "String"}}},
   "languagePickerTitle": "Language",
   "languageSystem": "System",
   "languageEnglish": "English",
@@ -112,14 +57,8 @@
   "roomErrorCodeGenerationFailed": "Could not generate a room code, please try again",
   "roomErrorNotEnoughActivePlayers": "Need at least 2 active players",
   "roomErrorConservationFailed": "Off by {delta} chips",
-  "@roomErrorConservationFailed": {
-    "placeholders": {
-      "delta": {"type": "int"}
-    }
-  },
-  "yourNumbersTitle": "YOUR NUMBERS",
+  "@roomErrorConservationFailed": {"placeholders": {"delta": {"type": "int"}}},
   "playersAppearAutomatically": "Add players by hand, or share the code so they can join.",
-  "buttonSave": "Save",
   "enterRemainingChips": "Enter remaining chips to save buy-ins",
   "buttonUpdate": "Update",
   "chipsSuffix": "chips",
@@ -135,28 +74,15 @@
   "readyToScan": "Ready to scan",
   "statusWaiting": "Waiting",
   "statusAbsent": "Absent",
-  "menuMarkAbsent": "Mark absent",
   "rosterRowChips": "{chips} chips",
-  "@rosterRowChips": {
-    "placeholders": {
-      "chips": {"type": "int"}
-    }
-  },
+  "@rosterRowChips": {"placeholders": {"chips": {"type": "int"}}},
   "editPlayerSheetTitle": "Edit {name}'s numbers",
-  "@editPlayerSheetTitle": {
-    "placeholders": {
-      "name": {"type": "String"}
-    }
-  },
+  "@editPlayerSheetTitle": {"placeholders": {"name": {"type": "String"}}},
   "loaderStartingRoom": "Starting your room…",
   "loaderFindingWifi": "Finding your Wi-Fi address…",
   "buttonRetry": "Retry",
   "couldntCreateRoom": "Couldn't create the room: {error}",
-  "@couldntCreateRoom": {
-    "placeholders": {
-      "error": {"type": "String"}
-    }
-  },
+  "@couldntCreateRoom": {"placeholders": {"error": {"type": "String"}}},
   "validationEnterPositive": "Enter a value greater than 0.",
   "enterChipsAndPriceToSeeRate": "Enter chips and price to see the rate.",
   "rateLinePrefix": "Rate · ",
@@ -174,47 +100,21 @@
   "statTransfers": "Transfers",
   "buyInsLegend": "buy-ins",
   "buyInCount": "{count, plural, =1{1 buy-in} other{{count} buy-ins}}",
-  "@buyInCount": {
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
+  "@buyInCount": {"placeholders": {"count": {"type": "int"}}},
   "sectionStandings": "Standings",
   "sectionSettleUp": "Settle up",
   "transferFrom": "from {name}",
-  "@transferFrom": {
-    "placeholders": {
-      "name": {"type": "String"}
-    }
-  },
+  "@transferFrom": {"placeholders": {"name": {"type": "String"}}},
   "transferTo": "to {name}",
-  "@transferTo": {
-    "placeholders": {
-      "name": {"type": "String"}
-    }
-  },
+  "@transferTo": {"placeholders": {"name": {"type": "String"}}},
   "buttonDone": "Done",
   "chipsOnTable": "Chips on table",
   "offByN": "off by {n}",
-  "@offByN": {
-    "placeholders": {
-      "n": {"type": "int"}
-    }
-  },
+  "@offByN": {"placeholders": {"n": {"type": "int"}}},
   "progressNOfM": "{entered} of {active} in",
-  "@progressNOfM": {
-    "placeholders": {
-      "entered": {"type": "int"},
-      "active": {"type": "int"}
-    }
-  },
+  "@progressNOfM": {"placeholders": {"entered": {"type": "int"}, "active": {"type": "int"}}},
   "configPillLabel": "{chips} chips · {price} buy-in",
-  "@configPillLabel": {
-    "placeholders": {
-      "chips": {"type": "int"},
-      "price": {"type": "String"}
-    }
-  },
+  "@configPillLabel": {"placeholders": {"chips": {"type": "int"}, "price": {"type": "String"}}},
   "currencySheetTitle": "Currency",
   "currencyAuto": "Auto",
   "currencyAutoSubtitle": "From your device region.",
@@ -229,9 +129,9 @@
   "historyUndo": "UNDO",
   "resumeLabel": "RESUME",
   "resumeTitle": "Room #{code}",
-  "@resumeTitle": { "placeholders": { "code": { "type": "String" } } },
+  "@resumeTitle": {"placeholders": {"code": {"type": "String"}}},
   "resumeMeta": "{count} players · ongoing",
-  "@resumeMeta": { "placeholders": { "count": { "type": "int" } } },
+  "@resumeMeta": {"placeholders": {"count": {"type": "int"}}},
   "hubMenuCreate": "Create room",
   "hubMenuJoin": "Join",
   "hubMenuHistory": "History",
@@ -254,11 +154,7 @@
   "buttonHideQr": "Hide QR",
   "playerNameLabel": "Name",
   "addedToRoster": "Added {name}",
-  "@addedToRoster": {
-    "placeholders": {
-      "name": {"type": "String"}
-    }
-  },
+  "@addedToRoster": {"placeholders": {"name": {"type": "String"}}},
   "hubMenuGroup": "Group",
   "groupFallbackName": "the group",
   "groupAddSwitch": "Add to {name}",

@@ -414,3 +414,18 @@ describe("local seed", () => {
     expect(h).toContain('href="?season=2025&amp;lang=en"');
   });
 });
+
+describe("English counts", () => {
+  it("say 1 game / 1 win / 1 player, and plural otherwise", async () => {
+    const { T } = await import("../src/i18n");
+    const en = T.en;
+    expect(en.ng(1)).toBe("1 game");
+    expect(en.ng(2)).toBe("2 games");
+    expect(en.hotv("KK", 1)).toBe("KK · 1 win");
+    expect(en.hotv("KK", 3)).toBe("KK · 3 wins");
+    expect(en.np(1)).toBe("1 player");
+    expect(en.rankline(1, 1)).toBe("#1 this season · 1 game");
+    expect(en.allSub(1, 1)).toBe("1 season · 1 game");
+    expect(en.allSub(3, 14)).toBe("3 seasons · 14 games");
+  });
+});

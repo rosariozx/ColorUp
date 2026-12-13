@@ -59,13 +59,16 @@ export interface Copy {
   forbiddenSub: string;
 }
 
+/** English count with a plural "s" when it isn't 1: "1 game", "2 games". */
+const pl = (n: number | string, word: string) => `${n} ${word}${Number(n) === 1 ? "" : "s"}`;
+
 export const T: Record<Lang, Copy> = {
   en: {
     htmlLang: "en",
     title: (g) => `The ${g} season scoreboard`,
     leader: "Season leader",
     hot: "Hot streak",
-    hotv: (n, c) => `${n} · ${c} wins`,
+    hotv: (n, c) => `${n} · ${pl(c, "win")}`,
     big: "Biggest night",
     most: "Most buy-ins",
     never: "Never misses",
@@ -79,8 +82,8 @@ export const T: Record<Lang, Copy> = {
     running: "running total",
     stand: "Standings",
     last5: "last 5 games",
-    ng: (n) => n + " games",
-    rankline: (r, n) => "#" + r + " this season · " + n + " games",
+    ng: (n) => pl(n, "game"),
+    rankline: (r, n) => "#" + r + " this season · " + pl(n, "game"),
     every: "Every night",
     won: (w, n) => "won " + w + " of " + n,
     wr: "Win rate",
@@ -92,10 +95,10 @@ export const T: Record<Lang, Copy> = {
     streakv: (s) => s || "–",
     recent: "Recent games",
     gl: (n) => (n === 1 ? "1 buy-in" : n + " buy-ins"),
-    np: (n) => n + " players",
+    np: (n) => pl(n, "player"),
     all: "All-time",
     allLead: "All-time leader",
-    allSub: (s, g) => `${s} seasons · ${g} games`,
+    allSub: (s, g) => `${pl(s, "season")} · ${pl(g, "game")}`,
     sbs: "Season by season",
     net: (g) => `${g} net`.trim(),
     allCol: "All",
