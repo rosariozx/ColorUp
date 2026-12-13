@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:colorup/l10n/app_localizations.dart';
 import 'package:colorup/providers/app_providers.dart';
 import 'package:colorup/screens/scoreboard_screen.dart';
@@ -19,9 +21,11 @@ class _Env {
   bool launchOk = true;
   int loadCalls = 0;
   List<Uri?> urls;
+  Completer<void>? gate;
   _Env(this.urls);
 
   Future<Uri?> loadUrl() async {
+    if (gate != null) await gate!.future;
     final Uri? u = urls[loadCalls < urls.length ? loadCalls : urls.length - 1];
     loadCalls++;
     return u;
@@ -136,7 +140,7 @@ void main() {
   testWidgets('load error shows the error state; Try again reloads',
       (tester) async {
     final env = await _pump(tester);
-    env.views.last.onError();
+    env.views.last.fail();
     await tester.pumpAndSettle();
     expect(find.text("Couldn't load the scoreboard"), findsOneWidget);
     expect(find.text('Check your internet connection.'), findsOneWidget);
@@ -220,5 +224,85 @@ void main() {
     expect(find.text('刷新'), findsOneWidget);
     expect(find.text('复制记分板链接'), findsOneWidget);
     expect(find.text('在浏览器中打开'), findsOneWidget);
+  });
+
+  testWidgets('a late error from a superseded load is ignored',
+      (tester) async {
+    final env = await _pump(tester);
+    final v = env.views.last;
+    final String first = v.loads.single.toString();
+    // A chip tapped mid-load starts a newer navigation.
+    expect(v.navigate('https://x.test/s/s/p/ann?lang=en&app=1'), isTrue);
+    v.fail(first);
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the scoreboard"), findsNothing);
+    v.onPageFinished();
+    v.fail(first);
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the scoreboard"), findsNothing);
+    // An error for the current page still shows.
+    v.fail('https://x.test/s/s/p/ann?lang=en&app=1');
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the scoreboard"), findsOneWidget);
+  });
+
+  testWidgets('Refresh clears an error raised while the url was fetched',
+      (tester) async {
+    final env = await _pump(tester);
+    final v = env.views.last;
+    env.gate = Completer<void>();
+    await _menu(tester, 'Refresh');
+    // The page being replaced reports a failure while loadUrl is pending.
+    v.fail();
+    await tester.pump();
+    expect(find.text("Couldn't load the scoreboard"), findsOneWidget);
+    env.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(v.loads.length, 2);
+    expect(find.text("Couldn't load the scoreboard"), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('HTTP 4xx/5xx on the page shows the error; others ignored',
+      (tester) async {
+    final env = await _pump(tester, urls: <Uri?>[
+      Uri.parse('https://x.test/s/s/all?t=old'),
+      Uri.parse('https://x.test/s/s/all?t=new'),
+    ]);
+    final v = env.views.last;
+    v.onHttpError(Uri.parse('https://x.test/favicon.ico'), 404);
+    v.onHttpError(Uri.parse('https://x.test/s/s/all?t=old'), 304);
+    v.onHttpError(null, 500);
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the scoreboard"), findsNothing);
+    // Expired link: a chip tap answers 403.
+    expect(v.navigate('https://x.test/s/s/all?t=old&app=1&season=m3'), isTrue);
+    v.onHttpError(Uri.parse('https://x.test/s/s/all?t=old&app=1&season=m3'), 403);
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the scoreboard"), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(env.loadCalls, 2);
+    expect(v.loads.last.queryParameters['t'], 'new');
+    expect(find.text("Couldn't load the scoreboard"), findsNothing);
+    for (final int status in <int>[401, 404, 410, 502]) {
+      v.onHttpError(v.loads.last, status);
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't load the scoreboard"), findsOneWidget,
+          reason: '$status');
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('frames: same origin allowed, other hosts blocked silently',
+      (tester) async {
+    final env = await _pump(tester);
+    final v = env.views.last;
+    expect(v.navigate('https://x.test/embed', mainFrame: false), isTrue);
+    expect(v.navigate('https://ads.test/frame', mainFrame: false), isFalse);
+    await tester.pumpAndSettle();
+    expect(env.launched, isEmpty);
+    expect(v.loads.length, 1);
   });
 }

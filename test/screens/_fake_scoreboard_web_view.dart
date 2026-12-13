@@ -5,14 +5,16 @@ import 'package:flutter/material.dart';
 /// the page callbacks and navigation requests.
 class FakeScoreboardWebView implements ScoreboardWebView {
   final ValueChanged<int> onProgress;
-  final VoidCallback onError;
+  final ValueChanged<Uri?> onError;
+  final void Function(Uri? url, int statusCode) onHttpError;
   final VoidCallback onPageFinished;
-  final bool Function(Uri) allowNavigation;
+  final bool Function(Uri uri, bool isMainFrame) allowNavigation;
   final List<Uri> loads = <Uri>[];
 
   FakeScoreboardWebView({
     required this.onProgress,
     required this.onError,
+    required this.onHttpError,
     required this.onPageFinished,
     required this.allowNavigation,
   });
@@ -24,7 +26,12 @@ class FakeScoreboardWebView implements ScoreboardWebView {
   Future<void> load(Uri uri) async => loads.add(uri);
 
   /// Simulates the page asking to navigate; true when the view may follow.
-  bool navigate(String url) => allowNavigation(Uri.parse(url));
+  bool navigate(String url, {bool mainFrame = true}) =>
+      allowNavigation(Uri.parse(url), mainFrame);
+
+  /// Fires a main-frame load error for [url] (default: the last load).
+  void fail([String? url]) =>
+      onError(url == null ? loads.last : Uri.parse(url));
 }
 
 class FakeWebViews {
@@ -33,13 +40,15 @@ class FakeWebViews {
 
   ScoreboardWebView create({
     required ValueChanged<int> onProgress,
-    required VoidCallback onError,
+    required ValueChanged<Uri?> onError,
+    required void Function(Uri? url, int statusCode) onHttpError,
     required VoidCallback onPageFinished,
-    required bool Function(Uri) allowNavigation,
+    required bool Function(Uri uri, bool isMainFrame) allowNavigation,
   }) {
     final FakeScoreboardWebView v = FakeScoreboardWebView(
         onProgress: onProgress,
         onError: onError,
+        onHttpError: onHttpError,
         onPageFinished: onPageFinished,
         allowNavigation: allowNavigation);
     created.add(v);

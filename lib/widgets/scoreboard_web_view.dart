@@ -8,13 +8,19 @@ abstract class ScoreboardWebView {
   Future<void> load(Uri uri);
 }
 
-/// Creates a [ScoreboardWebView]. [allowNavigation] decides each main-frame
-/// navigation: true lets the view follow it, false prevents it.
+/// Creates a [ScoreboardWebView].
+///
+/// [onError] reports a failed main-frame load (with its URL when known);
+/// [onHttpError] reports an HTTP error status for a request (any frame or
+/// resource; the screen decides whether it is the page it loaded).
+/// [allowNavigation] decides each navigation: true lets the view follow it,
+/// false prevents it.
 typedef ScoreboardWebViewFactory = ScoreboardWebView Function({
   required ValueChanged<int> onProgress,
-  required VoidCallback onError,
+  required ValueChanged<Uri?> onError,
+  required void Function(Uri? url, int statusCode) onHttpError,
   required VoidCallback onPageFinished,
-  required bool Function(Uri) allowNavigation,
+  required bool Function(Uri uri, bool isMainFrame) allowNavigation,
 });
 
 /// Production [ScoreboardWebView] backed by `webview_flutter`.
@@ -23,9 +29,10 @@ class PlatformScoreboardWebView implements ScoreboardWebView {
 
   PlatformScoreboardWebView({
     required ValueChanged<int> onProgress,
-    required VoidCallback onError,
+    required ValueChanged<Uri?> onError,
+    required void Function(Uri? url, int statusCode) onHttpError,
     required VoidCallback onPageFinished,
-    required bool Function(Uri) allowNavigation,
+    required bool Function(Uri uri, bool isMainFrame) allowNavigation,
   }) : _controller = WebViewController() {
     _controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -34,17 +41,27 @@ class PlatformScoreboardWebView implements ScoreboardWebView {
         onPageFinished: (_) => onPageFinished(),
         onWebResourceError: (WebResourceError e) {
           // Sub-resource failures (an image, a font) don't break the page.
-          if (e.isForMainFrame ?? true) onError();
+          if (!(e.isForMainFrame ?? true) || _isInterruption(e)) return;
+          onError(e.url == null ? null : Uri.tryParse(e.url!));
         },
+        onHttpError: (HttpResponseError e) => onHttpError(
+            e.request?.uri ?? e.response?.uri, e.response?.statusCode ?? 0),
         onNavigationRequest: (NavigationRequest r) {
-          if (!r.isMainFrame) return NavigationDecision.navigate;
           final Uri? uri = Uri.tryParse(r.url);
-          return uri != null && allowNavigation(uri)
+          return uri != null && allowNavigation(uri, r.isMainFrame)
               ? NavigationDecision.navigate
               : NavigationDecision.prevent;
         },
       ));
   }
+
+  /// Not failures: iOS reports NSURLErrorCancelled (-999) when a new
+  /// navigation replaces one in progress (Refresh or a link tapped mid-load),
+  /// and WebKit 102 ("frame load interrupted") when a navigation is
+  /// prevented by policy. Android error codes are small negatives, so these
+  /// codes never collide with a real Android failure.
+  static bool _isInterruption(WebResourceError e) =>
+      e.errorCode == -999 || e.errorCode == 102;
 
   @override
   Widget build() => WebViewWidget(controller: _controller);

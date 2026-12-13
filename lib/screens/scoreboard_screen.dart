@@ -53,8 +53,17 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
       onProgress: (int p) {
         if (mounted) setState(() => _progress = p);
       },
-      onError: () {
-        if (mounted) setState(() => _error = true);
+      onError: (Uri? url) {
+        if (mounted && _isCurrentPage(url)) setState(() => _error = true);
+      },
+      onHttpError: (Uri? url, int status) {
+        if (!mounted || url == null || !_isCurrentPage(url)) return;
+        // An expired all-time link answers 401/403/404/410; Try again then
+        // fetches a fresh one.
+        const Set<int> pageErrors = <int>{401, 403, 404, 410};
+        if (pageErrors.contains(status) || status >= 500) {
+          setState(() => _error = true);
+        }
       },
       onPageFinished: () {
         if (mounted) setState(() => _loading = false);
@@ -92,6 +101,11 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
 
   void _load(Uri url) {
     _loaded = url;
+    setState(() {
+      _error = false;
+      _loading = true;
+      _progress = 0;
+    });
     _view.load(url).catchError((Object _) {
       if (mounted) setState(() => _error = true);
     });
@@ -112,8 +126,21 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
   bool _sameOrigin(Uri a, Uri b) =>
       a.scheme == b.scheme && a.host == b.host && a.port == b.port;
 
-  bool _allowNavigation(Uri uri) {
+  /// Whether a callback about [url] concerns the page last loaded, so a late
+  /// error from a superseded load (or another resource) is ignored. Unknown
+  /// URLs count as the current page.
+  bool _isCurrentPage(Uri? url) {
+    final Uri? page = _loaded;
+    if (url == null || page == null) return true;
+    return _sameOrigin(url, page) && url.path == page.path;
+  }
+
+  bool _allowNavigation(Uri uri, bool isMainFrame) {
     final Uri? base = _loaded;
+    if (!isMainFrame) {
+      // Frames inside the page: same origin only, never opened elsewhere.
+      return base != null && _sameOrigin(uri, base);
+    }
     if (base == null || !_sameOrigin(uri, base)) {
       const Set<String> external = <String>{'http', 'https', 'mailto', 'tel'};
       if (external.contains(uri.scheme)) _openExternal(uri);
@@ -125,6 +152,7 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
       return false;
     }
     _loaded = uri;
+    setState(() => _loading = true);
     return true;
   }
 
