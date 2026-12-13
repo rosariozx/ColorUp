@@ -39,11 +39,11 @@ class PlatformScoreboardWebView implements ScoreboardWebView {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(NavigationDelegate(
         onProgress: onProgress,
-        onPageFinished: (String url) => onPageFinished(Uri.tryParse(url)),
+        onPageFinished: (String url) => onPageFinished(_uriOrNull(url)),
         onWebResourceError: (WebResourceError e) {
           // Sub-resource failures (an image, a font) don't break the page.
           if (!(e.isForMainFrame ?? true) || _isInterruption(e)) return;
-          onError(e.url == null ? null : Uri.tryParse(e.url!));
+          onError(_uriOrNull(e.url));
         },
         onHttpError: (HttpResponseError e) => onHttpError(
             e.request?.uri ?? e.response?.uri, e.response?.statusCode ?? 0),
@@ -63,6 +63,10 @@ class PlatformScoreboardWebView implements ScoreboardWebView {
   /// codes never collide with a real Android failure.
   static bool _isInterruption(WebResourceError e) =>
       e.errorCode == -999 || e.errorCode == 102;
+
+  /// iOS reports '' when the web view has no URL; treat that as unknown.
+  static Uri? _uriOrNull(String? url) =>
+      url == null || url.isEmpty ? null : Uri.tryParse(url);
 
   @override
   Widget build() => WebViewWidget(controller: _controller);

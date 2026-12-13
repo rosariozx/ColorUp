@@ -155,8 +155,11 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
       _load(_withViewerParams(uri));
       return false;
     }
+    // Same-document (fragment-only) navigations get no page-finished on
+    // iOS, so they must not start the progress bar.
+    final bool sameDocument = base.removeFragment() == uri.removeFragment();
     _loaded = uri;
-    setState(() => _loading = true);
+    if (!sameDocument) setState(() => _loading = true);
     return true;
   }
 

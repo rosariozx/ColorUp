@@ -350,4 +350,23 @@ void main() {
     expect(v.loads.length, 1);
     expect(env.launched, isEmpty);
   });
+
+  testWidgets('fragment-only navigation does not start the progress bar',
+      (tester) async {
+    final env = await _pump(tester);
+    final v = env.views.last;
+    v.finish();
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(v.navigate('https://x.test/s/s?lang=en&app=1#season-m3'), isTrue);
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(v.navigate('https://x.test/s/s?lang=en&app=1#top'), isTrue);
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    // A real page change still shows it.
+    expect(v.navigate('https://x.test/s/s/p/ann?lang=en&app=1'), isTrue);
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
 }
