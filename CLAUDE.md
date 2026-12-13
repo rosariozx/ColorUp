@@ -10,7 +10,7 @@
 
 ## Project shape
 
-- Flutter 3.44 / Dart 3.12 app. One phone hosts a poker session and runs an embedded `shelf` HTTP server bound to the LAN IP; other players join from any browser via QR over local WiFi. No cloud.
+- Flutter 3.44 / Dart 3.12 app. One phone hosts a poker session and runs an embedded `shelf` HTTP server bound to the LAN IP; other players join from any browser via QR over local WiFi. Optional group records sync settled games to a Cloudflare Worker + D1 server (`server/`); the user deploys it.
 - Specs live in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`.
 - i18n: host UI via `flutter_localizations` + ARB (`lib/l10n/`); player browser UI via `lib/services/web_i18n.dart` injected by the embedded server. English + Chinese Simplified.
 - Settlement math is pure (`lib/services/settlement.dart`); the only mutator of room state is `lib/services/room_repository.dart` (mutex-guarded).
