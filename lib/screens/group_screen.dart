@@ -12,9 +12,9 @@ import '../services/group_settings.dart';
 import '../services/group_status.dart';
 import '../theme/app_palette.dart';
 import '../widgets/confirm_dialog.dart';
-import '../widgets/primary_button.dart';
-import '../widgets/secondary_button.dart';
+import '../widgets/group_ui.dart';
 import 'group_owner_tools_screen.dart';
+import 'scoreboard_screen.dart';
 
 /// The joined-group body of `/group`: status, scoreboard links, owner tools
 /// and Leave. [onLeft] runs after the phone has left the group.
@@ -89,27 +89,25 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     return box.localToGlobal(Offset.zero) & box.size;
   }
 
-  void _toast(String msg) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(msg)));
-
-  Future<void> _allTime() async {
-    final AppLocalizations t = AppLocalizations.of(context);
-    final GroupApi? api = GroupApi.forSettings(
-        ref.read(httpClientProvider), ref.read(groupSettingsProvider));
-    if (api == null) return;
-    final OwnerResult r = await api.ownerView();
-    if (!mounted) return;
-    final Object? url = r.map['url'];
-    if (!r.ok || url is! String) return _toast(t.groupActionFailed);
-    await _open(Uri.parse(url));
+  void _openViewer({
+    required String title,
+    required Future<Uri?> Function() loadUrl,
+    required String shareUrl,
+  }) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ScoreboardScreen(
+            title: title, loadUrl: loadUrl, shareUrl: shareUrl)));
   }
 
-  Future<void> _open(Uri uri) async {
-    bool ok = false;
-    try {
-      ok = await ref.read(urlLauncherProvider)(uri);
-    } catch (_) {}
-    if (!ok && mounted) _toast(AppLocalizations.of(context).groupActionFailed);
+  /// A fresh owner-view address (they expire), or null when it can't be had.
+  Future<Uri?> _allTimeUrl() async {
+    final GroupApi? api = GroupApi.forSettings(
+        ref.read(httpClientProvider), ref.read(groupSettingsProvider));
+    if (api == null) return null;
+    final OwnerResult r = await api.ownerView();
+    final Object? url = r.map['url'];
+    if (!r.ok || url is! String) return null;
+    return Uri.tryParse(url);
   }
 
   Future<void> _leave() async {
@@ -144,6 +142,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
       if (lines.isEmpty) lines.add(t.groupStatusAllSent);
     }
 
+    final String publicUrl = _publicUrl(link);
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
@@ -152,34 +151,59 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         children: <Widget>[
           Text(settings.groupName ?? t.groupFallbackName,
               style: theme.textTheme.titleLarge),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           for (final String l in lines)
-            Text(l,
-                style: TextStyle(
-                    color: bad ? palette.loss : palette.muted, fontSize: 13)),
+            InfoText(l, color: bad ? palette.loss : null),
           const SizedBox(height: 18),
-          PrimaryButton(
-            label: t.groupViewScoreboard,
-            onPressed: () => _open(Uri.parse(_publicUrl(link))),
-          ),
-          const SizedBox(height: 10),
-          SecondaryButton(
-            label: t.groupShareScoreboard,
-            onPressed: () => ref
-                .read(textSharerProvider)(_publicUrl(link), _origin()),
-          ),
-          if (link.isOwner) ...<Widget>[
-            const SizedBox(height: 10),
-            SecondaryButton(label: t.groupAllTime, onPressed: _allTime),
-            const SizedBox(height: 10),
-            SecondaryButton(
-              label: t.groupOwnerTools,
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => const GroupOwnerToolsScreen())),
+          SizedBox(
+            width: double.infinity,
+            child: PillButton(
+              label: t.groupViewScoreboard,
+              kind: PillKind.filled,
+              onPressed: () => _openViewer(
+                title: settings.groupName ?? t.groupFallbackName,
+                loadUrl: () async => Uri.parse(publicUrl),
+                shareUrl: publicUrl,
+              ),
             ),
-          ],
-          const SizedBox(height: 24),
-          SecondaryButton(label: t.groupLeave, onPressed: _leave),
+          ),
+          const SizedBox(height: 18),
+          GroupCard(children: <Widget>[
+            ActionRow(
+              title: t.groupShareScoreboard,
+              trailing: PillButton(
+                key: const ValueKey<String>('share-scoreboard'),
+                label: t.groupShare,
+                onPressed: () =>
+                    ref.read(textSharerProvider)(publicUrl, _origin()),
+              ),
+            ),
+            if (link.isOwner) ...<Widget>[
+              NavRow(
+                title: t.groupAllTime,
+                onTap: () => _openViewer(
+                  title: t.groupAllTime,
+                  loadUrl: _allTimeUrl,
+                  shareUrl: publicUrl,
+                ),
+              ),
+              NavRow(
+                title: t.groupOwnerTools,
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) => const GroupOwnerToolsScreen())),
+              ),
+            ],
+          ]),
+          const SizedBox(height: 28),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PillButton(
+              label: t.groupLeave,
+              kind: PillKind.danger,
+              onPressed: _leave,
+            ),
+          ),
         ],
       ),
     );

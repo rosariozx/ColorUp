@@ -1,0 +1,237 @@
+import 'dart:async';
+
+import 'package:colorup/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers/app_providers.dart';
+import '../widgets/group_ui.dart';
+import '../widgets/scoreboard_web_view.dart';
+
+enum _MenuAction { refresh, copyLink, openInBrowser }
+
+/// Full-screen in-app viewer for a group scoreboard page.
+///
+/// [loadUrl] is called for the first load and again on Refresh / Try again
+/// (owner-view links expire, so each call may fetch a fresh one); null means
+/// the address couldn't be obtained. [shareUrl] is the PUBLIC scoreboard
+/// address used by Share, Copy and Open in browser — never the loaded URL.
+class ScoreboardScreen extends ConsumerStatefulWidget {
+  final String title;
+  final Future<Uri?> Function() loadUrl;
+  final String shareUrl;
+
+  const ScoreboardScreen({
+    super.key,
+    required this.title,
+    required this.loadUrl,
+    required this.shareUrl,
+  });
+
+  @override
+  ConsumerState<ScoreboardScreen> createState() => _ScoreboardScreenState();
+}
+
+class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
+  late final ScoreboardWebView _view;
+
+  /// The address last handed to the web view; its origin bounds navigation.
+  Uri? _loaded;
+  bool _loading = true;
+  int _progress = 0;
+  bool _error = false;
+
+  /// Bumped per fetch so a slow, superseded [ScoreboardScreen.loadUrl]
+  /// result is ignored.
+  int _fetch = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _view = ref.read(scoreboardWebViewProvider)(
+      onProgress: (int p) {
+        if (mounted) setState(() => _progress = p);
+      },
+      onError: () {
+        if (mounted) setState(() => _error = true);
+      },
+      onPageFinished: () {
+        if (mounted) setState(() => _loading = false);
+      },
+      allowNavigation: _allowNavigation,
+    );
+    _fetchAndLoad();
+  }
+
+  void _reload() {
+    setState(() {
+      _error = false;
+      _loading = true;
+      _progress = 0;
+    });
+    _fetchAndLoad();
+  }
+
+  Future<void> _fetchAndLoad() async {
+    final int fetch = ++_fetch;
+    Uri? url;
+    try {
+      url = await widget.loadUrl();
+    } catch (_) {}
+    if (!mounted || fetch != _fetch) return;
+    if (url == null) {
+      setState(() {
+        _error = true;
+        _loading = false;
+      });
+      return;
+    }
+    _load(_withViewerParams(url));
+  }
+
+  void _load(Uri url) {
+    _loaded = url;
+    _view.load(url).catchError((Object _) {
+      if (mounted) setState(() => _error = true);
+    });
+  }
+
+  /// Adds `app=1` (the server then hides its own title bar) and the app's
+  /// `lang` when absent, keeping every existing query parameter.
+  Uri _withViewerParams(Uri url) {
+    final String lang =
+        Localizations.localeOf(context).languageCode == 'zh' ? 'zh' : 'en';
+    final Map<String, List<String>> q =
+        Map<String, List<String>>.of(url.queryParametersAll);
+    q['app'] = <String>['1'];
+    q.putIfAbsent('lang', () => <String>[lang]);
+    return url.replace(queryParameters: q);
+  }
+
+  bool _sameOrigin(Uri a, Uri b) =>
+      a.scheme == b.scheme && a.host == b.host && a.port == b.port;
+
+  bool _allowNavigation(Uri uri) {
+    final Uri? base = _loaded;
+    if (base == null || !_sameOrigin(uri, base)) {
+      const Set<String> external = <String>{'http', 'https', 'mailto', 'tel'};
+      if (external.contains(uri.scheme)) _openExternal(uri);
+      return false;
+    }
+    if (uri.queryParameters['app'] != '1') {
+      // Keep the in-app rendering on every page of the scoreboard.
+      _load(_withViewerParams(uri));
+      return false;
+    }
+    _loaded = uri;
+    return true;
+  }
+
+  void _toast(String msg) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(msg)));
+
+  Future<void> _openExternal(Uri uri) async {
+    bool ok = false;
+    try {
+      ok = await ref.read(urlLauncherProvider)(uri);
+    } catch (_) {}
+    if (!ok && mounted) _toast(AppLocalizations.of(context).groupActionFailed);
+  }
+
+  Rect? _originOf(BuildContext ctx) {
+    final RenderObject? box = ctx.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  Future<void> _onMenu(_MenuAction action) async {
+    switch (action) {
+      case _MenuAction.refresh:
+        _reload();
+      case _MenuAction.copyLink:
+        final String copied = AppLocalizations.of(context).groupCopied;
+        await Clipboard.setData(ClipboardData(text: widget.shareUrl));
+        if (mounted) _toast(copied);
+      case _MenuAction.openInBrowser:
+        await _openExternal(Uri.parse(widget.shareUrl));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations t = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: <Widget>[
+          Builder(
+            builder: (BuildContext ctx) => IconButton(
+              key: const ValueKey<String>('viewer-share'),
+              tooltip: t.groupShare,
+              icon: const Icon(Icons.ios_share),
+              onPressed: () => ref
+                  .read(textSharerProvider)(widget.shareUrl, _originOf(ctx)),
+            ),
+          ),
+          PopupMenuButton<_MenuAction>(
+            key: const ValueKey<String>('viewer-menu'),
+            onSelected: _onMenu,
+            itemBuilder: (_) => <PopupMenuEntry<_MenuAction>>[
+              PopupMenuItem<_MenuAction>(
+                  value: _MenuAction.refresh,
+                  child: Text(t.groupViewerRefresh)),
+              PopupMenuItem<_MenuAction>(
+                  value: _MenuAction.copyLink,
+                  child: Text(t.groupViewerCopyLink)),
+              PopupMenuItem<_MenuAction>(
+                  value: _MenuAction.openInBrowser,
+                  child: Text(t.groupViewerOpenInBrowser)),
+            ],
+          ),
+        ],
+      ),
+      body: Stack(
+        children: <Widget>[
+          Positioned.fill(child: _view.build()),
+          if (_error)
+            Positioned.fill(
+              child: ColoredBox(
+                color: theme.scaffoldBackgroundColor,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(t.groupViewerErrorTitle,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 6),
+                        InfoText(t.groupViewerErrorBody),
+                        const SizedBox(height: 16),
+                        PillButton(
+                          label: t.groupViewerRetry,
+                          kind: PillKind.filled,
+                          onPressed: _reload,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else if (_loading)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: LinearProgressIndicator(
+                  value: _progress.clamp(5, 100) / 100, minHeight: 2),
+            ),
+        ],
+      ),
+    );
+  }
+}

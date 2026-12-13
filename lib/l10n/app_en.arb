@@ -360,5 +360,11 @@
   "groupHiddenNone": "No hidden players.",
   "groupShowAgain": "Show again",
   "groupHiddenRemoved": "Removed",
-  "groupHiddenAnonymised": "Anonymised"
+  "groupHiddenAnonymised": "Anonymised",
+  "groupViewerErrorTitle": "Couldn't load the scoreboard",
+  "groupViewerErrorBody": "Check your internet connection.",
+  "groupViewerRetry": "Try again",
+  "groupViewerRefresh": "Refresh",
+  "groupViewerCopyLink": "Copy scoreboard link",
+  "groupViewerOpenInBrowser": "Open in browser"
 }

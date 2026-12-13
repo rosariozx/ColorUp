@@ -4,6 +4,7 @@ import 'package:colorup/l10n/app_localizations.dart';
 import 'package:colorup/providers/app_providers.dart';
 import 'package:colorup/screens/group_owner_tools_screen.dart';
 import 'package:colorup/screens/group_screen.dart';
+import 'package:colorup/screens/scoreboard_screen.dart';
 import 'package:colorup/services/group_link.dart';
 import 'package:colorup/services/group_settings.dart';
 import 'package:colorup/services/room_repository.dart';
@@ -16,6 +17,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/_group_fixtures.dart';
+import '_fake_scoreboard_web_view.dart';
 
 GroupLink _link(bool owner) => GroupLink(
     base: Uri.parse('https://x.test'),
@@ -29,6 +31,7 @@ class _Env {
   final List<http.Request> requests = <http.Request>[];
   final List<Uri> launched = <Uri>[];
   final List<String> shared = <String>[];
+  final FakeWebViews views = FakeWebViews();
   final Map<String, int> failing = <String, int>{};
   final Set<String> throwing = <String>{};
   bool launchOk = true;
@@ -144,6 +147,7 @@ Future<void> _pump(WidgetTester tester, _Env env, Widget home,
       textSharerProvider.overrideWithValue((text, _) async {
         env.shared.add(text);
       }),
+      scoreboardWebViewProvider.overrideWithValue(env.views.create),
     ],
     child: MaterialApp(
       theme: AppTheme.light,
@@ -230,15 +234,22 @@ void main() {
   });
 
   group('links', () {
-    testWidgets('View opens the public url with lang; Share shares it',
+    testWidgets('View opens the in-app viewer on the public url; Share shares it',
         (tester) async {
       final env = await _env();
       await _pump(tester, env, GroupScreen(onLeft: () {}));
-      await tester.tap(find.text('View scoreboard'));
-      await tester.tap(find.text('Share scoreboard'));
+      await tester.tap(find.byKey(const ValueKey<String>('share-scoreboard')));
       await tester.pumpAndSettle();
-      expect(env.launched.single.toString(), 'https://x.test/s/s?lang=en');
       expect(env.shared.single, 'https://x.test/s/s?lang=en');
+      await tester.tap(find.text('View scoreboard'));
+      await tester.pumpAndSettle();
+      final ScoreboardScreen s =
+          tester.widget<ScoreboardScreen>(find.byType(ScoreboardScreen));
+      expect(s.title, 'Arrowfest');
+      expect(s.shareUrl, 'https://x.test/s/s?lang=en');
+      expect(env.views.last.loads.single.toString(),
+          'https://x.test/s/s?lang=en&app=1');
+      expect(env.launched, isEmpty);
     });
 
     testWidgets('zh locale gives lang=zh', (tester) async {
@@ -247,7 +258,9 @@ void main() {
           locale: const Locale('zh'));
       await tester.tap(find.text('查看记分板'));
       await tester.pumpAndSettle();
-      expect(env.launched.single.toString(), 'https://x.test/s/s?lang=zh');
+      expect(env.views.last.loads.single.toString(),
+          'https://x.test/s/s?lang=zh&app=1');
+      expect(env.launched, isEmpty);
     });
 
     testWidgets('member has no owner items and calls nothing', (tester) async {
@@ -258,7 +271,7 @@ void main() {
       expect(env.requests, isEmpty);
     });
 
-    testWidgets('owner All-time calls owner-view and opens the url',
+    testWidgets('owner All-time opens the viewer on the owner-view url',
         (tester) async {
       final env = await _env(owner: true);
       await _pump(tester, env, GroupScreen(onLeft: () {}));
@@ -266,17 +279,55 @@ void main() {
       await tester.tap(find.text('All-time'));
       await tester.pumpAndSettle();
       expect(env.calls, contains('POST /owner-view'));
-      expect(env.launched.single.toString(), 'https://x.test/s/s/all?t=abc');
+      final ScoreboardScreen s =
+          tester.widget<ScoreboardScreen>(find.byType(ScoreboardScreen));
+      expect(s.title, 'All-time');
+      expect(s.shareUrl, 'https://x.test/s/s?lang=en');
+      final Uri u = env.views.last.loads.single;
+      expect(u.path, '/s/s/all');
+      expect(u.queryParameters,
+          <String, String>{'t': 'abc', 'app': '1', 'lang': 'en'});
+      expect(env.launched, isEmpty);
     });
 
-    testWidgets('launcher failure shows a message', (tester) async {
+    testWidgets('owner-view failure shows the viewer error state',
+        (tester) async {
+      final env = await _env(owner: true);
+      env.failing['POST /owner-view'] = 500;
+      await _pump(tester, env, GroupScreen(onLeft: () {}));
+      await tester.tap(find.text('All-time'));
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't load the scoreboard"), findsOneWidget);
+      expect(env.views.last.loads, isEmpty);
+      env.failing.clear();
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(env.calls.where((c) => c == 'POST /owner-view').length, 2);
+      expect(env.views.last.loads.single.path, '/s/s/all');
+    });
+
+    testWidgets('Open in browser failure in the viewer shows a message',
+        (tester) async {
       final env = await _env();
       env.launchOk = false;
       await _pump(tester, env, GroupScreen(onLeft: () {}));
       await tester.tap(find.text('View scoreboard'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('viewer-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open in browser'));
+      await tester.pumpAndSettle();
+      expect(env.launched.single.toString(), 'https://x.test/s/s?lang=en');
       expect(find.text("That didn't work. Check your connection and try again."),
           findsOneWidget);
+    });
+
+    testWidgets('Owner tools row opens owner tools', (tester) async {
+      final env = await _env(owner: true);
+      await _pump(tester, env, GroupScreen(onLeft: () {}));
+      await tester.tap(find.text('Owner tools'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GroupOwnerToolsScreen), findsOneWidget);
     });
 
     testWidgets('leave needs confirmation', (tester) async {

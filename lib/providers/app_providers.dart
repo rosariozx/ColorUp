@@ -12,6 +12,7 @@ import '../services/network_info.dart';
 import '../services/room_defaults.dart';
 import '../services/room_repository.dart';
 import '../services/room_store.dart';
+import '../widgets/scoreboard_web_view.dart';
 
 final roomStoreProvider = Provider<RoomStore>((ref) => RoomStore.create());
 
@@ -54,6 +55,11 @@ typedef TextSharer = Future<void> Function(String text, Rect? origin);
 final textSharerProvider = Provider<TextSharer>((ref) =>
     (String text, Rect? origin) =>
         Share.share(text, sharePositionOrigin: origin));
+
+/// Creates the in-app scoreboard viewer's web view. Overridden in tests with
+/// a fake so no platform web view is built.
+final scoreboardWebViewProvider = Provider<ScoreboardWebViewFactory>(
+    (ref) => PlatformScoreboardWebView.new);
 
 final groupSyncProvider = Provider<GroupSync>((ref) {
   final sync = GroupSync(

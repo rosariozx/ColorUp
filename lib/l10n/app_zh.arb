@@ -248,5 +248,11 @@
   "groupHiddenNone": "没有已隐藏的玩家。",
   "groupShowAgain": "重新显示",
   "groupHiddenRemoved": "已移除",
-  "groupHiddenAnonymised": "已匿名"
+  "groupHiddenAnonymised": "已匿名",
+  "groupViewerErrorTitle": "无法加载记分板",
+  "groupViewerErrorBody": "请检查网络连接。",
+  "groupViewerRetry": "重试",
+  "groupViewerRefresh": "刷新",
+  "groupViewerCopyLink": "复制记分板链接",
+  "groupViewerOpenInBrowser": "在浏览器中打开"
 }

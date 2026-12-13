@@ -1579,6 +1579,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Anonymised'**
   String get groupHiddenAnonymised;
+
+  /// No description provided for @groupViewerErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the scoreboard'**
+  String get groupViewerErrorTitle;
+
+  /// No description provided for @groupViewerErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet connection.'**
+  String get groupViewerErrorBody;
+
+  /// No description provided for @groupViewerRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get groupViewerRetry;
+
+  /// No description provided for @groupViewerRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get groupViewerRefresh;
+
+  /// No description provided for @groupViewerCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy scoreboard link'**
+  String get groupViewerCopyLink;
+
+  /// No description provided for @groupViewerOpenInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get groupViewerOpenInBrowser;
 }
 
 class _AppLocalizationsDelegate

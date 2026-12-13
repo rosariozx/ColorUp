@@ -810,4 +810,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupHiddenAnonymised => '已匿名';
+
+  @override
+  String get groupViewerErrorTitle => '无法加载记分板';
+
+  @override
+  String get groupViewerErrorBody => '请检查网络连接。';
+
+  @override
+  String get groupViewerRetry => '重试';
+
+  @override
+  String get groupViewerRefresh => '刷新';
+
+  @override
+  String get groupViewerCopyLink => '复制记分板链接';
+
+  @override
+  String get groupViewerOpenInBrowser => '在浏览器中打开';
 }

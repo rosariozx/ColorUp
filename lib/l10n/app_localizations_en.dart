@@ -854,4 +854,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupHiddenAnonymised => 'Anonymised';
+
+  @override
+  String get groupViewerErrorTitle => 'Couldn\'t load the scoreboard';
+
+  @override
+  String get groupViewerErrorBody => 'Check your internet connection.';
+
+  @override
+  String get groupViewerRetry => 'Try again';
+
+  @override
+  String get groupViewerRefresh => 'Refresh';
+
+  @override
+  String get groupViewerCopyLink => 'Copy scoreboard link';
+
+  @override
+  String get groupViewerOpenInBrowser => 'Open in browser';
 }
