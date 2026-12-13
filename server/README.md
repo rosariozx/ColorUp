@@ -94,6 +94,33 @@ You need a Cloudflare account (the free plan is enough) and Node.js.
    The keys are shown only once; the server stores only their hashes. Save the
    reply somewhere private.
 
+## Back up
+
+Run this every month or so, and before anything risky (a migration, deleting a
+group):
+
+```bash
+cd ~/Documents/GitHub/ColorUp/server && scripts/backup.sh
+```
+
+It saves the whole live database to `~/Documents/ColorUp backups/colorup-<date>.sql`
+(readable only by you) and prints how many groups and games it holds. The file
+has player names and results and hashed keys, but no plain keys or the admin
+token. Keep a copy somewhere other than this Mac (an external drive or iCloud
+Drive). Cloudflare's own undo window (D1 Time Travel) is only a few weeks.
+
+### Restore
+
+Restore into a **new, empty** database, never on top of the live one:
+
+1. `npx wrangler d1 create colorup-restored`
+2. `npx wrangler d1 execute colorup-restored --remote --file "<backup file>"`
+3. Check it: `npx wrangler d1 execute colorup-restored --remote --command "SELECT COUNT(*) FROM games"`
+4. In `wrangler.jsonc`, change `database_name` to `colorup-restored` and
+   `database_id` to the id from step 1, then `npx wrangler deploy`.
+
+Groups, keys and links keep working, because they are stored in the database.
+
 ## Lost owner key
 
 Make a new owner key (the old owner link stops working):
