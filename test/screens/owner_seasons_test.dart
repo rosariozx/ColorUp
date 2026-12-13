@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:colorup/screens/owner/owner_seasons_screen.dart';
@@ -22,6 +23,12 @@ void main() {
 
   testWidgets('delete season confirms', (tester) async {
     final env = await pumpOwner(tester, const OwnerSeasonsScreen());
+    expect(
+        tester
+            .widget<PillButton>(
+                find.byKey(const ValueKey<String>('del-season-m3')))
+            .kind,
+        PillKind.danger);
     await tester.tap(find.byKey(const ValueKey<String>('del-season-m3')));
     await tester.pumpAndSettle();
     expect(env.calls, isNot(contains('DELETE /seasons/m3')));
@@ -121,5 +128,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(groupFailText), findsOneWidget);
     expect(find.byType(BottomSheet), findsOneWidget);
+  });
+
+  testWidgets('closing the sheet during the preview request opens no dialog',
+      (tester) async {
+    final env = await pumpOwner(tester, const OwnerSeasonsScreen());
+    await openSheet(tester);
+    await tester.enterText(
+        find.byKey(const ValueKey<String>('season-name')), 'Winter');
+    await tester.pump();
+    final hold = env.holds['POST /seasons'] = Completer<void>();
+    await tester.tap(find.widgetWithText(PillButton, 'Preview'));
+    await tester.pump();
+    Navigator.of(
+            tester.element(find.byKey(const ValueKey<String>('season-name'))))
+        .pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Games that move to this season'), findsNothing);
+    expect(
+        env.requests.where((r) => r.url.path.endsWith('/seasons')).length, 1);
   });
 }

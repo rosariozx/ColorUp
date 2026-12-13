@@ -31,6 +31,9 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
   bool _loadFailed = false;
 
   bool _public = true;
+
+  /// False while the public flag couldn't be loaded: the switch is off-limits.
+  bool _statsOk = false;
   int? _seasons, _players, _games;
   int _elsewhere = 0;
   String? _newJoin;
@@ -54,6 +57,7 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
     setState(() {
       _loading = false;
       _loadFailed = r.any((x) => !x.ok);
+      _statsOk = r[0].ok;
       if (r[0].ok) {
         final OwnerJson s = r[0].map;
         final Object? g = s['group'];
@@ -85,9 +89,9 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
   Future<void> _resetKey() async {
     final AppLocalizations t = AppLocalizations.of(context);
     final bool ok = await confirmAction(context,
-        title: t.groupResetKeyTitle,
+        title: t.groupResetJoinLinkTitle,
         body: t.groupResetKeyBody,
-        confirmLabel: t.groupResetKeyButton);
+        confirmLabel: t.groupResetJoinLinkButton);
     if (!ok || !mounted) return;
     final OwnerResult r = await callOwner((a) => a.resetGroupKey());
     if (!mounted) return;
@@ -123,7 +127,7 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
             trailing: Switch(
               key: const ValueKey<String>('public-switch'),
               value: _public,
-              onChanged: _setPublic,
+              onChanged: _statsOk ? _setPublic : null,
             ),
           ),
         ]),

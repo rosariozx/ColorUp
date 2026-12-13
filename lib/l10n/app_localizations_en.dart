@@ -915,4 +915,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get groupSeasonsNone =>
       'No seasons yet. Games are grouped by calendar year.';
+
+  @override
+  String get groupResetJoinLinkTitle => 'Reset the join link?';
+
+  @override
+  String get groupResetJoinLinkButton => 'Reset link';
 }

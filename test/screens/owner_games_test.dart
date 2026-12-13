@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:colorup/screens/owner/owner_games_screen.dart';
 import 'package:colorup/widgets/group_ui.dart';
 import 'package:flutter/material.dart';
@@ -93,5 +95,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('retry-load')), findsNothing);
     expect(find.byKey(const ValueKey<String>('restore-r1')), findsOneWidget);
+  });
+
+  testWidgets('Retry after a failed season pick requests that season',
+      (tester) async {
+    final env = await pumpOwner(tester, const OwnerGamesScreen());
+    env.throwing.add('GET /stats');
+    await tester.tap(find.byKey(const ValueKey<String>('season-chip-m3')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('retry-load')), findsOneWidget);
+    env.throwing.clear();
+    env.requests.clear();
+    await tester.tap(find.byKey(const ValueKey<String>('retry-load')));
+    await tester.pumpAndSettle();
+    final stats = env.requests.where((r) => r.url.path.endsWith('/stats'));
+    expect(stats.single.url.queryParameters['season'], 'm3');
+  });
+
+  testWidgets('Restore ignores taps while the request is in flight',
+      (tester) async {
+    final env = await pumpOwner(tester, const OwnerGamesScreen());
+    final hold = env.holds['POST /games/r1/restore'] = Completer<void>();
+    await tester.tap(find.byKey(const ValueKey<String>('restore-r1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey<String>('restore-r1')));
+    await tester.pump();
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(env.calls.where((c) => c == 'POST /games/r1/restore').length, 1);
   });
 }

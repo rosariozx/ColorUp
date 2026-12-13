@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:colorup/screens/owner/owner_rebind_screen.dart';
@@ -52,5 +53,19 @@ void main() {
     expect(find.text(groupFailText), findsOneWidget);
     expect(env.settings.states, isNotEmpty);
     expect(find.byKey(const ValueKey<String>('rebind-h1')), findsOneWidget);
+  });
+
+  testWidgets('Rebind ignores taps while the request is in flight',
+      (tester) async {
+    final env = await withElsewhere();
+    await pumpOwner(tester, const OwnerRebindScreen(), env: env);
+    final hold = env.holds['POST /games/h1/rebind'] = Completer<void>();
+    await tester.tap(find.byKey(const ValueKey<String>('rebind-h1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey<String>('rebind-h1')));
+    await tester.pump();
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(env.calls.where((c) => c == 'POST /games/h1/rebind').length, 1);
   });
 }

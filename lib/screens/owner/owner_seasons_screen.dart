@@ -62,11 +62,13 @@ class _OwnerSeasonsState extends ConsumerState<OwnerSeasonsScreen>
 
   /// Previews [name] from [date], then starts it if the owner confirms.
   /// True when the season was started; false when a call failed; null when
-  /// the owner cancelled.
-  Future<bool?> _previewAndStart(String name, String date) async {
+  /// the owner cancelled. [sheetOpen] says whether the sheet is still up;
+  /// once it was closed nothing more is shown.
+  Future<bool?> _previewAndStart(
+      String name, String date, bool Function() sheetOpen) async {
     final AppLocalizations t = AppLocalizations.of(context);
     final OwnerResult r = await callOwner((a) => a.previewSeason(name, date));
-    if (!mounted) return null;
+    if (!mounted || !sheetOpen()) return null;
     if (!r.ok) return false;
     final List<OwnerJson> moves = ownerList(r.map['moves']);
     final bool go = await showDialog<bool>(
@@ -152,7 +154,8 @@ class _OwnerSeasonsState extends ConsumerState<OwnerSeasonsScreen>
 /// Name + start date + Preview. Stays open while previewing; closes once
 /// the season is started.
 class _NewSeasonSheet extends StatefulWidget {
-  final Future<bool?> Function(String name, String date) onPreview;
+  final Future<bool?> Function(
+      String name, String date, bool Function() sheetOpen) onPreview;
   const _NewSeasonSheet({required this.onPreview});
 
   @override
@@ -185,8 +188,8 @@ class _NewSeasonSheetState extends State<_NewSeasonSheet> {
       _busy = true;
       _failed = false;
     });
-    final bool? done =
-        await widget.onPreview(_name.text.trim(), ownerDate(_date));
+    final bool? done = await widget.onPreview(
+        _name.text.trim(), ownerDate(_date), () => mounted);
     if (!mounted) return;
     if (done == true) return Navigator.pop(context);
     setState(() {

@@ -8,6 +8,7 @@ import 'package:colorup/screens/owner/owner_seasons_screen.dart';
 import 'package:colorup/services/group_settings.dart';
 import 'package:colorup/widgets/group_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../services/_group_fixtures.dart';
@@ -72,12 +73,16 @@ void main() {
     await pumpOwner(tester, const GroupOwnerToolsScreen(), env: env);
     expect(find.text("Couldn't load some group data. Check your connection."),
         findsOneWidget);
+    Switch publicSwitch() => tester
+        .widget<Switch>(find.byKey(const ValueKey<String>('public-switch')));
+    expect(publicSwitch().onChanged, isNull); // state unknown: no toggling
     env.failing.clear();
     env.throwing.clear();
     await tester.tap(find.byKey(const ValueKey<String>('retry-load')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('retry-load')), findsNothing);
     expect(count(tester, 'Players'), '2');
+    expect(publicSwitch().onChanged, isNotNull);
   });
 
   testWidgets('rows open their pages', (tester) async {
@@ -109,13 +114,32 @@ void main() {
       (tester) async {
     final env = await pumpOwner(tester, const GroupOwnerToolsScreen());
     expect(find.text('Reset join link'), findsOneWidget);
+    expect(
+        tester
+            .widget<PillButton>(find.widgetWithText(PillButton, 'Reset'))
+            .kind,
+        PillKind.danger);
     await tester.tap(find.widgetWithText(PillButton, 'Reset'));
     await tester.pumpAndSettle();
+    expect(find.text('Reset the join link?'), findsOneWidget);
     expect(env.calls, isNot(contains('POST /group-key')));
-    await confirmDialog(tester, 'Reset key');
+    await confirmDialog(tester, 'Reset link');
     expect(find.byKey(const ValueKey<String>('new-join-link')), findsOneWidget);
     expect(find.text('https://x.test/j/s#NEWKEY'), findsOneWidget);
-    expect(find.widgetWithText(PillButton, 'Copy'), findsOneWidget);
+    final List<Object?> clipboard = <Object?>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboard.add(call.arguments);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.tap(find.widgetWithText(PillButton, 'Copy'));
+    await tester.pumpAndSettle();
+    expect(clipboard, <Object?>[
+      <String, Object?>{'text': 'https://x.test/j/s#NEWKEY'}
+    ]);
+    expect(find.text('Copied'), findsOneWidget);
     await tester.tap(find.widgetWithText(PillButton, 'Share'));
     await tester.pumpAndSettle();
     expect(env.shared.single, 'https://x.test/j/s#NEWKEY');
@@ -138,7 +162,7 @@ void main() {
     await pumpOwner(tester, const GroupOwnerToolsScreen(), env: env);
     await tester.tap(find.widgetWithText(PillButton, 'Reset'));
     await tester.pumpAndSettle();
-    await confirmDialog(tester, 'Reset key');
+    await confirmDialog(tester, 'Reset link');
     expect(find.text(groupFailText), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('new-join-link')), findsNothing);
   });

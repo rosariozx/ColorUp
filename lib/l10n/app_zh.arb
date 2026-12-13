@@ -268,5 +268,7 @@
   "groupResetJoinLinkHint": "主持人需要粘贴新链接",
   "groupResetPill": "重置",
   "groupNewSeason": "新赛季",
-  "groupSeasonsNone": "还没有赛季。对局按年份划分。"
+  "groupSeasonsNone": "还没有赛季。对局按年份划分。",
+  "groupResetJoinLinkTitle": "重置加入链接？",
+  "groupResetJoinLinkButton": "重置链接"
 }

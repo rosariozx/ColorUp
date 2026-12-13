@@ -23,6 +23,7 @@ class _OwnerRebindState extends ConsumerState<OwnerRebindScreen>
     with OwnerPage<OwnerRebindScreen> {
   bool _loading = true;
   List<Room> _elsewhere = <Room>[];
+  final Set<String> _rebinding = <String>{};
 
   @override
   void initState() {
@@ -45,6 +46,16 @@ class _OwnerRebindState extends ConsumerState<OwnerRebindScreen>
   }
 
   Future<void> _rebind(Room room) async {
+    if (!_rebinding.add(room.id)) return;
+    setState(() {});
+    try {
+      await _rebindNow(room);
+    } finally {
+      if (mounted) setState(() => _rebinding.remove(room.id));
+    }
+  }
+
+  Future<void> _rebindNow(Room room) async {
     final OwnerResult r = await callOwner((a) => a.rebindGame(room.id));
     if (!mounted) return;
     if (!r.ok) return showActionFailed();
@@ -75,7 +86,8 @@ class _OwnerRebindState extends ConsumerState<OwnerRebindScreen>
                 trailing: PillButton(
                   key: ValueKey<String>('rebind-${r.id}'),
                   label: t.groupRebindButton,
-                  onPressed: () => _rebind(r),
+                  onPressed:
+                      _rebinding.contains(r.id) ? null : () => _rebind(r),
                 ),
               ),
           ]),

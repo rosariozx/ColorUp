@@ -380,5 +380,7 @@
   "groupResetJoinLinkHint": "Hosts must paste the new link",
   "groupResetPill": "Reset",
   "groupNewSeason": "New season",
-  "groupSeasonsNone": "No seasons yet. Games are grouped by calendar year."
+  "groupSeasonsNone": "No seasons yet. Games are grouped by calendar year.",
+  "groupResetJoinLinkTitle": "Reset the join link?",
+  "groupResetJoinLinkButton": "Reset link"
 }

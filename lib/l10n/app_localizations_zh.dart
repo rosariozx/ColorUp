@@ -870,4 +870,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupSeasonsNone => '还没有赛季。对局按年份划分。';
+
+  @override
+  String get groupResetJoinLinkTitle => '重置加入链接？';
+
+  @override
+  String get groupResetJoinLinkButton => '重置链接';
 }

@@ -20,7 +20,13 @@ class _OwnerGamesState extends ConsumerState<OwnerGamesScreen>
     with OwnerPage<OwnerGamesScreen> {
   bool _loading = true;
   bool _loadFailed = false;
+
+  /// The season on screen, as the server confirmed it.
   String? _season;
+
+  /// The season last asked for; Retry asks for it again.
+  String? _requested;
+  final Set<String> _restoring = <String>{};
   List<OwnerJson> _seasons = <OwnerJson>[];
   List<OwnerJson> _games = <OwnerJson>[];
   List<OwnerJson> _removed = <OwnerJson>[];
@@ -33,7 +39,8 @@ class _OwnerGamesState extends ConsumerState<OwnerGamesScreen>
 
   @override
   Future<void> reload({String? season}) async {
-    final String? want = season ?? _season;
+    final String? want = season ?? _requested ?? _season;
+    _requested = want;
     final List<OwnerResult> r = await Future.wait(<Future<OwnerResult>>[
       callOwner((a) => a.statsFor(season: want)),
       callOwner((a) => a.removedGames()),
@@ -46,6 +53,7 @@ class _OwnerGamesState extends ConsumerState<OwnerGamesScreen>
         final OwnerJson s = r[0].map;
         final Object? sea = s['season'];
         _season = sea is Map ? sea['id'] as String? : want;
+        _requested = _season;
         _seasons = ownerList(s['seasons']);
         _games = ownerList(s['games']);
       }
@@ -60,6 +68,13 @@ class _OwnerGamesState extends ConsumerState<OwnerGamesScreen>
         body: t.groupRemoveGameBody,
         confirmLabel: t.groupRemoveConfirm);
     if (ok && mounted) await runOwnerAction((a) => a.deleteGame('${g['id']}'));
+  }
+
+  Future<void> _restore(String id) async {
+    if (!_restoring.add(id)) return;
+    setState(() {});
+    await runOwnerAction((a) => a.restoreGame(id));
+    if (mounted) setState(() => _restoring.remove(id));
   }
 
   @override
@@ -119,8 +134,9 @@ class _OwnerGamesState extends ConsumerState<OwnerGamesScreen>
                 trailing: PillButton(
                   key: ValueKey<String>('restore-${g['id']}'),
                   label: t.groupRestore,
-                  onPressed: () =>
-                      runOwnerAction((a) => a.restoreGame('${g['id']}')),
+                  onPressed: _restoring.contains('${g['id']}')
+                      ? null
+                      : () => _restore('${g['id']}'),
                 ),
               ),
           ]),

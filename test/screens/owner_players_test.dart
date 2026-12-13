@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Zed (2 games)'), findsNothing);
   });
 
-  testWidgets('remove player confirms and posts mode', (tester) async {
+  testWidgets('anonymise player confirms and posts mode', (tester) async {
     final env = await pumpOwner(tester, const OwnerPlayersScreen());
     await tester.tap(find.byKey(const ValueKey<String>('hide-player')));
     await tester.pumpAndSettle();

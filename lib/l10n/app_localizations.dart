@@ -1699,6 +1699,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No seasons yet. Games are grouped by calendar year.'**
   String get groupSeasonsNone;
+
+  /// No description provided for @groupResetJoinLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the join link?'**
+  String get groupResetJoinLinkTitle;
+
+  /// No description provided for @groupResetJoinLinkButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset link'**
+  String get groupResetJoinLinkButton;
 }
 
 class _AppLocalizationsDelegate

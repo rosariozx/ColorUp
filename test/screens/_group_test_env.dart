@@ -1,6 +1,7 @@
 /// Shared fake environment for the Group screen and owner tools tests.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:colorup/l10n/app_localizations.dart';
@@ -34,6 +35,9 @@ class GroupTestEnv {
   final FakeWebViews views = FakeWebViews();
   final Map<String, int> failing = <String, int>{};
   final Set<String> throwing = <String>{};
+
+  /// Requests whose key is here wait until the completer completes.
+  final Map<String, Completer<void>> holds = <String, Completer<void>>{};
   bool launchOk = true;
   bool ahHidden = false;
   late final MockClient client;
@@ -41,6 +45,8 @@ class GroupTestEnv {
     client = MockClient((req) async {
       requests.add(req);
       final String key = '${req.method} ${req.url.path.split('/api/g/s').last}';
+      final Completer<void>? hold = holds[key];
+      if (hold != null) await hold.future;
       if (throwing.contains(key)) throw http.ClientException('boom');
       if (failing.containsKey(key)) return http.Response('{}', failing[key]!);
       Object body = <String, Object?>{'status': 'ok'};
