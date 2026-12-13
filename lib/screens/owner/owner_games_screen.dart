@@ -420,18 +420,31 @@ class _GameSheet extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
                         children: <Widget>[
-                          Flexible(
-                            child: Text(p.name,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 15)),
+                          // Name + pill take the free width; the amount is
+                          // pinned to the right edge so the column lines up.
+                          Expanded(
+                            child: Row(
+                              children: <Widget>[
+                                Flexible(
+                                  child: Text(p.name,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 15)),
+                                ),
+                                const SizedBox(width: 6),
+                                BuyInPill(count: p.buyIns),
+                              ],
+                            ),
                           ),
-                          const SizedBox(width: 6),
-                          BuyInPill(count: p.buyIns),
-                          const Spacer(),
+                          const SizedBox(width: 12),
                           Text(ownerSigned(p.netCents, currency),
+                              key: ValueKey<String>('net-${p.name}'),
+                              textAlign: TextAlign.right,
                               style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures()
+                                  ],
                                   color: p.netCents > 0
                                       ? palette.win
                                       : p.netCents < 0

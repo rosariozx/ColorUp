@@ -223,6 +223,22 @@ void main() {
     expect(inSheet('Remove from scoreboard'), findsOneWidget);
   });
 
+  testWidgets('sheet amounts line up on the right edge, whatever the name',
+      (tester) async {
+    await pumpOwner(tester, const OwnerGamesScreen());
+    await openGame(tester, 'g1');
+    final Finder sheet = find.byType(BottomSheet);
+    final List<double> rights = <double>[
+      for (final String s in <String>['+\$64.00', '-\$42.00'])
+        tester
+            .getTopRight(find.descendant(of: sheet, matching: find.text(s)))
+            .dx,
+    ];
+    expect(rights[0], moreOrLessEquals(rights[1], epsilon: 0.5));
+    // Pinned near the sheet's right edge, not floating mid-row.
+    expect(rights[0], greaterThan(tester.getTopRight(sheet).dx - 40));
+  });
+
   testWidgets('sheet Remove closes it, confirms, then removes', (tester) async {
     final env = await pumpOwner(tester, const OwnerGamesScreen());
     await openGame(tester, 'g1');
