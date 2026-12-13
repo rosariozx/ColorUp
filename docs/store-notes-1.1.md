@@ -100,7 +100,7 @@ Under 500 characters per language, so the same text works for Google Play.
 
 **宣传文本 (Promotional text, ≤170):**
 
-> 新功能：群组战绩。加入你的牌局群组，每晚的结果自动进入赛季记分板，排名、统计一目了然。
+> 扫码加入，录入筹码，一键算出谁该付谁多少。和固定牌友一起记录整个赛季的战绩。
 
 **关键词 (Keywords, ≤100, comma-separated, no spaces):**
 
@@ -142,7 +142,7 @@ Under 500 characters per language, so the same text works for Google Play.
 
 **Promotional text (≤170):**
 
-> New: group records. Join your poker group and every night's results go onto a shared season scoreboard, with standings and player stats right in the app.
+> Scan to join, enter chips, and see who pays whom with one tap. Keep a season-long scoreboard with your regular poker crew.
 
 **Keywords (≤100, comma-separated, no spaces):**
 
