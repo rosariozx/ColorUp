@@ -223,7 +223,7 @@ class _OwnerPlayersState extends ConsumerState<OwnerPlayersScreen>
               ActionRow(
                 key: ValueKey<String>('hidden-${p['key']}'),
                 title: '${p['name']}',
-                subtitle: p['hidden'] == 'remove'
+                tag: p['hidden'] == 'remove'
                     ? t.groupHiddenRemoved
                     : t.groupHiddenAnonymised,
                 trailing: PillButton(

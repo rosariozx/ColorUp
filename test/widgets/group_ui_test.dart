@@ -106,4 +106,27 @@ void main() {
     expect(tester.getTopLeft(find.text('L')).dx,
         lessThan(tester.getTopLeft(find.text('Remove')).dx));
   });
+
+  testWidgets('ActionRow tag is an inline chip after the title',
+      (tester) async {
+    await _pump(
+        tester,
+        ActionRow(
+            title: 'Zed',
+            tag: 'Removed',
+            trailing: PillButton(label: 'Show', onPressed: () {})));
+    final Rect title = tester.getRect(find.text('Zed'));
+    final Rect tag = tester.getRect(find.text('Removed'));
+    expect(tag.left, greaterThan(title.right));
+    expect((tag.center.dy - title.center.dy).abs(), lessThan(4));
+    final double size =
+        tester.widget<Text>(find.text('Removed')).style!.fontSize!;
+    expect(size, inInclusiveRange(12, 13));
+    final DecoratedBox chip = tester.widget<DecoratedBox>(find
+        .ancestor(of: find.text('Removed'), matching: find.byType(DecoratedBox))
+        .first);
+    final BoxDecoration d = chip.decoration as BoxDecoration;
+    expect(d.borderRadius, BorderRadius.circular(6));
+    expect(d.color, isNotNull);
+  });
 }

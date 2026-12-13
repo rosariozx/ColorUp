@@ -73,7 +73,8 @@ class _RowText extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Color? titleColor;
-  const _RowText(this.title, this.subtitle, {this.titleColor});
+  final String? tag;
+  const _RowText(this.title, this.subtitle, {this.titleColor, this.tag});
 
   @override
   Widget build(BuildContext context) {
@@ -82,9 +83,32 @@ class _RowText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(title,
-            style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w500, color: titleColor)),
+        Row(
+          children: <Widget>[
+            Flexible(
+              child: Text(title,
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: titleColor)),
+            ),
+            if (tag != null) ...<Widget>[
+              const SizedBox(width: 8),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.surfaceAlt,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Text(tag!,
+                      style: TextStyle(color: palette.muted, fontSize: 12)),
+                ),
+              ),
+            ],
+          ],
+        ),
         if (subtitle != null) ...<Widget>[
           const SizedBox(height: 2),
           Text(subtitle!, style: TextStyle(color: palette.muted, fontSize: 13)),
@@ -147,15 +171,18 @@ class NavRow extends StatelessWidget {
 }
 
 /// A row with text on the left and an action (usually a [PillButton]) on
-/// the right. The row itself is not tappable.
+/// the right. The row itself is not tappable. [tag] shows as a small grey
+/// chip right after the title, e.g. a status like "Removed".
 class ActionRow extends StatelessWidget {
   final String title;
   final String? subtitle;
+  final String? tag;
   final Widget trailing;
   const ActionRow({
     super.key,
     required this.title,
     this.subtitle,
+    this.tag,
     required this.trailing,
   });
 
@@ -167,7 +194,7 @@ class ActionRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: <Widget>[
-            Expanded(child: _RowText(title, subtitle)),
+            Expanded(child: _RowText(title, subtitle, tag: tag)),
             const SizedBox(width: 12),
             trailing,
           ],

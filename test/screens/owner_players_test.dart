@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:colorup/screens/owner/owner_players_screen.dart';
+import 'package:colorup/widgets/group_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -93,6 +94,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(_k('player-p23')), findsOneWidget);
     expect(find.text('No players match'), findsNothing);
+  });
+
+  testWidgets('a single player: singular search hint, no info line',
+      (tester) async {
+    final GroupTestEnv env = await groupTestEnv(owner: true);
+    env.players = <Map<String, Object?>>[
+      <String, Object?>{'key': 'solo', 'name': 'Solo', 'games': 1},
+    ];
+    await pumpOwner(tester, const OwnerPlayersScreen(), env: env);
+    expect(find.text('Search 1 player'), findsOneWidget);
+    expect(find.byKey(_k('player-solo')), findsOneWidget);
+    expect(find.textContaining('Showing'), findsNothing);
+  });
+
+  testWidgets('120 players: top 5 shown; a query narrows correctly',
+      (tester) async {
+    final GroupTestEnv env = await groupTestEnv(owner: true);
+    env.players = <Map<String, Object?>>[
+      for (int i = 1; i <= 120; i++)
+        <String, Object?>{
+          'key': 'm$i',
+          'name': 'Member ${i.toString().padLeft(3, '0')}',
+          'games': i,
+        },
+    ];
+    await pumpOwner(tester, const OwnerPlayersScreen(), env: env);
+    expect(find.text('Search 120 players'), findsOneWidget);
+    for (int i = 116; i <= 120; i++) {
+      expect(find.byKey(_k('player-m$i')), findsOneWidget);
+    }
+    expect(find.byKey(_k('player-m115')), findsNothing);
+    expect(find.text('Showing 5 of 120. Type to find anyone.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(_k('player-search')), 'member 10');
+    await tester.pumpAndSettle();
+    // Member 100..109.
+    for (int i = 100; i <= 109; i++) {
+      expect(find.byKey(_k('player-m$i')), findsOneWidget);
+    }
+    expect(find.byKey(_k('player-m10')), findsNothing); // Member 010
+    expect(find.byKey(_k('player-m120')), findsNothing);
+    expect(find.textContaining('Showing'), findsNothing);
+
+    await tester.enterText(find.byKey(_k('player-search')), 'member 077');
+    await tester.pumpAndSettle();
+    expect(find.byKey(_k('player-m77')), findsOneWidget);
+    expect(find.byType(NavRow), findsOneWidget);
   });
 
   testWidgets('no players at all shows an empty note', (tester) async {
@@ -214,6 +262,16 @@ void main() {
         find.descendant(
             of: find.byKey(_k('hidden-ann')), matching: find.text('Removed')),
         findsOneWidget);
+    expect(
+        tester
+            .getRect(find.descendant(
+                of: find.byKey(_k('hidden-ann')),
+                matching: find.text('Removed')))
+            .left,
+        greaterThan(tester
+            .getRect(find.descendant(
+                of: find.byKey(_k('hidden-ann')), matching: find.text('Ann')))
+            .right));
     expect(find.byKey(_k('unhide-ann')), findsOneWidget);
   });
 
@@ -246,6 +304,12 @@ void main() {
         find.descendant(
             of: find.byKey(_k('hidden-zed')), matching: find.text('Removed')),
         findsOneWidget);
+    final Rect name = tester.getRect(find.descendant(
+        of: find.byKey(_k('hidden-zed')), matching: find.text('Zed')));
+    final Rect tag = tester.getRect(find.descendant(
+        of: find.byKey(_k('hidden-zed')), matching: find.text('Removed')));
+    expect(tag.left, greaterThan(name.right));
+    expect((tag.center.dy - name.center.dy).abs(), lessThan(4));
     await tester.tap(find.byKey(_k('unhide-zed')));
     await tester.pumpAndSettle();
     expect(env.calls, contains('DELETE /players/zed/hide'));
