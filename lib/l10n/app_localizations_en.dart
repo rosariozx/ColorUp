@@ -620,6 +620,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String groupStatusInvalid(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n games couldn\'t be added',
+      one: '1 game couldn\'t be added',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get groupViewScoreboard => 'View scoreboard';
 
   @override

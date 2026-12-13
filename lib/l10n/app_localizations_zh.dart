@@ -599,6 +599,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String groupStatusInvalid(int n) {
+    return '$n 局无法加入群组';
+  }
+
+  @override
   String get groupViewScoreboard => '查看记分板';
 
   @override

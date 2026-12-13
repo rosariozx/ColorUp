@@ -188,6 +188,32 @@ void main() {
       expect(find.text('1 hosted on another phone'), findsOneWidget);
     });
 
+    testWidgets('invalid games are counted instead of "all sent"',
+        (tester) async {
+      final env = await _env();
+      env.store.rooms['a'] = game('a');
+      env.store.rooms['b'] = game('b');
+      await env.settings.setStates(<String, GameState>{
+        'a': const GameState('invalid', 0),
+        'b': const GameState('invalid', 0),
+      });
+      await _pump(tester, env, GroupScreen(onLeft: () {}));
+      expect(find.text("2 games couldn't be added"), findsOneWidget);
+      expect(find.text('All games sent'), findsNothing);
+    });
+
+    testWidgets('one invalid game, singular; zh', (tester) async {
+      final env = await _env();
+      env.store.rooms['a'] = game('a');
+      await env.settings
+          .setStates(<String, GameState>{'a': const GameState('invalid', 0)});
+      await _pump(tester, env, GroupScreen(onLeft: () {}));
+      expect(find.text("1 game couldn't be added"), findsOneWidget);
+      await _pump(tester, env, GroupScreen(onLeft: () {}),
+          locale: const Locale('zh'));
+      expect(find.text('1 局无法加入群组'), findsOneWidget);
+    });
+
     testWidgets('rejected', (tester) async {
       final env = await _env();
       await env.settings.setRejected(true);

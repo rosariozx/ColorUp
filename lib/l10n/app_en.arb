@@ -288,6 +288,8 @@
   "groupStatusRejected": "Couldn't upload: check the group link",
   "groupStatusHostedElsewhere": "{n} hosted on another phone",
   "@groupStatusHostedElsewhere": {"placeholders": {"n": {"type": "int"}}},
+  "groupStatusInvalid": "{n, plural, =1{1 game couldn't be added} other{{n} games couldn't be added}}",
+  "@groupStatusInvalid": {"placeholders": {"n": {"type": "int"}}},
   "groupViewScoreboard": "View scoreboard",
   "groupShareScoreboard": "Share scoreboard",
   "groupAllTime": "All-time",

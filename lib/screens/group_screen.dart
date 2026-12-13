@@ -30,6 +30,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
   StreamSubscription<void>? _sub;
   int _pending = 0;
   int _hosted = 0;
+  int _invalid = 0;
   bool _loaded = false;
 
   @override
@@ -50,7 +51,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         await ref.read(roomStoreProvider).loadSettledRooms();
     if (!mounted) return;
     final GroupStatus status = GroupStatus.of(ref.read(groupSettingsProvider));
-    int pending = 0, hosted = 0;
+    int pending = 0, hosted = 0, invalid = 0;
     for (final Room r in rooms) {
       switch (status.markFor(r)) {
         case GameMark.pending:
@@ -58,6 +59,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         case GameMark.hostedElsewhere:
           hosted++;
         case GameMark.invalid:
+          invalid++;
         case GameMark.none:
           break;
       }
@@ -65,6 +67,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     setState(() {
       _pending = pending;
       _hosted = hosted;
+      _invalid = invalid;
       _loaded = true;
     });
   }
@@ -137,6 +140,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     } else if (_loaded) {
       if (_pending > 0) lines.add(t.groupStatusWaiting(_pending));
       if (_hosted > 0) lines.add(t.groupStatusHostedElsewhere(_hosted));
+      if (_invalid > 0) lines.add(t.groupStatusInvalid(_invalid));
       if (lines.isEmpty) lines.add(t.groupStatusAllSent);
     }
 

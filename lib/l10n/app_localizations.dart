@@ -1178,6 +1178,12 @@ abstract class AppLocalizations {
   /// **'{n} hosted on another phone'**
   String groupStatusHostedElsewhere(int n);
 
+  /// No description provided for @groupStatusInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 game couldn\'t be added} other{{n} games couldn\'t be added}}'**
+  String groupStatusInvalid(int n);
+
   /// No description provided for @groupViewScoreboard.
   ///
   /// In en, this message translates to:
