@@ -105,7 +105,7 @@ void main() {
                 find.byType(LinearProgressIndicator))
             .value,
         0.5);
-    env.views.last.onPageFinished();
+    env.views.last.finish();
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
@@ -236,7 +236,7 @@ void main() {
     v.fail(first);
     await tester.pumpAndSettle();
     expect(find.text("Couldn't load the scoreboard"), findsNothing);
-    v.onPageFinished();
+    v.finish('https://x.test/s/s/p/ann?lang=en&app=1');
     v.fail(first);
     await tester.pumpAndSettle();
     expect(find.text("Couldn't load the scoreboard"), findsNothing);
@@ -272,7 +272,6 @@ void main() {
     final v = env.views.last;
     v.onHttpError(Uri.parse('https://x.test/favicon.ico'), 404);
     v.onHttpError(Uri.parse('https://x.test/s/s/all?t=old'), 304);
-    v.onHttpError(null, 500);
     await tester.pumpAndSettle();
     expect(find.text("Couldn't load the scoreboard"), findsNothing);
     // Expired link: a chip tap answers 403.
@@ -304,5 +303,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(env.launched, isEmpty);
     expect(v.loads.length, 1);
+  });
+
+  testWidgets('HTTP error without a URL (iOS) counts as the current page',
+      (tester) async {
+    final env = await _pump(tester);
+    env.views.last.onHttpError(null, 500);
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the scoreboard"), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    env.views.last.onHttpError(null, 200);
+    env.views.last.onHttpError(null, 302);
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the scoreboard"), findsNothing);
+  });
+
+  testWidgets('a late finish from a superseded page keeps the progress bar',
+      (tester) async {
+    final env = await _pump(tester);
+    final v = env.views.last;
+    final String first = v.loads.single.toString();
+    expect(v.navigate('https://x.test/s/s/p/ann?lang=en&app=1'), isTrue);
+    v.finish(first);
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    v.finish('https://x.test/s/s/p/ann?lang=en&app=1');
+    await tester.pump();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('callbacks after the viewer is closed do nothing',
+      (tester) async {
+    final env = await _pump(tester);
+    final v = env.views.last;
+    await tester.pumpWidget(const SizedBox());
+    expect(v.navigate('https://x.test/s/s/p/ann?lang=en'), isFalse);
+    expect(v.navigate('https://x.test/s/s/p/ann?lang=en&app=1'), isFalse);
+    expect(v.navigate('https://elsewhere.test/'), isFalse);
+    v.finish();
+    v.fail();
+    v.onProgress(40);
+    v.onHttpError(null, 500);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(v.loads.length, 1);
+    expect(env.launched, isEmpty);
   });
 }

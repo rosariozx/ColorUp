@@ -10,7 +10,8 @@ abstract class ScoreboardWebView {
 
 /// Creates a [ScoreboardWebView].
 ///
-/// [onError] reports a failed main-frame load (with its URL when known);
+/// [onError] reports a failed main-frame load and [onPageFinished] a
+/// finished one (each with its URL when known);
 /// [onHttpError] reports an HTTP error status for a request (any frame or
 /// resource; the screen decides whether it is the page it loaded).
 /// [allowNavigation] decides each navigation: true lets the view follow it,
@@ -19,7 +20,7 @@ typedef ScoreboardWebViewFactory = ScoreboardWebView Function({
   required ValueChanged<int> onProgress,
   required ValueChanged<Uri?> onError,
   required void Function(Uri? url, int statusCode) onHttpError,
-  required VoidCallback onPageFinished,
+  required ValueChanged<Uri?> onPageFinished,
   required bool Function(Uri uri, bool isMainFrame) allowNavigation,
 });
 
@@ -31,14 +32,14 @@ class PlatformScoreboardWebView implements ScoreboardWebView {
     required ValueChanged<int> onProgress,
     required ValueChanged<Uri?> onError,
     required void Function(Uri? url, int statusCode) onHttpError,
-    required VoidCallback onPageFinished,
+    required ValueChanged<Uri?> onPageFinished,
     required bool Function(Uri uri, bool isMainFrame) allowNavigation,
   }) : _controller = WebViewController() {
     _controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(NavigationDelegate(
         onProgress: onProgress,
-        onPageFinished: (_) => onPageFinished(),
+        onPageFinished: (String url) => onPageFinished(Uri.tryParse(url)),
         onWebResourceError: (WebResourceError e) {
           // Sub-resource failures (an image, a font) don't break the page.
           if (!(e.isForMainFrame ?? true) || _isInterruption(e)) return;

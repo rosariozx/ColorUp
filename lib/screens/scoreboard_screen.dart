@@ -57,16 +57,18 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
         if (mounted && _isCurrentPage(url)) setState(() => _error = true);
       },
       onHttpError: (Uri? url, int status) {
-        if (!mounted || url == null || !_isCurrentPage(url)) return;
-        // An expired all-time link answers 401/403/404/410; Try again then
-        // fetches a fresh one.
+        // iOS reports navigation responses only, without a URL: a null URL
+        // counts as the current page. An expired all-time link answers
+        // 401/403/404/410; Try again then fetches a fresh one.
+        if (!mounted || !_isCurrentPage(url)) return;
         const Set<int> pageErrors = <int>{401, 403, 404, 410};
         if (pageErrors.contains(status) || status >= 500) {
           setState(() => _error = true);
         }
       },
-      onPageFinished: () {
-        if (mounted) setState(() => _loading = false);
+      onPageFinished: (Uri? url) {
+        // A late finish from a superseded page must not hide the bar.
+        if (mounted && _isCurrentPage(url)) setState(() => _loading = false);
       },
       allowNavigation: _allowNavigation,
     );
@@ -100,6 +102,7 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
   }
 
   void _load(Uri url) {
+    if (!mounted) return;
     _loaded = url;
     setState(() {
       _error = false;
@@ -136,6 +139,7 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
   }
 
   bool _allowNavigation(Uri uri, bool isMainFrame) {
+    if (!mounted) return false;
     final Uri? base = _loaded;
     if (!isMainFrame) {
       // Frames inside the page: same origin only, never opened elsewhere.
