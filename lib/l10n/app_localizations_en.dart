@@ -931,4 +931,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupMergedNames => 'Merged names';
+
+  @override
+  String get groupAllTimeUnavailable =>
+      'Couldn\'t open the all-time view. Try again later.';
 }

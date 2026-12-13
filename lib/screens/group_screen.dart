@@ -99,15 +99,20 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
             title: title, loadUrl: loadUrl, shareUrl: shareUrl)));
   }
 
-  /// A fresh owner-view address (they expire), or null when it can't be had.
+  /// A fresh owner-view address (they expire). Null when offline; a
+  /// [ScoreboardLoadFailure] when the server refuses or answers oddly.
   Future<Uri?> _allTimeUrl() async {
+    final String unavailable =
+        AppLocalizations.of(context).groupAllTimeUnavailable;
     final GroupApi? api = GroupApi.forSettings(
         ref.read(httpClientProvider), ref.read(groupSettingsProvider));
-    if (api == null) return null;
+    if (api == null) throw ScoreboardLoadFailure(unavailable);
     final OwnerResult r = await api.ownerView();
+    if (r.status == OwnerStatus.offline) return null;
     final Object? url = r.map['url'];
-    if (!r.ok || url is! String) return null;
-    return Uri.tryParse(url);
+    final Uri? uri = r.ok && url is String ? Uri.tryParse(url) : null;
+    if (uri == null) throw ScoreboardLoadFailure(unavailable);
+    return uri;
   }
 
   Future<void> _leave() async {

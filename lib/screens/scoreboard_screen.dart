@@ -9,13 +9,21 @@ import '../providers/app_providers.dart';
 import '../widgets/group_ui.dart';
 import '../widgets/scoreboard_web_view.dart';
 
+/// Thrown by a [ScoreboardScreen.loadUrl] when the address can't be had for
+/// a reason other than connectivity; [message] replaces the error body.
+class ScoreboardLoadFailure implements Exception {
+  final String message;
+  const ScoreboardLoadFailure(this.message);
+}
+
 enum _MenuAction { refresh, copyLink, openInBrowser }
 
 /// Full-screen in-app viewer for a group scoreboard page.
 ///
 /// [loadUrl] is called for the first load and again on Refresh / Try again
 /// (owner-view links expire, so each call may fetch a fresh one); null means
-/// the address couldn't be obtained. [shareUrl] is the PUBLIC scoreboard
+/// the address couldn't be obtained (shown as a connection problem), a
+/// [ScoreboardLoadFailure] carries its own explanation. [shareUrl] is the PUBLIC scoreboard
 /// address used by Share, Copy and Open in browser — never the loaded URL.
 class ScoreboardScreen extends ConsumerStatefulWidget {
   final String title;
@@ -42,6 +50,9 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
   int _progress = 0;
   bool _error = false;
 
+  /// Error body from a [ScoreboardLoadFailure]; null shows the offline text.
+  String? _failure;
+
   /// Bumped per fetch so a slow, superseded [ScoreboardScreen.loadUrl]
   /// result is ignored.
   int _fetch = 0;
@@ -59,9 +70,10 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
       onHttpError: (Uri? url, int status) {
         // iOS reports navigation responses only, without a URL: a null URL
         // counts as the current page. An expired all-time link answers
-        // 401/403/404/410; Try again then fetches a fresh one.
+        // 401/403/410; Try again then fetches a fresh one. A 404 is the
+        // server's own "doesn't exist or isn't public" page, so it shows.
         if (!mounted || !_isCurrentPage(url)) return;
-        const Set<int> pageErrors = <int>{401, 403, 404, 410};
+        const Set<int> pageErrors = <int>{401, 403, 410};
         if (pageErrors.contains(status) || status >= 500) {
           setState(() => _error = true);
         }
@@ -87,13 +99,17 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
   Future<void> _fetchAndLoad() async {
     final int fetch = ++_fetch;
     Uri? url;
+    String? failure;
     try {
       url = await widget.loadUrl();
+    } on ScoreboardLoadFailure catch (e) {
+      failure = e.message;
     } catch (_) {}
     if (!mounted || fetch != _fetch) return;
     if (url == null) {
       setState(() {
         _error = true;
+        _failure = failure;
         _loading = false;
       });
       return;
@@ -106,6 +122,7 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
     _loaded = url;
     setState(() {
       _error = false;
+      _failure = null;
       _loading = true;
       _progress = 0;
     });
@@ -244,7 +261,7 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
                             textAlign: TextAlign.center,
                             style: theme.textTheme.titleMedium),
                         const SizedBox(height: 6),
-                        InfoText(t.groupViewerErrorBody),
+                        InfoText(_failure ?? t.groupViewerErrorBody),
                         const SizedBox(height: 16),
                         PillButton(
                           label: t.groupViewerRetry,

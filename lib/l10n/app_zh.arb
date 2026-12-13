@@ -268,5 +268,6 @@
   "groupMergeNoOthers": "没有可以合并到的其他玩家。",
   "groupMergeConfirmTitle": "将 {from} 合并到 {to}？",
   "groupMergeConfirmBody": "其对局将计入 {to}。可在“已合并的名字”中撤销。",
-  "groupMergedNames": "已合并的名字"
+  "groupMergedNames": "已合并的名字",
+  "groupAllTimeUnavailable": "无法打开历史总榜，请稍后再试。"
 }

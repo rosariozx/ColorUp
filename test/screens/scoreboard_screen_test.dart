@@ -284,7 +284,11 @@ void main() {
     expect(env.loadCalls, 2);
     expect(v.loads.last.queryParameters['t'], 'new');
     expect(find.text("Couldn't load the scoreboard"), findsNothing);
-    for (final int status in <int>[401, 404, 410, 502]) {
+    // A 404 is the server's own "doesn't exist or isn't public" page: show it.
+    v.onHttpError(v.loads.last, 404);
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the scoreboard"), findsNothing);
+    for (final int status in <int>[401, 403, 410, 502]) {
       v.onHttpError(v.loads.last, status);
       await tester.pumpAndSettle();
       expect(find.text("Couldn't load the scoreboard"), findsOneWidget,
@@ -368,5 +372,35 @@ void main() {
     expect(v.navigate('https://x.test/s/s/p/ann?lang=en&app=1'), isTrue);
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('a ScoreboardLoadFailure shows its own message', (tester) async {
+    final FakeWebViews views = FakeWebViews();
+    int calls = 0;
+    await tester.pumpWidget(ProviderScope(
+      overrides: <Override>[
+        scoreboardWebViewProvider.overrideWithValue(views.create),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ScoreboardScreen(
+            title: 'All-time',
+            loadUrl: () async {
+              calls++;
+              if (calls == 1) throw const ScoreboardLoadFailure('Nope.');
+              return null;
+            },
+            shareUrl: _share),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Nope.'), findsOneWidget);
+    expect(find.text('Check your internet connection.'), findsNothing);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nope.'), findsNothing);
+    expect(find.text('Check your internet connection.'), findsOneWidget);
   });
 }

@@ -142,12 +142,37 @@ void main() {
       await tester.tap(find.text('All-time'));
       await tester.pumpAndSettle();
       expect(find.text("Couldn't load the scoreboard"), findsOneWidget);
+      expect(find.text('Check your internet connection.'), findsOneWidget);
       expect(env.views.last.loads, isEmpty);
       env.failing.clear();
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(env.calls.where((c) => c == 'POST /owner-view').length, 2);
       expect(env.views.last.loads.single.path, '/s/s/all');
+    });
+
+    testWidgets('owner-view rejected says the all-time view can\'t open',
+        (tester) async {
+      final env = await groupTestEnv(owner: true);
+      env.failing['POST /owner-view'] = 403;
+      await pumpGroup(tester, env, GroupScreen(onLeft: () {}));
+      await tester.tap(find.text('All-time'));
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't load the scoreboard"), findsOneWidget);
+      expect(find.text("Couldn't open the all-time view. Try again later."),
+          findsOneWidget);
+      expect(find.text('Check your internet connection.'), findsNothing);
+      expect(env.views.last.loads, isEmpty);
+    });
+
+    testWidgets('owner-view rejected, zh', (tester) async {
+      final env = await groupTestEnv(owner: true);
+      env.failing['POST /owner-view'] = 403;
+      await pumpGroup(tester, env, GroupScreen(onLeft: () {}),
+          locale: const Locale('zh'));
+      await tester.tap(find.text('历史总榜').first);
+      await tester.pumpAndSettle();
+      expect(find.text('无法打开历史总榜，请稍后再试。'), findsOneWidget);
     });
 
     testWidgets('Open in browser failure in the viewer shows a message',

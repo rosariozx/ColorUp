@@ -880,4 +880,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupMergedNames => '已合并的名字';
+
+  @override
+  String get groupAllTimeUnavailable => '无法打开历史总榜，请稍后再试。';
 }

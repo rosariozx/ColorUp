@@ -1699,6 +1699,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Merged names'**
   String get groupMergedNames;
+
+  /// No description provided for @groupAllTimeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the all-time view. Try again later.'**
+  String get groupAllTimeUnavailable;
 }
 
 class _AppLocalizationsDelegate

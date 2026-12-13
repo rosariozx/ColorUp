@@ -385,5 +385,6 @@
   "@groupMergeConfirmTitle": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "groupMergeConfirmBody": "Their games count under {to}. You can undo this under Merged names.",
   "@groupMergeConfirmBody": {"placeholders": {"to": {"type": "String"}}},
-  "groupMergedNames": "Merged names"
+  "groupMergedNames": "Merged names",
+  "groupAllTimeUnavailable": "Couldn't open the all-time view. Try again later."
 }
