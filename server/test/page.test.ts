@@ -62,10 +62,23 @@ describe("GET /s/:slug overview", () => {
     expect(h).toContain("Season leader");
     expect(h).toMatch(/class="m">\+\$128\.00</);
     expect(h).toContain("Hot streak");
-    expect(h).toContain("Alice · 2 wins");
+    expect(h).toContain("2 wins · Alice");
     expect(h).toContain("Alice +$40<");
-    expect(h).toContain("Marcus ×24");
-    expect(h).toContain("Sam · 12/12");
+    expect(h).toContain("Cold streak");
+    expect(h).toContain("2 losses · Leo");
+    expect(h).toContain("Worst night");
+    expect(h).toContain("Marcus -$30<");
+    expect(h).not.toContain("Most buy-ins");
+    // Pairs: hot beside cold, biggest beside worst.
+    // A tie shows the first name and how many more, never a cut-off list.
+    const tie = await mk("pg-tie");
+    await seed(tie.id, [
+      game(1, "2027-02-01T12:00:00.000Z", [["Ann", 300], ["Bo", -100], ["Cy", -100], ["Di", -100]]),
+      game(2, "2027-02-08T12:00:00.000Z", [["Ann", 300], ["Bo", -100], ["Cy", -100], ["Di", -100]]),
+    ]);
+    const th = await (await page("/s/pg-tie?season=2027&lang=en")).text();
+    expect(th).toContain("2 losses · Bo +2");
+    expect(ordered(h, "two", ["Hot streak", "Cold streak", "Biggest night", "Worst night"])).toBe(true);
     expect(h).toContain("The race");
     expect(ordered(h, "Standings", ["Alice", "Sam", "Priya", "Nina", "Marcus", "Leo"])).toBe(true);
     expect(h).toContain("-$109.00");
@@ -191,7 +204,7 @@ describe("GET /s/:slug overview", () => {
     const h = await (await page("/s/pg-one?season=2025&lang=en")).text();
     expect(h).toContain("Standings");
     expect(h).toContain("Season leader");
-    for (const s of ["Hot streak", "Biggest night", "Most buy-ins", "Never misses"]) expect(h).not.toContain(s);
+    for (const s of ["Hot streak", "Cold streak", "Biggest night", "Worst night"]) expect(h).not.toContain(s);
   });
   it("long and CJK names carry the ellipsis class", async () => {
     const long = "Bartholomew Montgomery-Fitzgerald the Third";
@@ -372,12 +385,15 @@ describe("app=1 in-app viewer flag", () => {
     expect(e).not.toContain('class="bar"');
   });
 
-  it("player page keeps the back link (with app=1) but no language link", async () => {
+  it("player page: no in-page back link (the app's back steps back) and no language link", async () => {
     const k = await mk("pg-app-p");
     await seed(k.id, season2027());
     const h = await (await page("/s/pg-app-p?season=2027&p=sam&lang=en&app=1")).text();
-    expect(h).toContain('class="back"');
-    expect(h).toContain('<a class="back" href="?season=2027&amp;lang=en&amp;app=1"');
+    expect(h).toContain('<span class="back"><span class="ell">Sam</span></span>');
+    expect(h).not.toContain('<a class="back"');
+    // A plain browser still gets the link.
+    const web = await (await page("/s/pg-app-p?season=2027&p=sam&lang=en")).text();
+    expect(web).toContain('<a class="back" href="?season=2027&amp;lang=en"');
     expect(h).not.toContain("lang=zh");
     expect(h).not.toContain('<a class="ib"');
     for (const l of links(h)) expect(l, l).toContain("app=1");
@@ -471,8 +487,8 @@ describe("English counts", () => {
     const en = T.en;
     expect(en.ng(1)).toBe("1 game");
     expect(en.ng(2)).toBe("2 games");
-    expect(en.hotv("KK", 1)).toBe("KK · 1 win");
-    expect(en.hotv("KK", 3)).toBe("KK · 3 wins");
+    expect(en.hotv("KK", 1)).toBe("1 win · KK");
+    expect(en.hotv("KK", 3)).toBe("3 wins · KK");
     expect(en.np(1)).toBe("1 player");
     expect(en.rankline(1, 1)).toBe("#1 this season · 1 game");
     expect(en.allSub(1, 1)).toBe("1 season · 1 game");

@@ -36,8 +36,10 @@ export interface Stats {
   awards: {
     hotStreak: { names: string[]; keys: string[]; count: number } | null;
     biggestNight: { names: string[]; keys: string[]; cents: number } | null;
-    mostBuyIns: { names: string[]; keys: string[]; count: number } | null;
-    neverMisses: { names: string[]; keys: string[]; games: number } | null;
+    /** Longest current losing run (at least 2). */
+    coldStreak: { names: string[]; keys: string[]; count: number } | null;
+    /** Biggest single-night loss; cents is negative. */
+    worstNight: { names: string[]; keys: string[]; cents: number } | null;
   };
   bySeason?: { id: string; name: string; nets: Record<string, number> }[];
 }
@@ -221,8 +223,12 @@ export function computeStats(
     2,
   );
   const night = top(players, (p) => p.bestCents);
-  const buys = top(players, (p) => p.buyIns);
-  const never = games.length >= 3 ? top(players, (p) => (p.games === games.length ? p.games : 0), 3) : null;
+  const cold = top(
+    players,
+    (p) => (p.streak.startsWith("L") ? Number(p.streak.slice(1)) : 0),
+    2,
+  );
+  const ouch = top(players, (p) => -p.worstCents);
 
   const stats: Stats = {
     season: all
@@ -245,8 +251,8 @@ export function computeStats(
     awards: {
       hotStreak: hot && { names: hot.names, keys: hot.keys, count: hot.value },
       biggestNight: night && { names: night.names, keys: night.keys, cents: night.value },
-      mostBuyIns: buys && { names: buys.names, keys: buys.keys, count: buys.value },
-      neverMisses: never && { names: never.names, keys: never.keys, games: never.value },
+      coldStreak: cold && { names: cold.names, keys: cold.keys, count: cold.value },
+      worstNight: ouch && { names: ouch.names, keys: ouch.keys, cents: -ouch.value },
     },
   };
 

@@ -56,8 +56,8 @@ describe("computeStats fixture", () => {
     expect(s.awards).toEqual({
       hotStreak: { names: ["Alice"], keys: ["alice"], count: 2 },
       biggestNight: { names: ["Alice"], keys: ["alice"], cents: 4000 },
-      mostBuyIns: { names: ["Marcus"], keys: ["marcus"], count: 24 },
-      neverMisses: { names: ["Sam"], keys: ["sam"], games: 12 },
+      coldStreak: { names: ["Leo"], keys: ["leo"], count: 2 },
+      worstNight: { names: ["Marcus"], keys: ["marcus"], cents: -3000 },
     });
   });
   it("movedCents is sum of positive nets", () => {
@@ -83,14 +83,18 @@ describe("computeStats rules", () => {
     const s = calc([g(1, 1, [["A", 1000], ["B", 1000], ["C", -2000]]), g(2, 2, [["A", 500], ["B", 500], ["C", -1000]]), g(3, 3, [["A", 100], ["B", 100], ["C", -200]])]);
     expect(s.awards.hotStreak).toEqual({ names: ["A", "B"], keys: ["a", "b"], count: 3 });
     expect(s.awards.biggestNight).toEqual({ names: ["A", "B"], keys: ["a", "b"], cents: 1000 });
-    expect(s.awards.neverMisses!.names.sort()).toEqual(["A", "B", "C"]);
+    expect(s.awards.worstNight).toEqual({ names: ["C"], keys: ["c"], cents: -2000 });
+    expect(s.awards.coldStreak).toEqual({ names: ["C"], keys: ["c"], count: 3 });
   });
-  it("a zero breaks a streak and neverMisses needs 3 games", () => {
+  it("a zero breaks a streak; streak awards need 2 in a row; no losses, no worst night", () => {
     const s = calc([g(1, 1, [["A", 100], ["B", -100]]), g(2, 2, [["A", 0], ["B", 0]]), g(3, 3, [["A", 100], ["B", -100]])]);
     expect(by(s, "A").streak).toBe("W1");
     expect(s.awards.hotStreak).toBeNull();
     const two = calc([g(1, 1, [["A", 100], ["B", -100]]), g(2, 2, [["A", 100], ["B", -100]])]);
-    expect(two.awards.neverMisses).toBeNull();
+    expect(two.awards.coldStreak).toEqual({ names: ["B"], keys: ["b"], count: 2 });
+    expect(s.awards.coldStreak).toBeNull();
+    const even = calc([g(1, 1, [["A", 0], ["B", 0]])]);
+    expect(even.awards.worstNight).toBeNull();
     expect(by(two, "A").streak).toBe("W2");
     expect(by(two, "B").streak).toBe("L2");
   });

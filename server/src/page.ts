@@ -436,7 +436,9 @@ function hero(label: string, name: string, cents: number, g: string, extra: stri
   return `<div class="hero"><small>${esc(label)}</small><span class="m">${money(cents, g)}</span><b class="ell">${esc(name)}</b>${extra}</div>`;
 }
 
-const names = (xs: string[]) => esc(xs.join(", "));
+/** Award winners in a tile: one name, or the first plus how many more ("Dylan +2"), so the number always fits. */
+const tieName = (xs: string[]) => (xs.length > 1 ? `${xs[0]} +${xs.length - 1}` : (xs[0] ?? ""));
+const names = (xs: string[]) => esc(tieName(xs));
 
 function awardsRow(cx: Ctx, s: Stats): string {
   if (s.totals.games < 2) return "";
@@ -445,10 +447,10 @@ function awardsRow(cx: Ctx, s: Stats): string {
   const tile = (icon: string, label: string, value: string) =>
     `<div class="card aw"><i aria-hidden="true">${icon}</i><div><small>${esc(label)}</small><b class="ell">${value}</b></div></div>`;
   const tiles = [
-    a.hotStreak && tile("🔥", c.hot, esc(c.hotv(a.hotStreak.names.join(", "), a.hotStreak.count))),
+    a.hotStreak && tile("🔥", c.hot, esc(c.hotv(tieName(a.hotStreak.names), a.hotStreak.count))),
+    a.coldStreak && tile("🧊", c.cold, esc(c.coldv(tieName(a.coldStreak.names), a.coldStreak.count))),
     a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} ${compact(a.biggestNight.cents, g)}`),
-    a.mostBuyIns && tile(CHIP, c.most, `${names(a.mostBuyIns.names)} ×${a.mostBuyIns.count}`),
-    a.neverMisses && tile("🪑", c.never, `${names(a.neverMisses.names)} · ${a.neverMisses.games}/${s.totals.games}`),
+    a.worstNight && tile("💀", c.worst1, `${names(a.worstNight.names)} ${compact(a.worstNight.cents, g)}`),
   ].filter(Boolean);
   return tiles.length ? `<div class="two">${tiles.join("")}</div>` : "";
 }
@@ -499,7 +501,11 @@ function playerPage(cx: Ctx, s: Stats, p: StatsPlayer): string {
   const rank = s.players.indexOf(p) + 1;
   const back = link(cx, [["season", s.season.id], ["lang", cx.lang]]);
   const lang = cx.app ? "" : langLink(cx, [["p", p.key], ["season", s.season.id]]);
-  const top = `<div class="bar"><a class="back" href="${back}" aria-label="${esc(c.back)}"><b>‹</b><span class="ell">${esc(p.name)}</span></a><div class="acts"><span class="ib">${esc(s.season.name)}</span>${lang}</div></div>`;
+  // In the app's viewer, back is the app's own (arrow, swipe, Android back): no in-page link.
+  const title = cx.app
+    ? `<span class="back"><span class="ell">${esc(p.name)}</span></span>`
+    : `<a class="back" href="${back}" aria-label="${esc(c.back)}"><b>‹</b><span class="ell">${esc(p.name)}</span></a>`;
+  const top = `<div class="bar">${title}<div class="acts"><span class="ib">${esc(s.season.name)}</span>${lang}</div></div>`;
   const avg = Math.round(p.netCents / p.games);
   const recent: string[] = [];
   for (let i = s.games.length - 1; i >= 0; i--) {
@@ -575,8 +581,8 @@ function localise(s: Stats, c: Copy): Stats {
     awards: {
       hotStreak: award(s.awards.hotStreak),
       biggestNight: award(s.awards.biggestNight),
-      mostBuyIns: award(s.awards.mostBuyIns),
-      neverMisses: award(s.awards.neverMisses),
+      coldStreak: award(s.awards.coldStreak),
+      worstNight: award(s.awards.worstNight),
     },
   };
 }

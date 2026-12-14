@@ -12,8 +12,9 @@ export interface Copy {
   hot: string;
   hotv: (name: string, n: number) => string;
   big: string;
-  most: string;
-  never: string;
+  cold: string;
+  coldv: (name: string, n: number) => string;
+  worst1: string;
   games: string;
   since: (d: string) => string;
   moved: string;
@@ -69,10 +70,11 @@ export const T: Record<Lang, Copy> = {
     title: (g) => `The ${g} season scoreboard`,
     leader: "Season leader",
     hot: "Hot streak",
-    hotv: (n, c) => `${n} · ${pl(c, "win")}`,
+    hotv: (n, c) => `${pl(c, "win")} · ${n}`,
     big: "Biggest night",
-    most: "Most buy-ins",
-    never: "Never misses",
+    cold: "Cold streak",
+    coldv: (n, c) => `${c} ${Number(c) === 1 ? "loss" : "losses"} · ${n}`,
+    worst1: "Worst night",
     games: "GAMES",
     since: (d) => "since " + d,
     moved: "MONEY MOVED",
@@ -122,10 +124,11 @@ export const T: Record<Lang, Copy> = {
     title: (g) => `${g} 赛季记分板`,
     leader: "赛季领先",
     hot: "连胜中",
-    hotv: (n, c) => `${n} · ${c} 连胜`,
+    hotv: (n, c) => `${c} 连胜 · ${n}`,
     big: "单晚最多",
-    most: "买入最多",
-    never: "全勤",
+    cold: "连败中",
+    coldv: (n, c) => `${c} 连败 · ${n}`,
+    worst1: "单晚最惨",
     games: "局数",
     since: (d) => "自 " + d + " 起",
     moved: "流转金额",
