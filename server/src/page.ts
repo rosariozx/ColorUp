@@ -501,7 +501,7 @@ function awardsRow(cx: Ctx, s: Stats): string {
     a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} ${compact(a.biggestNight.cents, g)}`, c.why.big),
     a.worstNight && tile("💀", c.worst1, `${names(a.worstNight.names)} ${compact(a.worstNight.cents, g)}`, c.why.worst),
     a.rollercoaster && tile("🎢", c.roller, `${names(a.rollercoaster.names)} ${compact(a.rollercoaster.cents, g, false)}`, c.why.roller, " xt"),
-    a.comeback && tile("🚀", c.comeback, `${names(a.comeback.names)} ${cb ? `${compact(cb.netCents - a.comeback.cents, g)} → ${compact(cb.netCents, g)}` : compact(a.comeback.cents, g)}`, c.why.comeback, " xt"),
+    a.comeback && tile("🚀", c.comeback, `${names(a.comeback.names)} ${cb ? `<span style="white-space:nowrap">${compact(cb.netCents - a.comeback.cents, g)} → ${compact(cb.netCents, g)}</span>` : compact(a.comeback.cents, g)}`, c.why.comeback, " xt"),
     a.atm && tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight.toFixed(1))}`), c.why.atm, " xt"),
     a.rebuyKing && tile("🐳", c.rebuy, `${names(a.rebuyKing.names)} · ${esc(c.rebuyv(a.rebuyKing.count))}`, c.why.rebuy, " xt"),
     a.wildestNight && tile("🎰", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`), c.why.wild, " xt"),
