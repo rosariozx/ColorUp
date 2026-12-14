@@ -174,7 +174,7 @@ a{color:inherit;text-decoration:none}
 .wide .col-r,.wide .pr{align-self:stretch;contain:size;grid-template-rows:auto minmax(0,1fr)}
 .wide .col-r>.card,.wide .pr>.card{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .wide .col-l>.two{grid-template-columns:1fr;gap:0;background:var(--s);border:1px solid var(--line);border-radius:14px;overflow:hidden;align-content:space-evenly}
-.wide .col-l>.two>.aw{border:0;border-radius:0;padding:5px 12px}
+.wide .col-l>.two>.aw{border:0;border-radius:0;padding:7.5px 12px}
 .wide .col-l>.two>.aw+.aw{border-top:1px solid var(--line)}
 .wide .aw i{width:26px;height:26px;font-size:14px}
 .wide .aw>div{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "w v";column-gap:12px;align-items:center}
