@@ -290,7 +290,7 @@ describe("GET /s/:slug?p=", () => {
     expect(h).toContain('<main class="page wide w3">');
     expect(ordered(h, '<div class="body cols">', ['class="col-l"', 'class="col-m"', 'class="col-r"'])).toBe(true);
     expect(h).toContain("@media (min-width:1100px)");
-    const en = ["Rollercoaster", "Comeback", "ATM", "Whale", "Wildest night", "Chicken dinners"];
+    const en = ["Rollercoaster", "Comeback", "ATM", "Whale", "Wildest night", "Harvester"];
     for (const l of en) expect(h).toMatch(new RegExp(`class="card aw xt"><i[^>]*>[^<]*</i><div><small>${l}</small>`));
     expect(h).toMatch(/<i[^>]*>🚀<\/i><div><small>Comeback/);
     expect(h).toMatch(/<i[^>]*>🎰<\/i><div><small>Wildest night/);
@@ -298,7 +298,7 @@ describe("GET /s/:slug?p=", () => {
     expect(h).toMatch(/ATM<\/small>.*? · \d+\.\d a night/);
     const zh = await (await page("/s/pg-wide?season=2027&lang=zh")).text();
     expect(zh).toMatch(/每晚 \d+\.\d 次/);
-    for (const l of ["过山车", "逆袭", "提款机", "氪金大佬", "最疯一晚", "吃鸡王"]) expect(zh).toContain(`<small>${l}</small>`);
+    for (const l of ["过山车", "逆袭", "提款机", "氪金大佬", "最疯一晚", "收割机"]) expect(zh).toContain(`<small>${l}</small>`);
     const app = await (await page("/s/pg-wide?season=2027&lang=en&app=1")).text();
     expect(app).toContain('<main class="page">');
     expect(app).not.toContain('page wide');

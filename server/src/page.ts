@@ -483,7 +483,7 @@ function awardsRow(cx: Ctx, s: Stats): string {
     a.atm && tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight.toFixed(1))}`), " xt"),
     a.rebuyKing && tile("🐳", c.rebuy, `${names(a.rebuyKing.names)} ×${a.rebuyKing.count}`, " xt"),
     a.wildestNight && tile("🎰", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`), " xt"),
-    a.nightWinner && tile("🍗", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`), " xt"),
+    a.nightWinner && tile("🚜", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`), " xt"),
   ].filter(Boolean);
   return tiles.length ? `<div class="two">${tiles.join("")}</div>` : "";
 }
