@@ -368,8 +368,8 @@ function raceChart(s: Stats, c: Copy, g: string): string {
     const e = ends.get(p.key) ?? ([x(n - 1), y(p.netCents)] as const);
     // Connector from the line's end to its (possibly pushed) label.
     svg += `<path class="lk" d="M${f(e[0])} ${f(e[1])}L${w - r + 4} ${f(e[1])}L${w - r + 11} ${f(ly - 3.5)}" stroke="${p.color}" stroke-width="1" fill="none" opacity=".7" data-k="${esc(p.key)}"/>`;
-    const tot = compact(p.netCents, "");
-    svg += `<text data-k="${esc(p.key)}" x="${w - r + 14}" y="${f(ly)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name, tot.length > 5 ? 6 : 7))} <tspan font-size="9.5" font-family="'DM Mono', ui-monospace, monospace" font-weight="500">${esc(tot)}</tspan></text>`;
+    const tot = compact(Math.round(p.netCents / 100) * 100, ""); // whole yuan keeps labels inside the chart
+    svg += `<text data-k="${esc(p.key)}" x="${w - r + 14}" y="${f(ly)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name, tot.length > 5 ? 5 : 7))} <tspan font-size="9.5" font-family="'DM Mono', ui-monospace, monospace" font-weight="500">${esc(tot)}</tspan></text>`;
   });
   if (n) {
     svg += `<text x="${f(l)}" y="${h - 3}" ${axis}>${esc(c.day(s.games[0]!.date))}</text>`;

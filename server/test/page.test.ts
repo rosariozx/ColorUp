@@ -114,15 +114,15 @@ describe("GET /s/:slug overview", () => {
     expect(texts).toContain("P00 +110");
     expect(svg.match(/class="lk"/g)).toHaveLength(6);
   });
-  it("race chart: long totals trim the name harder so labels stay inside", async () => {
+  it("race chart: labels show whole yuan; long totals trim the name harder", async () => {
     const k = await mk("pg-race3");
-    await seed(k.id, [game(1, "2027-02-01T12:00:00.000Z", [["Abcdefghij", 12345], ["Klmnopqrst", -1000], ["Zed", -11345]])]);
+    await seed(k.id, [game(1, "2027-02-01T12:00:00.000Z", [["Abcdefghij", 1234500], ["Klmnopqrst", -29610], ["Zed", -1204890]])]);
     const h = await (await page("/s/pg-race3?season=2027&lang=en")).text();
     const svg = h.slice(h.indexOf('aria-label="The race"'), h.indexOf("</svg>", h.indexOf('aria-label="The race"')));
     const texts = [...svg.matchAll(/<text data-k[^>]*>(.*?)<\/text>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
-    expect(texts).toContain("Abcdef… +123.45");
-    expect(texts).toContain("Klmnopq… -10");
-    expect(await (await page("/assets/race.js")).text()).toContain("trim(p.n,tot.length>5?6:7)");
+    expect(texts).toContain("Abcde… +12345");
+    expect(texts).toContain("Klmnopq… -296");
+    expect(await (await page("/assets/race.js")).text()).toContain("trim(p.n,tot.length>5?5:7)");
   });
   it("race chart: tied finishers get labels exactly 12 apart", async () => {
     const k = await mk("pg-race2");
