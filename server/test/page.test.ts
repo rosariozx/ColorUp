@@ -123,6 +123,7 @@ describe("GET /s/:slug overview", () => {
     expect(texts).toContain("Abcde… +12345");
     expect(texts).toContain("Klmnopq… -296");
     expect(await (await page("/assets/race.js")).text()).toContain("trim(p.n,tot.length>5?5:7)");
+    expect(await (await page("/assets/race.js")).text()).toMatch(/ArrowDown.*ArrowUp.*Escape/s);
   });
   it("race chart: tied finishers get labels exactly 12 apart", async () => {
     const k = await mk("pg-race2");

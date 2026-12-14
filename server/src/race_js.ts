@@ -49,6 +49,15 @@ document.querySelectorAll(".race[data-race]").forEach(function(box){
     }
     chips[k].scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
   }
+  // Keyboard: with a player picked, up/down steps through the standings; Esc clears.
+  document.addEventListener("keydown",function(ev){
+    if(!focus||box.offsetParent===null)return;
+    var i=D.p.findIndex(function(q){return q.k===focus;});
+    if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){
+      var j=Math.max(0,Math.min(D.p.length-1,i+(ev.key==="ArrowDown"?1:-1)));
+      ev.preventDefault();if(j!==i)pick(D.p[j].k);
+    }else if(ev.key==="Escape")pick(null);
+  });
   // Tapping the chart picks the line nearest the finger (anywhere along it).
   svg.addEventListener("click",function(ev){
     var pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;
