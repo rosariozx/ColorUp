@@ -159,6 +159,19 @@ a{color:inherit;text-decoration:none}
 .tile b.sm{font-size:15px;line-height:30px}
 .tile b,.tile span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile span{display:block;font-size:11.5px;color:var(--mut)}
+.xt{display:none}
+@media (min-width:1100px){
+.wide.page{max-width:1100px}
+.wide .xt{display:flex}
+.wide.page:has(.cl){max-width:1440px}
+.wide .body{padding:20px 28px}
+.wide .body:has(.cl){grid-template-columns:400px minmax(0,1fr) 340px;gap:20px;align-items:start}
+.wide .body:has(.cl)>.chips{grid-column:1/-1}
+.body>div.cl,.body>div.cm,.body>div.cr{display:grid;gap:12px;min-width:0}
+.body>div.cm{width:auto;height:auto}
+.body>div.cr{position:sticky;top:12px}
+}
+@media (max-width:1099px){.body>div.cl,.body>div.cm,.body>div.cr{display:contents}}
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}
 .sec h3{font:700 17px 'Plus Jakarta Sans','Noto Sans SC',sans-serif;margin:0}.sec span{font-size:12.5px;color:var(--mut)}
 .race{padding:10px 8px 6px;position:relative}
@@ -237,7 +250,7 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-function shell(htmlLang: string, title: string, body: string): string {
+function shell(htmlLang: string, title: string, body: string, wide = false): string {
   return `<!DOCTYPE html><html lang="${htmlLang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
@@ -245,7 +258,7 @@ function shell(htmlLang: string, title: string, body: string): string {
 <title>${esc(title)}</title>
 <link href="${FONTS}" rel="stylesheet">
 <style>${CSS}</style></head>
-<body><main class="page">${body}</main>${body.includes("data-race=") || body.includes("data-bars=") ? `<script src="/assets/race.js?v=${RACE_V}" defer></script>` : ""}</body></html>`;
+<body><main class="page${wide ? " wide" : ""}">${body}</main>${body.includes("data-race=") || body.includes("data-bars=") ? `<script src="/assets/race.js?v=${RACE_V}" defer></script>` : ""}</body></html>`;
 }
 
 function html(body: string, status: number, cacheControl: string, vary = true): Response {
@@ -458,11 +471,18 @@ function awardsRow(cx: Ctx, s: Stats): string {
   const a = s.awards;
   const tile = (icon: string, label: string, value: string) =>
     `<div class="card aw"><i aria-hidden="true">${icon}</i><div><small>${esc(label)}</small><b class="ell">${value}</b></div></div>`;
+  const xt = (t: string) => t.replace('class="card aw"', 'class="card aw xt"');
   const tiles = [
     a.hotStreak && tile("🔥", c.hot, esc(c.hotv(tieName(a.hotStreak.names), a.hotStreak.count))),
     a.coldStreak && tile("🧊", c.cold, esc(c.coldv(tieName(a.coldStreak.names), a.coldStreak.count))),
     a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} ${compact(a.biggestNight.cents, g)}`),
     a.worstNight && tile("💀", c.worst1, `${names(a.worstNight.names)} ${compact(a.worstNight.cents, g)}`),
+    a.rollercoaster && xt(tile("🎢", c.roller, `${names(a.rollercoaster.names)} ${compact(a.rollercoaster.cents, g, false)}`)),
+    a.comeback && xt(tile("📈", c.comeback, `${names(a.comeback.names)} ${compact(a.comeback.cents, g)}`)),
+    a.atm && xt(tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight)}`))),
+    a.rebuyKing && xt(tile("🔁", c.rebuy, `${names(a.rebuyKing.names)} ×${a.rebuyKing.count}`)),
+    a.wildestNight && xt(tile("🌪️", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`))),
+    a.nightWinner && xt(tile("👑", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`))),
   ].filter(Boolean);
   return tiles.length ? `<div class="two">${tiles.join("")}</div>` : "";
 }
@@ -494,18 +514,17 @@ function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: Stats
     return top + `<div class="body">${body}</div>`;
   }
   const lead = s.players[0]!;
-  body += hero(c.leader, lead.name, lead.netCents, g, spark(lead.cumulative.filter((v): v is number => v !== null), 300, 38));
-  body += awardsRow(cx, s);
+  let left = hero(c.leader, lead.name, lead.netCents, g, spark(lead.cumulative.filter((v): v is number => v !== null), 300, 38));
+  left += awardsRow(cx, s);
   const tileNum = (v: string) => `<b${Array.from(v).length > 6 ? ' class="sm"' : ""}>${esc(v)}</b>`;
   const perNight = Math.round(s.totals.movedCents / s.totals.games / 100) * 100;
-  body += `<div class="three">
+  left += `<div class="three">
 <div class="card tile"><small>${esc(c.games)}</small><b>${s.totals.games}</b><span>${esc(c.since(c.day(s.games[0]!.date)))}</span></div>
 <div class="card tile"><small>${esc(c.moved)}</small>${tileNum(compact(Math.round(s.totals.movedCents / 100) * 100, g, false))}<span>${esc(c.pern(compact(perNight, g, false)))}</span></div>
 <div class="card tile"><small>${esc(c.players)}</small><b>${s.players.length}</b><span>${esc(c.ppn(s.totals.avgPlayers))}</span></div>
 </div>`;
-  body += `<div class="sec"><h3>${esc(c.race)}</h3><span>${esc(c.running)}</span></div>${raceChart(s, c, g)}`;
-  body += standings(cx, s);
-  return top + `<div class="body">${body}</div>`;
+  const mid = `<div class="sec"><h3>${esc(c.race)}</h3><span>${esc(c.running)}</span></div>${raceChart(s, c, g)}`;
+  return top + `<div class="body">${body}<div class="cl">${left}</div><div class="cm">${mid}</div><div class="cr">${standings(cx, s)}</div></div>`;
 }
 
 function playerPage(cx: Ctx, s: Stats, p: StatsPlayer): string {
@@ -624,7 +643,7 @@ export async function publicPage(req: Request, env: Env, slug: string): Promise<
   if (p !== null) {
     const player = s.players.find((x) => x.key === p);
     if (!player) return notFound(c);
-    return html(shell(c.htmlLang, `${player.name} · ${group.name}`, playerPage(cx, s, player)), 200, cache);
+    return html(shell(c.htmlLang, `${player.name} · ${group.name}`, playerPage(cx, s, player), !cx.app), 200, cache);
   }
   let lastLeader: { season: string; player: StatsPlayer } | null = null;
   if (!s.games.length || !s.players.length) {
@@ -634,7 +653,7 @@ export async function publicPage(req: Request, env: Env, slug: string): Promise<
       if (ps?.games.length && ps.players[0]) lastLeader = { season: prev.name, player: localise(ps, c).players[0]! };
     }
   }
-  return html(shell(c.htmlLang, c.title(group.name), overview(cx, s, lastLeader)), 200, cache);
+  return html(shell(c.htmlLang, c.title(group.name), overview(cx, s, lastLeader), !cx.app), 200, cache);
 }
 
 /** GET /s/:slug/all?t= — owner all-time view behind a short-lived signed link. */
@@ -650,7 +669,7 @@ export async function allTimeRoute(req: Request, env: Env, slug: string): Promis
   if (!raw) return notFound(c);
   const s = localise(raw, c);
   const cx: Ctx = { c, lang, g: glyphOf(group.currency), group, app: appFlag(url) };
-  return html(shell(c.htmlLang, `${c.all} · ${group.name}`, allTimePage(cx, s, token!)), 200, "private, no-store");
+  return html(shell(c.htmlLang, `${c.all} · ${group.name}`, allTimePage(cx, s, token!), !cx.app), 200, "private, no-store");
 }
 
 /** GET /j/:slug and /o/:slug — the key travels in the fragment, which the server never sees or echoes. */

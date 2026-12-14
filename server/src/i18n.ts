@@ -15,6 +15,14 @@ export interface Copy {
   cold: string;
   coldv: (name: string, n: number) => string;
   worst1: string;
+  roller: string;
+  comeback: string;
+  atm: string;
+  atmv: (n: number) => string;
+  rebuy: string;
+  wild: string;
+  nw: string;
+  nwv: (n: number) => string;
   games: string;
   since: (d: string) => string;
   moved: string;
@@ -75,6 +83,14 @@ export const T: Record<Lang, Copy> = {
     cold: "Cold streak",
     coldv: (n, c) => `${c} ${Number(c) === 1 ? "loss" : "losses"} · ${n}`,
     worst1: "Worst night",
+    roller: "Rollercoaster",
+    comeback: "Comeback",
+    atm: "ATM",
+    atmv: (n) => `${n} a night`,
+    rebuy: "Rebuy king",
+    wild: "Wildest night",
+    nw: "Night winner",
+    nwv: (n) => pl(n, "night"),
     games: "GAMES",
     since: (d) => "since " + d,
     moved: "MONEY MOVED",
@@ -129,6 +145,14 @@ export const T: Record<Lang, Copy> = {
     cold: "连败中",
     coldv: (n, c) => `${c} 连败 · ${n}`,
     worst1: "单晚最惨",
+    roller: "过山车",
+    comeback: "逆袭",
+    atm: "提款机",
+    atmv: (n) => `每晚 ${n} 次`,
+    rebuy: "买入王",
+    wild: "最疯一晚",
+    nw: "夜冠王",
+    nwv: (n) => `${n} 晚`,
     games: "局数",
     since: (d) => "自 " + d + " 起",
     moved: "流转金额",

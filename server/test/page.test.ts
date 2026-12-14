@@ -273,6 +273,35 @@ describe("GET /s/:slug?p=", () => {
     expect(a).toContain("<small>连续</small>");
     expect(a).not.toContain("<small>连胜</small>");
   });
+  it("wide layout: three columns, six extra tiles, off in the app viewer", async () => {
+    const k = await mk("pg-wide");
+    await seed(k.id, [...earlierSeasons(), ...season2027()]);
+    const h = await (await page("/s/pg-wide?season=2027&lang=en")).text();
+    expect(h).toContain('<main class="page wide">');
+    expect(ordered(h, '<div class="body">', ['class="cl"', 'class="cm"', 'class="cr"'])).toBe(true);
+    expect(h).toContain("@media (min-width:1100px)");
+    const en = ["Rollercoaster", "Comeback", "ATM", "Rebuy king", "Wildest night", "Night winner"];
+    for (const l of en) expect(h).toMatch(new RegExp(`class="card aw xt"><i[^>]*>[^<]*</i><div><small>${l}</small>`));
+    const zh = await (await page("/s/pg-wide?season=2027&lang=zh")).text();
+    for (const l of ["过山车", "逆袭", "提款机", "买入王", "最疯一晚", "夜冠王"]) expect(zh).toContain(`<small>${l}</small>`);
+    const app = await (await page("/s/pg-wide?season=2027&lang=en&app=1")).text();
+    expect(app).toContain('<main class="page">');
+    expect(app).not.toContain('page wide');
+  });
+  it("an anonymised winner of a new tile shows the localised label", async () => {
+    const k = await mk("pg-wide-anon");
+    await seed(k.id, season2027());
+    // Winners of the new tiles in the fixture: Alice, Marcus, Priya.
+    for (const key of ["alice", "marcus", "priya"])
+      await env.DB.prepare("INSERT INTO hidden_players (group_id, key, mode) VALUES (?, ?, 'anonymise')").bind(k.id, key).run();
+    const zh = await (await page("/s/pg-wide-anon?season=2027&lang=zh")).text();
+    expect(zh).toContain("玩家 ");
+    expect(zh).not.toContain("Player ");
+    expect(zh).toMatch(/<small>提款机<\/small><b class="ell">玩家 \d+ · /);
+    const en = await (await page("/s/pg-wide-anon?season=2027&lang=en")).text();
+    expect(en).toMatch(/<small>ATM<\/small><b class="ell">Player \d+ · /);
+    expect(en).not.toContain("玩家");
+  });
   it("unknown player is a 404 page; anonymised keys are url-encoded", async () => {
     const k = await mk("pg-anon");
     await seed(k.id, season2027());
