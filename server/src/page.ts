@@ -306,7 +306,7 @@ const LABEL_ALL = 8;
 function raceChart(s: Stats, c: Copy, g: string): string {
   const n = s.games.length;
   const ps = s.players;
-  const w = 340, r = 62, t = 12, b = 18, h = 300;
+  const w = 340, r = 96, t = 12, b = 18, h = 300;
   const vals = ps.flatMap((p) => p.cumulative.filter((v): v is number => v !== null));
   let mn = Math.min(0, ...vals);
   let mx = Math.max(0, ...vals);
@@ -327,6 +327,7 @@ function raceChart(s: Stats, c: Copy, g: string): string {
     svg += `<path d="M${f(l)} ${f(y(v))}H${w - r}" stroke="currentColor" opacity="${v === 0 ? 0.3 : 0.1}"${v === 0 ? ' stroke-dasharray="3 3"' : ""}/>`;
     svg += `<text x="${f(l - 4)}" y="${f(y(v) + 3.5)}" text-anchor="end" ${axis}>${esc(axisMoney(v, g))}</text>`;
   }
+  const ends = new Map<string, readonly [number, number]>();
   const labelled = new Set(ps.length <= LABEL_ALL ? ps.map((p) => p.key) : [...ps.slice(0, 3), ...ps.slice(-3)].map((p) => p.key));
   // Unlabelled lines first and faded; labelled on top; the leader last and thickest.
   const order = [...ps.filter((p) => !labelled.has(p.key)), ...ps.filter((p) => labelled.has(p.key)).reverse()];
@@ -337,18 +338,23 @@ function raceChart(s: Stats, c: Copy, g: string): string {
     if (!pts.length) return;
     const d = pts.map((q, k) => `${k ? "L" : "M"}${f(q[0])} ${f(q[1])}`).join("");
     const end = pts[pts.length - 1]!;
+    ends.set(p.key, end);
     svg += `<path data-k="${esc(p.key)}" d="${d}" fill="none" stroke="${p.color}" stroke-width="${lead ? 3 : on ? 1.8 : 1.2}" opacity="${lead ? 1 : on ? 0.85 : 0.22}" stroke-linejoin="round"/>`;
     if (on) svg += `<circle data-k="${esc(p.key)}" cx="${f(end[0])}" cy="${f(end[1])}" r="3" fill="${p.color}"/>`;
   });
   // End labels, pushed apart so they never overlap, then kept inside the plot.
   const lp = ps.filter((p) => labelled.has(p.key));
   const ys = lp.map((p) => y(p.netCents));
-  // Each label is two lines (name, latest total): 24 units apart.
-  for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + 24);
-  for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i]!, i === ys.length - 1 ? h - b - 10 : ys[i + 1]! - 24);
-  for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i]!, i === 0 ? t : ys[i - 1]! + 24);
+  // One line per label (name, latest total): 12 units apart.
+  for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + 12);
+  for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i]!, i === ys.length - 1 ? h - b - 10 : ys[i + 1]! - 12);
+  for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i]!, i === 0 ? t : ys[i - 1]! + 12);
   lp.forEach((p, i) => {
-    svg += `<text data-k="${esc(p.key)}" x="${w - r + 6}" y="${f(ys[i]! + 1)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name))}<tspan x="${w - r + 6}" dy="11" font-size="9.5" font-family="'DM Mono', ui-monospace, monospace" font-weight="500">${esc(compact(p.netCents, ""))}</tspan></text>`;
+    const ly = ys[i]! + 3.5;
+    const e = ends.get(p.key) ?? ([x(n - 1), y(p.netCents)] as const);
+    // Connector from the line's end to its (possibly pushed) label.
+    svg += `<path class="lk" d="M${f(e[0])} ${f(e[1])}L${w - r + 4} ${f(e[1])}L${w - r + 11} ${f(ly - 3.5)}" stroke="${p.color}" stroke-width="1" fill="none" opacity=".7" data-k="${esc(p.key)}"/>`;
+    svg += `<text data-k="${esc(p.key)}" x="${w - r + 14}" y="${f(ly)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name, 7))} <tspan font-size="9.5" font-family="'DM Mono', ui-monospace, monospace" font-weight="500">${esc(compact(p.netCents, ""))}</tspan></text>`;
   });
   if (n) {
     svg += `<text x="${f(l)}" y="${h - 3}" ${axis}>${esc(c.day(s.games[0]!.date))}</text>`;

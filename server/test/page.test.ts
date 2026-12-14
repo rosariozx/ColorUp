@@ -106,11 +106,22 @@ describe("GET /s/:slug overview", () => {
     expect(svg).toContain(">$0<");
     expect(svg).toMatch(/>\+\$\d+</);
     expect(svg).toMatch(/>-\$\d+</);
-    const labelled = [...svg.matchAll(/font-weight="600"[^>]*>([^<]+)</g)].map((m) => m[1]);
+    const labelled = [...svg.matchAll(/font-weight="600"[^>]*>([^<]+)</g)].map((m) => m[1]!.trim());
     expect(labelled).toEqual(["P00", "P01", "P02", "P09", "P10", "P11"]);
     // Each label carries the player's latest total.
-    expect(svg).toContain('P00<tspan');
-    expect(svg).toMatch(/P00<tspan[^>]*>\+110<\/tspan>/);
+    expect(svg).toMatch(/P00 <tspan[^>]*>\+110<\/tspan>/);
+    const texts = [...svg.matchAll(/<text data-k[^>]*>(.*?)<\/text>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
+    expect(texts).toContain("P00 +110");
+    expect(svg.match(/class="lk"/g)).toHaveLength(6);
+  });
+  it("race chart: tied finishers get labels exactly 12 apart", async () => {
+    const k = await mk("pg-race2");
+    await seed(k.id, [game(1, "2027-02-01T12:00:00.000Z", [["Ann", 1000], ["Bo", 1000], ["Cy", -2000]])]);
+    const h = await (await page("/s/pg-race2?season=2027&lang=en")).text();
+    const svg = h.slice(h.indexOf('aria-label="The race"'), h.indexOf("</svg>", h.indexOf('aria-label="The race"')));
+    const ys = [...svg.matchAll(/<text data-k[^>]* y="([\d.]+)"/g)].map((m) => +m[1]!);
+    expect(ys).toHaveLength(3);
+    expect(+(ys[1]! - ys[0]!).toFixed(1)).toBe(12);
   });
   it("standings: own last-5 dots and the chip buy-in pill", async () => {
     const k = await mk("pg-dots");

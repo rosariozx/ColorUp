@@ -31,9 +31,9 @@ document.querySelectorAll(".race[data-race]").forEach(function(box){
       (parts[p.k]||[]).forEach(function(e){
         if(!e.dataset.o)e.dataset.o=e.getAttribute("opacity")||"1";
         if(!e.dataset.w&&e.tagName==="path")e.dataset.w=e.getAttribute("stroke-width");
-        var on=!k||k===p.k;
-        e.setAttribute("opacity",k?(on?"1":"0.07"):e.dataset.o);
-        if(e.tagName==="path")e.setAttribute("stroke-width",k===p.k?"3.2":e.dataset.w);
+        var on=!k||k===p.k,lk=e.getAttribute("class")==="lk";
+        e.setAttribute("opacity",k?(on?(lk?e.dataset.o:"1"):"0.07"):e.dataset.o);
+        if(e.tagName==="path"&&!lk)e.setAttribute("stroke-width",k===p.k?"3.2":e.dataset.w);
       });
     });
     if(!k)return;
@@ -42,9 +42,9 @@ document.querySelectorAll(".race[data-race]").forEach(function(box){
     var x=D.x[i],y=p.y[i];
     el("circle",{cx:x,cy:y,r:"4",fill:p.c,stroke:"var(--s)","stroke-width":"1.5"},extra);
     if(!(parts[k]||[]).some(function(e){return e.tagName==="text";})){
-      var t=el("text",{x:x+7,y:y-2,"font-size":"10.5","font-weight":"700",fill:p.c,"font-family":"Inter, 'Noto Sans SC', sans-serif"},extra);t.textContent=p.n;
-      var v=el("text",{x:x+7,y:y+9,"font-size":"9.5",fill:p.c,"font-family":"'DM Mono', ui-monospace, monospace"},extra);v.textContent=fmt(p.v[i],"");
-      if(x+7+Math.max(t.getComputedTextLength(),v.getComputedTextLength())>D.w){t.setAttribute("x",x-7);t.setAttribute("text-anchor","end");v.setAttribute("x",x-7);v.setAttribute("text-anchor","end");}
+      var t=el("text",{x:x+7,y:y+3.5,"font-size":"10.5","font-weight":"700",fill:p.c,"font-family":"Inter, 'Noto Sans SC', sans-serif"},extra);t.textContent=p.n+" ";
+      var v=el("tspan",{"font-size":"9.5","font-weight":"500","font-family":"'DM Mono', ui-monospace, monospace"},t);v.textContent=fmt(p.v[i],"");
+      if(x+7+t.getComputedTextLength()>D.w){t.setAttribute("x",x-7);t.setAttribute("text-anchor","end");}
     }
     chips[k].scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
   }
