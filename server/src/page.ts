@@ -481,9 +481,9 @@ function awardsRow(cx: Ctx, s: Stats): string {
     a.rollercoaster && tile("🎢", c.roller, `${names(a.rollercoaster.names)} ${compact(a.rollercoaster.cents, g, false)}`, " xt"),
     a.comeback && tile("🚀", c.comeback, `${names(a.comeback.names)} ${compact(a.comeback.cents, g)}`, " xt"),
     a.atm && tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight.toFixed(1))}`), " xt"),
-    a.rebuyKing && tile("🔁", c.rebuy, `${names(a.rebuyKing.names)} ×${a.rebuyKing.count}`, " xt"),
+    a.rebuyKing && tile("🐳", c.rebuy, `${names(a.rebuyKing.names)} ×${a.rebuyKing.count}`, " xt"),
     a.wildestNight && tile("🎰", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`), " xt"),
-    a.nightWinner && tile("👑", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`), " xt"),
+    a.nightWinner && tile("🍗", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`), " xt"),
   ].filter(Boolean);
   return tiles.length ? `<div class="two">${tiles.join("")}</div>` : "";
 }
