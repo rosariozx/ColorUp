@@ -111,9 +111,9 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
 
   bool _sharing = false;
 
-  /// Shares the group's current join link, fetched from the server. When the
+  /// Copies the group's current join link, fetched from the server. When the
   /// server doesn't have it yet (older groups), asks for it once.
-  Future<void> _shareJoin() async {
+  Future<void> _copyJoin() async {
     final GroupApi? api = ownerApi;
     if (_sharing || api == null) return;
     setState(() => _sharing = true);
@@ -125,10 +125,8 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
       if (!mounted) return;
       if (r.status == JoinLinkStatus.failed) return showActionFailed();
       if (url == null) return;
-      final AppLocalizations t = AppLocalizations.of(context);
-      final String name = ref.read(groupSettingsProvider).groupName ?? '';
-      await ref.read(textSharerProvider)(
-          t.groupJoinShareText(name, url), _origin());
+      await Clipboard.setData(ClipboardData(text: url));
+      if (mounted) showToast(AppLocalizations.of(context).groupJoinCopied);
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -139,8 +137,8 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
   Future<String?> _askJoinLink(GroupApi api) => showDialog<String>(
       context: context, builder: (_) => _PasteJoinDialog(api: api));
 
-  /// Shares this phone's owner link after a warning: it gives full control.
-  Future<void> _shareOwner() async {
+  /// Copies this phone's owner link after a warning: it gives full control.
+  Future<void> _copyOwner() async {
     final AppLocalizations t = AppLocalizations.of(context);
     final GroupSettings settings = ref.read(groupSettingsProvider);
     final GroupLink? link = settings.link;
@@ -148,10 +146,10 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
     final bool ok = await confirmAction(context,
         title: t.groupShareOwnerTitle,
         body: t.groupShareOwnerBody,
-        confirmLabel: t.groupShare);
+        confirmLabel: t.groupCopy);
     if (!ok || !mounted) return;
-    await ref.read(textSharerProvider)(
-        t.groupOwnerShareText(settings.groupName ?? '', link.url), _origin());
+    await Clipboard.setData(ClipboardData(text: link.url));
+    if (mounted) showToast(t.groupOwnerCopied);
   }
 
   Rect? _origin() {
@@ -216,18 +214,18 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
             title: t.groupJoinLinkLabel,
             subtitle: t.groupJoinLinkRowHint,
             trailing: PillButton(
-              key: const ValueKey<String>('share-join'),
-              label: t.groupShare,
-              onPressed: _sharing ? null : _shareJoin,
+              key: const ValueKey<String>('copy-join'),
+              label: t.groupCopy,
+              onPressed: _sharing ? null : _copyJoin,
             ),
           ),
           ActionRow(
             title: t.groupOwnerLinkRow,
             subtitle: t.groupOwnerLinkRowHint,
             trailing: PillButton(
-              key: const ValueKey<String>('share-owner'),
-              label: t.groupShare,
-              onPressed: _shareOwner,
+              key: const ValueKey<String>('copy-owner'),
+              label: t.groupCopy,
+              onPressed: _copyOwner,
             ),
           ),
           ActionRow(

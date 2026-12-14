@@ -953,21 +953,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Full control of the group. Only for a co-owner.';
 
   @override
-  String get groupShareOwnerTitle => 'Share the owner link?';
+  String get groupShareOwnerTitle => 'Copy the owner link?';
 
   @override
   String get groupShareOwnerBody =>
       'Whoever has it can remove games, change players and reset the links. Send it only to someone who will help run the group.';
-
-  @override
-  String groupJoinShareText(String group, String link) {
-    return 'Join $group on ColorUp: $link';
-  }
-
-  @override
-  String groupOwnerShareText(String group, String link) {
-    return 'Owner link for $group on ColorUp (keep it private): $link';
-  }
 
   @override
   String get groupSaveJoinTitle => 'Paste the current join link';
@@ -982,4 +972,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get groupSaveJoinWrong =>
       'That isn\'t this group\'s current join link.';
+
+  @override
+  String get groupJoinCopied =>
+      'Join link copied. Paste it to whoever you\'re inviting.';
+
+  @override
+  String get groupOwnerCopied => 'Owner link copied. Keep it private.';
 }

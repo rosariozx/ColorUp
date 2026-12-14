@@ -879,20 +879,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupOwnerLinkRowHint => '可完全管理群组，只发给共同群主。';
 
   @override
-  String get groupShareOwnerTitle => '分享群主链接？';
+  String get groupShareOwnerTitle => '复制群主链接？';
 
   @override
   String get groupShareOwnerBody => '拿到这个链接的人可以移除牌局、修改玩家并重置链接。只发给会和你一起管理群组的人。';
-
-  @override
-  String groupJoinShareText(String group, String link) {
-    return '加入 ColorUp 上的 $group：$link';
-  }
-
-  @override
-  String groupOwnerShareText(String group, String link) {
-    return 'ColorUp 上 $group 的群主链接（请勿外传）：$link';
-  }
 
   @override
   String get groupSaveJoinTitle => '粘贴当前的加入链接';
@@ -906,4 +896,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get groupSaveJoinWrong => '这不是本群组当前的加入链接。';
+
+  @override
+  String get groupJoinCopied => '加入链接已复制，粘贴发给要邀请的人即可。';
+
+  @override
+  String get groupOwnerCopied => '群主链接已复制，请勿外传。';
 }

@@ -1685,7 +1685,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupShareOwnerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Share the owner link?'**
+  /// **'Copy the owner link?'**
   String get groupShareOwnerTitle;
 
   /// No description provided for @groupShareOwnerBody.
@@ -1693,18 +1693,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Whoever has it can remove games, change players and reset the links. Send it only to someone who will help run the group.'**
   String get groupShareOwnerBody;
-
-  /// No description provided for @groupJoinShareText.
-  ///
-  /// In en, this message translates to:
-  /// **'Join {group} on ColorUp: {link}'**
-  String groupJoinShareText(String group, String link);
-
-  /// No description provided for @groupOwnerShareText.
-  ///
-  /// In en, this message translates to:
-  /// **'Owner link for {group} on ColorUp (keep it private): {link}'**
-  String groupOwnerShareText(String group, String link);
 
   /// No description provided for @groupSaveJoinTitle.
   ///
@@ -1729,6 +1717,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That isn\'t this group\'s current join link.'**
   String get groupSaveJoinWrong;
+
+  /// No description provided for @groupJoinCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Join link copied. Paste it to whoever you\'re inviting.'**
+  String get groupJoinCopied;
+
+  /// No description provided for @groupOwnerCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner link copied. Keep it private.'**
+  String get groupOwnerCopied;
 }
 
 class _AppLocalizationsDelegate
