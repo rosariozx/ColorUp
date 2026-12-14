@@ -58,6 +58,12 @@ describe("computeStats fixture", () => {
       biggestNight: { names: ["Alice"], keys: ["alice"], cents: 4000 },
       coldStreak: { names: ["Leo"], keys: ["leo"], count: 2 },
       worstNight: { names: ["Marcus"], keys: ["marcus"], cents: -3000 },
+      rollercoaster: { names: ["Alice"], keys: ["alice"], cents: 6000 },
+      comeback: { names: ["Priya"], keys: ["priya"], cents: 2600 },
+      atm: { names: ["Marcus"], keys: ["marcus"], perNight: 2.2 },
+      rebuyKing: { names: ["Marcus"], keys: ["marcus"], count: 24 },
+      wildestNight: { date: "2027-01-03", cents: 5600 },
+      nightWinner: { names: ["Alice", "Sam"], keys: ["alice", "sam"], count: 5 },
     });
   });
   it("movedCents is sum of positive nets", () => {
@@ -97,6 +103,34 @@ describe("computeStats rules", () => {
     expect(even.awards.worstNight).toBeNull();
     expect(by(two, "A").streak).toBe("W2");
     expect(by(two, "B").streak).toBe("L2");
+  });
+  it("the six wide-scoreboard facts follow their rules", () => {
+    const games = [
+      g(1, 1, [["A", 1000], ["B", 1000], ["C", -2000]]),
+      g(2, 2, [["A", -500], ["B", 700], ["C", -200]]),
+      g(3, 3, [["A", -300], ["B", -400], ["C", 700], ["D", 5000]]),
+      g(4, 4, [["A", 200], ["B", 100], ["C", -300], ["D", -5000]]),
+    ];
+    for (const gm of games) for (const p of gm.players) if (p.name === "D") p.buyInCount = 9;
+    const s = calc(games);
+    expect(s.players.map((p) => p.name)).toEqual(["B", "A", "D", "C"]);
+    // D has only 2 games: ignored by rollercoaster and atm, but still the rebuy king.
+    expect(s.awards.rollercoaster).toEqual({ names: ["C"], keys: ["c"], cents: 2700 });
+    expect(s.awards.atm).toEqual({ names: ["B", "A", "C"], keys: ["b", "a", "c"], perNight: 1 });
+    expect(s.awards.rebuyKing).toEqual({ names: ["D"], keys: ["d"], count: 18 });
+    // C sank to -2200 and ended at -1800.
+    expect(s.awards.comeback).toEqual({ names: ["C"], keys: ["c"], cents: 400 });
+    // Night 1 is a tie for top: both count. Night 2 B, night 3 D, night 4 A.
+    expect(s.awards.nightWinner).toEqual({ names: ["B", "A"], keys: ["b", "a"], count: 2 });
+    expect(s.awards.wildestNight).toEqual({ date: "2027-02-03", cents: 5700 });
+
+    const never = calc([g(1, 1, [["A", 100], ["B", -100]]), g(2, 2, [["A", 100], ["B", -100]])]);
+    expect(never.awards.comeback).toBeNull(); // nobody climbed from below zero
+    const tie = calc([g(1, 1, [["A", 500], ["B", -500]]), g(2, 2, [["A", -500], ["B", 500]])]);
+    expect(tie.awards.wildestNight).toEqual({ date: "2027-02-01", cents: 500 });
+    const flat = calc([g(1, 1, [["A", 0], ["B", 0]]), g(2, 2, [["A", 0], ["B", 0]])]);
+    expect(flat.awards.wildestNight).toBeNull();
+    expect(flat.awards.nightWinner).toBeNull();
   });
   it("colours cycle after 8 players; a later season keeps earlier slots", () => {
     const names = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"];

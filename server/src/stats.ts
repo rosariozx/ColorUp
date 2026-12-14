@@ -40,6 +40,18 @@ export interface Stats {
     coldStreak: { names: string[]; keys: string[]; count: number } | null;
     /** Biggest single-night loss; cents is negative. */
     worstNight: { names: string[]; keys: string[]; cents: number } | null;
+    /** Widest best-to-worst swing (players with at least 3 games). */
+    rollercoaster: { names: string[]; keys: string[]; cents: number } | null;
+    /** Biggest climb from a season low below zero to the current net. */
+    comeback: { names: string[]; keys: string[]; cents: number } | null;
+    /** Most buy-ins per night (players with at least 3 games); perNight has 1 decimal. */
+    atm: { names: string[]; keys: string[]; perNight: number } | null;
+    /** Most buy-ins in total. */
+    rebuyKing: { names: string[]; keys: string[]; count: number } | null;
+    /** The game where the most money changed hands. */
+    wildestNight: { date: string; cents: number } | null;
+    /** Most nights finishing top of the table (at least 2). */
+    nightWinner: { names: string[]; keys: string[]; count: number } | null;
   };
   bySeason?: { id: string; name: string; nets: Record<string, number> }[];
 }
@@ -229,6 +241,22 @@ export function computeStats(
     2,
   );
   const ouch = top(players, (p) => -p.worstCents);
+  const coaster = top(players, (p) => (p.games >= 3 ? p.bestCents - p.worstCents : 0));
+  const comeback = top(players, (p) => {
+    const low = Math.min(...p.cumulative.filter((v): v is number => v !== null));
+    return low < 0 ? p.netCents - low : 0;
+  });
+  const atm = top(players, (p) => (p.games >= 3 ? Math.round((p.buyIns / p.games) * 10) / 10 : 0), 0.1);
+  const rebuy = top(players, (p) => p.buyIns);
+  let wild: { date: string; cents: number } | null = null;
+  const wins = new Map<string, number>();
+  for (const gm of games) {
+    const moved = gm.players.reduce((t, p) => t + Math.max(0, p.netCents), 0);
+    if (moved > 0 && (!wild || moved > wild.cents)) wild = { date: gm.date, cents: moved };
+    const maxNet = Math.max(...gm.players.map((p) => p.netCents));
+    if (maxNet > 0) for (const p of gm.players) if (p.netCents === maxNet) wins.set(p.key, (wins.get(p.key) ?? 0) + 1);
+  }
+  const nightWin = top(players, (p) => wins.get(p.key) ?? 0, 2);
 
   const stats: Stats = {
     season: all
@@ -253,6 +281,12 @@ export function computeStats(
       biggestNight: night && { names: night.names, keys: night.keys, cents: night.value },
       coldStreak: cold && { names: cold.names, keys: cold.keys, count: cold.value },
       worstNight: ouch && { names: ouch.names, keys: ouch.keys, cents: -ouch.value },
+      rollercoaster: coaster && { names: coaster.names, keys: coaster.keys, cents: coaster.value },
+      comeback: comeback && { names: comeback.names, keys: comeback.keys, cents: comeback.value },
+      atm: atm && { names: atm.names, keys: atm.keys, perNight: atm.value },
+      rebuyKing: rebuy && { names: rebuy.names, keys: rebuy.keys, count: rebuy.value },
+      wildestNight: wild,
+      nightWinner: nightWin && { names: nightWin.names, keys: nightWin.keys, count: nightWin.value },
     },
   };
 

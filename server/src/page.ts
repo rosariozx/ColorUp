@@ -589,6 +589,12 @@ function localise(s: Stats, c: Copy): Stats {
       biggestNight: award(s.awards.biggestNight),
       coldStreak: award(s.awards.coldStreak),
       worstNight: award(s.awards.worstNight),
+      rollercoaster: award(s.awards.rollercoaster),
+      comeback: award(s.awards.comeback),
+      atm: award(s.awards.atm),
+      rebuyKing: award(s.awards.rebuyKing),
+      wildestNight: s.awards.wildestNight,
+      nightWinner: award(s.awards.nightWinner),
     },
   };
 }
