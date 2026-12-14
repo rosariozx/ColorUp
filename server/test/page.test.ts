@@ -290,6 +290,7 @@ describe("GET /s/:slug?p=", () => {
     expect(h).toContain('<main class="page wide w3">');
     expect(ordered(h, '<div class="body cols">', ['class="col-l"', 'class="col-m"', 'class="col-r"'])).toBe(true);
     expect(h).toContain("@media (min-width:1100px)");
+    expect(h).toContain(".wide .col-r>.card,.wide .pr>.card{overflow-y:auto");
     const en = ["Rollercoaster", "Comeback", "ATM", "Whale", "Wildest night", "Harvester"];
     for (const l of en) expect(h).toMatch(new RegExp(`class="card aw xt"><i[^>]*>[^<]*</i><div><small>${l}</small>`));
     expect(h).toMatch(/<i[^>]*>🚀<\/i><div><small>Comeback/);
