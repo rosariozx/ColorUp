@@ -23,6 +23,10 @@ export interface Copy {
   wild: string;
   nw: string;
   nwv: (n: number) => string;
+  rebuyv: (n: number) => string;
+  /** One-line explanation under each fun-fact tile (wide screens). */
+  why: { hot: string; cold: string; big: string; worst: string; roller: string; comeback: string; atm: string; rebuy: string; wild: string; nw: string };
+  overview: string;
   games: string;
   since: (d: string) => string;
   moved: string;
@@ -86,11 +90,25 @@ export const T: Record<Lang, Copy> = {
     roller: "Rollercoaster",
     comeback: "Comeback",
     atm: "ATM",
-    atmv: (n) => `${n} a night`,
+    atmv: (n) => `${n} buy-ins/night`,
     rebuy: "Whale",
     wild: "Wildest night",
     nw: "Harvester",
     nwv: (n) => pl(n, "night"),
+    rebuyv: (n) => pl(n, "buy-in"),
+    why: {
+      hot: "Nights in a row won, still going",
+      cold: "Nights in a row lost, still going",
+      big: "Most won in a single night",
+      worst: "Most lost in a single night",
+      roller: "Biggest gap between best and worst night (3+ games)",
+      comeback: "Biggest climb back from their season low",
+      atm: "Most buy-ins per night on average (3+ games)",
+      rebuy: "Most buy-ins over the whole season",
+      wild: "The night with the most money changing hands",
+      nw: "Most nights as that night's biggest winner",
+    },
+    overview: "Overview",
     games: "GAMES",
     since: (d) => "since " + d,
     moved: "MONEY MOVED",
@@ -148,11 +166,25 @@ export const T: Record<Lang, Copy> = {
     roller: "过山车",
     comeback: "逆袭",
     atm: "提款机",
-    atmv: (n) => `每晚 ${n} 次`,
+    atmv: (n) => `每晚买入 ${n} 次`,
     rebuy: "氪金大佬",
     wild: "最疯一晚",
     nw: "收割机",
     nwv: (n) => `${n} 晚`,
+    rebuyv: (n) => `买入 ${n} 次`,
+    why: {
+      hot: "当前连续赢钱的局数",
+      cold: "当前连续输钱的局数",
+      big: "单晚赢得最多",
+      worst: "单晚输得最多",
+      roller: "最好一晚与最差一晚相差最大（3 局以上）",
+      comeback: "从赛季最低点回升最多",
+      atm: "平均每晚买入次数最多（3 局以上）",
+      rebuy: "整个赛季买入次数最多",
+      wild: "全场输赢总额最大的一晚",
+      nw: "当晚赢得最多的次数最多",
+    },
+    overview: "赛季概览",
     games: "局数",
     since: (d) => "自 " + d + " 起",
     moved: "流转金额",

@@ -152,7 +152,7 @@ a{color:inherit;text-decoration:none}
 .aw{padding:10px 12px;display:flex;gap:10px;align-items:center}
 .aw>div{overflow:hidden}
 .aw i{font-style:normal;width:30px;height:30px;border-radius:9px;background:var(--alt);display:grid;place-items:center;flex:none}
-.aw small{display:block;color:var(--mut);font-size:12px}.aw b{display:block;font-size:14px}
+.aw small{display:block;color:var(--mut);font-size:12px}.aw em{display:none}.sec.ov{display:none}.aw b{display:block;font-size:14px}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tile{padding:10px 6px;text-align:center}
 .tile small{display:block;font-size:11px;color:var(--mut);letter-spacing:.6px}.tile b{display:block;font:600 20px 'DM Mono',ui-monospace,monospace}
@@ -171,11 +171,19 @@ a{color:inherit;text-decoration:none}
 .wide .col-l,.wide .col-m,.wide .col-r,.wide .pl,.wide .pr{display:grid;gap:12px;min-width:0}
 .wide .col-r,.wide .pr{align-self:stretch;contain:size;grid-template-rows:auto minmax(0,1fr)}
 .wide .col-r>.card,.wide .pr>.card{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.wide .race.rp{display:none}.wide .race.rw{display:flex}
+.wide .col-l>.two{grid-template-columns:1fr;gap:0;background:var(--s);border:1px solid var(--line);border-radius:14px;overflow:hidden;align-content:space-evenly}
+.wide .col-l>.two>.aw{border:0;border-radius:0;padding:8px 12px}
+.wide .col-l>.two>.aw+.aw{border-top:1px solid var(--line)}
+.wide .aw i{width:26px;height:26px;font-size:14px}
+.wide .aw>div{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "w v";column-gap:12px;align-items:center}
+.wide .aw small{grid-area:l;color:var(--ink,inherit);font-weight:600;font-size:12.5px}
+.wide .aw b.ell{grid-area:v;font-size:13px;text-align:right;white-space:normal;overflow:visible;text-overflow:clip;max-width:170px;line-height:1.3}
+.wide .aw em{grid-area:w;display:block;font-style:normal;font-size:11px;line-height:1.3;color:var(--mut)}
+.wide .race.rp{display:none}
+.wide .sec.ov{display:flex}.wide .race.rw{display:flex}
 .wide .race.rw svg{max-width:520px;margin:auto}
-.wide .col-l,.wide .col-m{align-self:stretch}.wide .col-l{grid-template-rows:auto 1fr auto}
+.wide .col-l,.wide .col-m{align-self:stretch}.wide .col-l{grid-template-rows:auto auto 1fr auto}
 .wide .col-m{grid-template-rows:auto minmax(0,1fr)}
-.wide .col-l>.two{align-content:stretch;grid-auto-rows:1fr}
 .wide .race.rw{flex-direction:column;justify-content:center}
 }
 .col-l,.col-m,.col-r,.pl,.pr{display:contents}
@@ -325,7 +333,7 @@ const LABEL_ALL = 8;
 
 /** Phone size, or the wide-screen size (a wider canvas so text stays small and more players get labels). */
 const RACE_PHONE = { w: 340, h: 300, r: 96, edge: 3, name: 7, cls: "rp" };
-const RACE_WIDE = { w: 520, h: 430, r: 112, edge: 5, name: 9, cls: "rw" };
+const RACE_WIDE = { w: 520, h: 580, r: 112, edge: 5, name: 9, cls: "rw" };
 
 function raceChart(s: Stats, c: Copy, g: string, size = RACE_PHONE): string {
   const n = s.games.length;
@@ -475,26 +483,29 @@ function hero(label: string, name: string, cents: number, g: string, extra: stri
 }
 
 /** Award winners in a tile: one name, or the first plus how many more ("Dylan +2"), so the number always fits. */
-const tieName = (xs: string[]) => (xs.length > 1 ? `${xs[0]} +${xs.length - 1}` : (xs[0] ?? ""));
-const names = (xs: string[]) => esc(tieName(xs));
 
 function awardsRow(cx: Ctx, s: Stats): string {
   if (s.totals.games < 2) return "";
   const { c, g } = cx;
   const a = s.awards;
-  const tile = (icon: string, label: string, value: string, extra = "") =>
-    `<div class="card aw${extra}"><i aria-hidden="true">${icon}</i><div><small>${esc(label)}</small><b class="ell">${value}</b></div></div>`;
+  // Ties: spell every name out.
+  const tieName = (xs: string[]) => xs.join(cx.lang === "zh" ? "、" : ", ");
+  const names = (xs: string[]) => esc(tieName(xs));
+  const tile = (icon: string, label: string, value: string, why: string, extra = "") =>
+    `<div class="card aw${extra}"><i aria-hidden="true">${icon}</i><div><small>${esc(label)}</small><b class="ell">${value}</b><em>${esc(why)}</em></div></div>`;
+  // Comeback: show where the climb started (season low) and where they are now.
+  const cb = a.comeback && a.comeback.keys.length === 1 && s.players.find((p) => p.key === a.comeback!.keys[0]);
   const tiles = [
-    a.hotStreak && tile("🔥", c.hot, esc(c.hotv(tieName(a.hotStreak.names), a.hotStreak.count))),
-    a.coldStreak && tile("🧊", c.cold, esc(c.coldv(tieName(a.coldStreak.names), a.coldStreak.count))),
-    a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} ${compact(a.biggestNight.cents, g)}`),
-    a.worstNight && tile("💀", c.worst1, `${names(a.worstNight.names)} ${compact(a.worstNight.cents, g)}`),
-    a.rollercoaster && tile("🎢", c.roller, `${names(a.rollercoaster.names)} ${compact(a.rollercoaster.cents, g, false)}`, " xt"),
-    a.comeback && tile("🚀", c.comeback, `${names(a.comeback.names)} ${compact(a.comeback.cents, g)}`, " xt"),
-    a.atm && tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight.toFixed(1))}`), " xt"),
-    a.rebuyKing && tile("🐳", c.rebuy, `${names(a.rebuyKing.names)} ×${a.rebuyKing.count}`, " xt"),
-    a.wildestNight && tile("🎰", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`), " xt"),
-    a.nightWinner && tile("🚜", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`), " xt"),
+    a.hotStreak && tile("🔥", c.hot, esc(c.hotv(tieName(a.hotStreak.names), a.hotStreak.count)), c.why.hot),
+    a.coldStreak && tile("🧊", c.cold, esc(c.coldv(tieName(a.coldStreak.names), a.coldStreak.count)), c.why.cold),
+    a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} ${compact(a.biggestNight.cents, g)}`, c.why.big),
+    a.worstNight && tile("💀", c.worst1, `${names(a.worstNight.names)} ${compact(a.worstNight.cents, g)}`, c.why.worst),
+    a.rollercoaster && tile("🎢", c.roller, `${names(a.rollercoaster.names)} ${compact(a.rollercoaster.cents, g, false)}`, c.why.roller, " xt"),
+    a.comeback && tile("🚀", c.comeback, `${names(a.comeback.names)} ${cb ? `${compact(cb.netCents - a.comeback.cents, g)} → ${compact(cb.netCents, g)}` : compact(a.comeback.cents, g)}`, c.why.comeback, " xt"),
+    a.atm && tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight.toFixed(1))}`), c.why.atm, " xt"),
+    a.rebuyKing && tile("🐳", c.rebuy, `${names(a.rebuyKing.names)} · ${esc(c.rebuyv(a.rebuyKing.count))}`, c.why.rebuy, " xt"),
+    a.wildestNight && tile("🎰", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`), c.why.wild, " xt"),
+    a.nightWinner && tile("🚜", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`), c.why.nw, " xt"),
   ].filter(Boolean);
   return tiles.length ? `<div class="two">${tiles.join("")}</div>` : "";
 }
@@ -526,7 +537,8 @@ function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: Stats
     return top + `<div class="body">${body}</div>`;
   }
   const lead = s.players[0]!;
-  let left = hero(c.leader, lead.name, lead.netCents, g, spark(lead.cumulative.filter((v): v is number => v !== null), 300, 38));
+  let left = `<div class="sec ov"><h3>${esc(c.overview)}</h3><span>${esc(s.season.name)}</span></div>`;
+  left += hero(c.leader, lead.name, lead.netCents, g, spark(lead.cumulative.filter((v): v is number => v !== null), 300, 38));
   left += awardsRow(cx, s);
   const tileNum = (v: string) => `<b${Array.from(v).length > 6 ? ' class="sm"' : ""}>${esc(v)}</b>`;
   const perNight = Math.round(s.totals.movedCents / s.totals.games / 100) * 100;

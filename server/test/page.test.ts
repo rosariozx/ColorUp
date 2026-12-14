@@ -68,16 +68,16 @@ describe("GET /s/:slug overview", () => {
     expect(h).toContain("2 losses · Leo");
     expect(h).toContain("Worst night");
     expect(h).toContain("Marcus -$30<");
-    expect(h).not.toContain("Most buy-ins");
+    expect(h).not.toContain("<small>Most buy-ins</small>");
     // Pairs: hot beside cold, biggest beside worst.
-    // A tie shows the first name and how many more, never a cut-off list.
+    // A tie spells out every name.
     const tie = await mk("pg-tie");
     await seed(tie.id, [
       game(1, "2027-02-01T12:00:00.000Z", [["Ann", 300], ["Bo", -100], ["Cy", -100], ["Di", -100]]),
       game(2, "2027-02-08T12:00:00.000Z", [["Ann", 300], ["Bo", -100], ["Cy", -100], ["Di", -100]]),
     ]);
     const th = await (await page("/s/pg-tie?season=2027&lang=en")).text();
-    expect(th).toContain("2 losses · Bo +2");
+    expect(th).toContain("2 losses · Bo, Cy, Di");
     expect(ordered(h, "two", ["Hot streak", "Cold streak", "Biggest night", "Worst night"])).toBe(true);
     expect(h).toContain("The race");
     expect(ordered(h, "Standings", ["Alice", "Sam", "Priya", "Nina", "Marcus", "Leo"])).toBe(true);
@@ -296,16 +296,20 @@ describe("GET /s/:slug?p=", () => {
     expect(h).toMatch(/<i[^>]*>🚀<\/i><div><small>Comeback/);
     expect(h).toMatch(/<i[^>]*>🎰<\/i><div><small>Wildest night/);
     expect(h).not.toMatch(/📈|🌪/);
-    expect(h).toMatch(/ATM<\/small>.*? · \d+\.\d a night/);
+    expect(h).toMatch(/ATM<\/small>.*? · \d+\.\d buy-ins\/night/);
+    // Every tile carries a one-line explanation; ties spell out every name.
+    expect(h).toContain("<em>Most buy-ins per night on average (3+ games)</em>");
+    expect(h).not.toMatch(/<b class="ell">[^<]* \+\d+ /);
     const zh = await (await page("/s/pg-wide?season=2027&lang=zh")).text();
-    expect(zh).toMatch(/每晚 \d+\.\d 次/);
+    expect(zh).toMatch(/每晚买入 \d+\.\d 次/);
+    expect(zh).toContain('<div class="sec ov"><h3>赛季概览</h3>');
     for (const l of ["过山车", "逆袭", "提款机", "氪金大佬", "最疯一晚", "收割机"]) expect(zh).toContain(`<small>${l}</small>`);
     const app = await (await page("/s/pg-wide?season=2027&lang=en&app=1")).text();
     expect(app).toContain('<main class="page">');
     expect(app).not.toContain('page wide');
     // A wider-canvas chart for wide screens (small text, more labels); never in the app.
     expect(h).toContain('class="card race rp"');
-    expect(h).toMatch(/class="card race rw"[^>]*><svg viewBox="0 0 520 430"/);
+    expect(h).toMatch(/class="card race rw"[^>]*><svg viewBox="0 0 520 580"/);
     expect(app).not.toContain('race rw');
   });
   it("wide player page: two columns, games list in the right one, off in the app viewer", async () => {
