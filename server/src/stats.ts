@@ -41,7 +41,6 @@ export interface Stats {
     /** Biggest single-night loss; cents is negative. */
     worstNight: { names: string[]; keys: string[]; cents: number } | null;
     /** Widest best-to-worst swing (players with at least 3 games). */
-    rollercoaster: { names: string[]; keys: string[]; cents: number } | null;
     /** Biggest climb from a season low below zero to the current net. */
     /** Most buy-ins per night (players with at least 3 games); perNight has 1 decimal. */
     atm: { names: string[]; keys: string[]; perNight: number } | null;
@@ -241,7 +240,6 @@ export function computeStats(
     2,
   );
   const ouch = top(players, (p) => -p.worstCents);
-  const coaster = top(players, (p) => (p.games >= 3 ? p.bestCents - p.worstCents : 0));
   const atm = top(players, (p) => (p.games >= 3 ? Math.round((p.buyIns / p.games) * 10) / 10 : 0), 0.1);
   const rebuy = top(players, (p) => p.buyIns);
   let wild: { date: string; buyIns: number; players: number } | null = null;
@@ -277,7 +275,6 @@ export function computeStats(
       biggestNight: night && { names: night.names, keys: night.keys, cents: night.value },
       coldStreak: cold && { names: cold.names, keys: cold.keys, count: cold.value },
       worstNight: ouch && { names: ouch.names, keys: ouch.keys, cents: -ouch.value },
-      rollercoaster: coaster && { names: coaster.names, keys: coaster.keys, cents: coaster.value },
       atm: atm && { names: atm.names, keys: atm.keys, perNight: atm.value },
       rebuyKing: rebuy && { names: rebuy.names, keys: rebuy.keys, count: rebuy.value },
       wildestNight: wild,

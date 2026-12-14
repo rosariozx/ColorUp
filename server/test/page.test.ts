@@ -292,7 +292,7 @@ describe("GET /s/:slug?p=", () => {
     expect(ordered(h, '<div class="body cols">', ['class="col-l"', 'class="col-m"', 'class="col-r"'])).toBe(true);
     expect(h).toContain("@media (min-width:1100px)");
     expect(h).toContain(".wide .col-r>.card,.wide .pr>.card{overflow-y:auto");
-    const en = ["Rollercoaster", "ATM", "Whale", "Wildest night", "Harvester"];
+    const en = ["ATM", "Whale", "Wildest night", "Harvester"];
     for (const l of en) expect(h).toMatch(new RegExp(`class="card aw xt"><i[^>]*>[^<]*</i><div><small>${l}</small>`));
     expect(h).not.toContain("Comeback");
     // Wildest night: the night with the most buy-ins, and how many people played.
@@ -306,13 +306,13 @@ describe("GET /s/:slug?p=", () => {
     const zh = await (await page("/s/pg-wide?season=2027&lang=zh")).text();
     expect(zh).toMatch(/每晚买入 \d+\.\d 次/);
     expect(zh).toContain('<div class="sec ov"><h3>赛季概览</h3>');
-    for (const l of ["过山车", "提款机", "氪金大佬", "最疯一晚", "收割机"]) expect(zh).toContain(`<small>${l}</small>`);
+    for (const l of ["提款机", "氪金大佬", "最疯一晚", "收割机"]) expect(zh).toContain(`<small>${l}</small>`);
     const app = await (await page("/s/pg-wide?season=2027&lang=en&app=1")).text();
     expect(app).toContain('<main class="page">');
     expect(app).not.toContain('page wide');
     // A wider-canvas chart for wide screens (small text, more labels); never in the app.
     expect(h).toContain('class="card race rp"');
-    expect(h).toMatch(/class="card race rw"[^>]*><svg viewBox="0 0 600 560"/);
+    expect(h).toMatch(/class="card race rw"[^>]*><svg viewBox="0 0 600 590"/);
     expect(app).not.toContain('race rw');
   });
   it("wide player page: two columns, games list in the right one, off in the app viewer", async () => {

@@ -173,8 +173,8 @@ a{color:inherit;text-decoration:none}
 .wide .col-l,.wide .col-m,.wide .col-r,.wide .pl,.wide .pr{display:grid;gap:12px;min-width:0}
 .wide .col-r,.wide .pr{align-self:stretch;contain:size;grid-template-rows:auto minmax(0,1fr)}
 .wide .col-r>.card,.wide .pr>.card{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.wide .col-l>.two{grid-template-columns:1fr;gap:0;background:var(--s);border:1px solid var(--line);border-radius:14px;overflow:hidden;align-content:space-evenly}
-.wide .col-l>.two>.aw{border:0;border-radius:0;padding:7.5px 12px}
+.wide .col-l>.two{grid-template-columns:1fr;grid-auto-rows:1fr;gap:0;background:var(--s);border:1px solid var(--line);border-radius:14px;overflow:hidden;align-content:space-evenly}
+.wide .col-l>.two>.aw{border:0;border-radius:0;padding:5px 12px}
 .wide .col-l>.two>.aw+.aw{border-top:1px solid var(--line)}
 .wide .aw i{width:26px;height:26px;font-size:14px}
 .wide .aw>div{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "w v";column-gap:12px;align-items:center}
@@ -337,7 +337,7 @@ const LABEL_ALL = 8;
 
 /** Phone size, or the wide-screen size (a wider canvas so text stays small and more players get labels). */
 const RACE_PHONE = { w: 340, h: 300, r: 96, edge: 3, name: 7, cls: "rp" };
-const RACE_WIDE = { w: 600, h: 560, r: 128, edge: 5, name: 11, cls: "rw" };
+const RACE_WIDE = { w: 600, h: 590, r: 128, edge: 5, name: 11, cls: "rw" };
 
 function raceChart(s: Stats, c: Copy, g: string, size = RACE_PHONE): string {
   const n = s.games.length;
@@ -502,7 +502,6 @@ function awardsRow(cx: Ctx, s: Stats): string {
     a.coldStreak && tile("🧊", c.cold, esc(c.coldv(tieName(a.coldStreak.names), a.coldStreak.count)), c.why.cold),
     a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} · ${compact(a.biggestNight.cents, g)}`, c.why.big),
     a.worstNight && tile("💀", c.worst1, `${names(a.worstNight.names)} · ${compact(a.worstNight.cents, g)}`, c.why.worst),
-    a.rollercoaster && tile("🎢", c.roller, `${names(a.rollercoaster.names)} · ${compact(a.rollercoaster.cents, g, false)}`, c.why.roller, " xt"),
     a.atm && tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight.toFixed(1))}`), c.why.atm, " xt"),
     a.rebuyKing && tile("🐳", c.rebuy, `${names(a.rebuyKing.names)} · ${esc(c.rebuyv(a.rebuyKing.count))}`, c.why.rebuy, " xt"),
     a.wildestNight && tile("🎰", c.wild, esc(`${c.day(a.wildestNight.date)} · ${c.rebuyv(a.wildestNight.buyIns)} · ${c.np(a.wildestNight.players)}`), c.why.wild, " xt"),
@@ -639,7 +638,6 @@ function localise(s: Stats, c: Copy): Stats {
       biggestNight: award(s.awards.biggestNight),
       coldStreak: award(s.awards.coldStreak),
       worstNight: award(s.awards.worstNight),
-      rollercoaster: award(s.awards.rollercoaster),
       atm: award(s.awards.atm),
       rebuyKing: award(s.awards.rebuyKing),
       wildestNight: s.awards.wildestNight,

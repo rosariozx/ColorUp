@@ -15,7 +15,6 @@ export interface Copy {
   cold: string;
   coldv: (name: string, n: number) => string;
   worst1: string;
-  roller: string;
   atm: string;
   atmv: (n: string) => string;
   rebuy: string;
@@ -24,7 +23,7 @@ export interface Copy {
   nwv: (n: number) => string;
   rebuyv: (n: number) => string;
   /** One-line explanation under each fun-fact tile (wide screens). */
-  why: { hot: string; cold: string; big: string; worst: string; roller: string; atm: string; rebuy: string; wild: string; nw: string };
+  why: { hot: string; cold: string; big: string; worst: string; atm: string; rebuy: string; wild: string; nw: string };
   overview: string;
   games: string;
   since: (d: string) => string;
@@ -86,7 +85,6 @@ export const T: Record<Lang, Copy> = {
     cold: "Cold streak",
     coldv: (n, c) => `${n} · ${c} ${Number(c) === 1 ? "loss" : "losses"}`,
     worst1: "Worst night",
-    roller: "Rollercoaster",
     atm: "ATM",
     atmv: (n) => `${n} buy-ins/night`,
     rebuy: "Whale",
@@ -99,7 +97,6 @@ export const T: Record<Lang, Copy> = {
       cold: "Nights in a row lost, still going",
       big: "Most won in a single night",
       worst: "Most lost in a single night",
-      roller: "Biggest gap between best and worst night (3+ games)",
       atm: "Most buy-ins per night on average (3+ games)",
       rebuy: "Most buy-ins over the whole season",
       wild: "The night with the most buy-ins at the table",
@@ -160,7 +157,6 @@ export const T: Record<Lang, Copy> = {
     cold: "连败中",
     coldv: (n, c) => `${n} · ${c} 连败`,
     worst1: "单晚最惨",
-    roller: "过山车",
     atm: "提款机",
     atmv: (n) => `每晚买入 ${n} 次`,
     rebuy: "氪金大佬",
@@ -173,7 +169,6 @@ export const T: Record<Lang, Copy> = {
       cold: "当前连续输钱的局数",
       big: "单晚赢得最多",
       worst: "单晚输得最多",
-      roller: "最好一晚与最差一晚相差最大（3 局以上）",
       atm: "平均每晚买入次数最多（3 局以上）",
       rebuy: "整个赛季买入次数最多",
       wild: "全场买入次数最多的一晚",

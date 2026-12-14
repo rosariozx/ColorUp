@@ -58,7 +58,6 @@ describe("computeStats fixture", () => {
       biggestNight: { names: ["Alice"], keys: ["alice"], cents: 4000 },
       coldStreak: { names: ["Leo"], keys: ["leo"], count: 2 },
       worstNight: { names: ["Marcus"], keys: ["marcus"], cents: -3000 },
-      rollercoaster: { names: ["Alice"], keys: ["alice"], cents: 6000 },
       atm: { names: ["Marcus"], keys: ["marcus"], perNight: 2.2 },
       rebuyKing: { names: ["Marcus"], keys: ["marcus"], count: 24 },
       wildestNight: { date: "2027-01-03", buyIns: 11, players: 5 },
@@ -113,8 +112,7 @@ describe("computeStats rules", () => {
     for (const gm of games) for (const p of gm.players) if (p.name === "D") p.buyInCount = 9;
     const s = calc(games);
     expect(s.players.map((p) => p.name)).toEqual(["B", "A", "D", "C"]);
-    // D has only 2 games: ignored by rollercoaster and atm, but still the rebuy king.
-    expect(s.awards.rollercoaster).toEqual({ names: ["C"], keys: ["c"], cents: 2700 });
+    // D has only 2 games: ignored by atm, but still the rebuy king.
     expect(s.awards.atm).toEqual({ names: ["B", "A", "C"], keys: ["b", "a", "c"], perNight: 1 });
     expect(s.awards.rebuyKing).toEqual({ names: ["D"], keys: ["d"], count: 18 });
     // Night 1 is a tie for top: both count. Night 2 B, night 3 D, night 4 A.
