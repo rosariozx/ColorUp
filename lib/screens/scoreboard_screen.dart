@@ -187,8 +187,8 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
     return true;
   }
 
-  void _toast(String msg) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(msg)));
+  void _toast(String msg) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
   Future<void> _openExternal(Uri uri) async {
     bool ok = false;
@@ -221,75 +221,88 @@ class _ScoreboardScreenState extends ConsumerState<ScoreboardScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations t = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title),
-        actions: <Widget>[
-          Builder(
-            builder: (BuildContext ctx) => IconButton(
-              key: const ValueKey<String>('viewer-share'),
-              tooltip: t.groupShare,
-              icon: const Icon(Icons.ios_share),
-              onPressed: () => ref
-                  .read(textSharerProvider)(widget.shareUrl, _originOf(ctx)),
-            ),
-          ),
-          PopupMenuButton<_MenuAction>(
-            key: const ValueKey<String>('viewer-menu'),
-            onSelected: _onMenu,
-            itemBuilder: (_) => <PopupMenuEntry<_MenuAction>>[
-              PopupMenuItem<_MenuAction>(
-                  value: _MenuAction.refresh,
-                  child: Text(t.groupViewerRefresh)),
-              PopupMenuItem<_MenuAction>(
-                  value: _MenuAction.copyLink,
-                  child: Text(t.groupViewerCopyLink)),
-              PopupMenuItem<_MenuAction>(
-                  value: _MenuAction.openInBrowser,
-                  child: Text(t.groupViewerOpenInBrowser)),
-            ],
-          ),
-        ],
+    // Back (app bar arrow, Android back, iOS edge swipe) steps back through
+    // the scoreboard's pages first; it closes the viewer only from the root.
+    return ValueListenableBuilder<bool>(
+      valueListenable: _view.canGoBack,
+      builder: (BuildContext context, bool webBack, Widget? child) =>
+          PopScope<Object?>(
+        canPop: !webBack,
+        onPopInvokedWithResult: (bool didPop, Object? _) {
+          if (!didPop) _view.goBack();
+        },
+        child: child!,
       ),
-      body: Stack(
-        children: <Widget>[
-          Positioned.fill(child: _view.build()),
-          if (_error)
-            Positioned.fill(
-              child: ColoredBox(
-                color: theme.scaffoldBackgroundColor,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(t.groupViewerErrorTitle,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleMedium),
-                        const SizedBox(height: 6),
-                        InfoText(_failure ?? t.groupViewerErrorBody),
-                        const SizedBox(height: 16),
-                        PillButton(
-                          label: t.groupViewerRetry,
-                          kind: PillKind.filled,
-                          onPressed: _reload,
-                        ),
-                      ],
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.title),
+          actions: <Widget>[
+            Builder(
+              builder: (BuildContext ctx) => IconButton(
+                key: const ValueKey<String>('viewer-share'),
+                tooltip: t.groupShare,
+                icon: const Icon(Icons.ios_share),
+                onPressed: () => ref.read(textSharerProvider)(
+                    widget.shareUrl, _originOf(ctx)),
+              ),
+            ),
+            PopupMenuButton<_MenuAction>(
+              key: const ValueKey<String>('viewer-menu'),
+              onSelected: _onMenu,
+              itemBuilder: (_) => <PopupMenuEntry<_MenuAction>>[
+                PopupMenuItem<_MenuAction>(
+                    value: _MenuAction.refresh,
+                    child: Text(t.groupViewerRefresh)),
+                PopupMenuItem<_MenuAction>(
+                    value: _MenuAction.copyLink,
+                    child: Text(t.groupViewerCopyLink)),
+                PopupMenuItem<_MenuAction>(
+                    value: _MenuAction.openInBrowser,
+                    child: Text(t.groupViewerOpenInBrowser)),
+              ],
+            ),
+          ],
+        ),
+        body: Stack(
+          children: <Widget>[
+            Positioned.fill(child: _view.build()),
+            if (_error)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: theme.scaffoldBackgroundColor,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(t.groupViewerErrorTitle,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleMedium),
+                          const SizedBox(height: 6),
+                          InfoText(_failure ?? t.groupViewerErrorBody),
+                          const SizedBox(height: 16),
+                          PillButton(
+                            label: t.groupViewerRetry,
+                            kind: PillKind.filled,
+                            onPressed: _reload,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
+              )
+            else if (_loading)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: LinearProgressIndicator(
+                    value: _progress.clamp(5, 100) / 100, minHeight: 2),
               ),
-            )
-          else if (_loading)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: LinearProgressIndicator(
-                  value: _progress.clamp(5, 100) / 100, minHeight: 2),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

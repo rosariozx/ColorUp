@@ -10,6 +10,13 @@ class FakeScoreboardWebView implements ScoreboardWebView {
   final ValueChanged<Uri?> onPageFinished;
   final bool Function(Uri uri, bool isMainFrame) allowNavigation;
   final List<Uri> loads = <Uri>[];
+  int backs = 0;
+
+  @override
+  final ValueNotifier<bool> canGoBack = ValueNotifier<bool>(false);
+
+  @override
+  Future<void> goBack() async => backs++;
 
   FakeScoreboardWebView({
     required this.onProgress,
@@ -20,7 +27,8 @@ class FakeScoreboardWebView implements ScoreboardWebView {
   });
 
   @override
-  Widget build() => const SizedBox.expand(key: ValueKey<String>('fake-webview'));
+  Widget build() =>
+      const SizedBox.expand(key: ValueKey<String>('fake-webview'));
 
   @override
   Future<void> load(Uri uri) async => loads.add(uri);

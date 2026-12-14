@@ -410,4 +410,47 @@ void main() {
     expect(find.text('Nope.'), findsNothing);
     expect(find.text('Check your internet connection.'), findsOneWidget);
   });
+
+  testWidgets(
+      'back steps through the scoreboard pages first, closes only at the root',
+      (tester) async {
+    final _Env env = _Env(<Uri?>[Uri.parse(_share)]);
+    await tester.pumpWidget(ProviderScope(
+      overrides: <Override>[
+        scoreboardWebViewProvider.overrideWithValue(env.views.create),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () => Navigator.of(ctx).push(MaterialPageRoute<void>(
+                builder: (_) => ScoreboardScreen(
+                    title: 'Arrowfest',
+                    loadUrl: env.loadUrl,
+                    shareUrl: _share))),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final view = env.views.last;
+    // On a player page (history to go back to): back goes back a page.
+    view.canGoBack.value = true;
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(view.backs, 1);
+    expect(find.text('Arrowfest'), findsOneWidget);
+    // Back on the overview: back closes the viewer.
+    view.canGoBack.value = false;
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(view.backs, 1);
+    expect(find.text('open'), findsOneWidget);
+  });
 }
