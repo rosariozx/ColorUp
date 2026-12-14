@@ -497,19 +497,16 @@ function awardsRow(cx: Ctx, s: Stats): string {
   const names = (xs: string[]) => esc(tieName(xs));
   const tile = (icon: string, label: string, value: string, why: string, extra = "") =>
     `<div class="card aw${extra}"><i aria-hidden="true">${icon}</i><div><small>${esc(label)}</small><b class="ell">${value}</b><em>${esc(why)}</em></div></div>`;
-  // Comeback: show where the climb started (season low) and where they are now.
-  const cb = a.comeback && a.comeback.keys.length === 1 && s.players.find((p) => p.key === a.comeback!.keys[0]);
   const tiles = [
     a.hotStreak && tile("🔥", c.hot, esc(c.hotv(tieName(a.hotStreak.names), a.hotStreak.count)), c.why.hot),
     a.coldStreak && tile("🧊", c.cold, esc(c.coldv(tieName(a.coldStreak.names), a.coldStreak.count)), c.why.cold),
-    a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} ${compact(a.biggestNight.cents, g)}`, c.why.big),
-    a.worstNight && tile("💀", c.worst1, `${names(a.worstNight.names)} ${compact(a.worstNight.cents, g)}`, c.why.worst),
-    a.rollercoaster && tile("🎢", c.roller, `${names(a.rollercoaster.names)} ${compact(a.rollercoaster.cents, g, false)}`, c.why.roller, " xt"),
-    a.comeback && tile("🚀", c.comeback, `${names(a.comeback.names)} ${cb ? `<span style="white-space:nowrap">${compact(cb.netCents - a.comeback.cents, g)} → ${compact(cb.netCents, g)}</span>` : compact(a.comeback.cents, g)}`, c.why.comeback, " xt"),
+    a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} · ${compact(a.biggestNight.cents, g)}`, c.why.big),
+    a.worstNight && tile("💀", c.worst1, `${names(a.worstNight.names)} · ${compact(a.worstNight.cents, g)}`, c.why.worst),
+    a.rollercoaster && tile("🎢", c.roller, `${names(a.rollercoaster.names)} · ${compact(a.rollercoaster.cents, g, false)}`, c.why.roller, " xt"),
     a.atm && tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight.toFixed(1))}`), c.why.atm, " xt"),
     a.rebuyKing && tile("🐳", c.rebuy, `${names(a.rebuyKing.names)} · ${esc(c.rebuyv(a.rebuyKing.count))}`, c.why.rebuy, " xt"),
-    a.wildestNight && tile("🎰", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`), c.why.wild, " xt"),
-    a.nightWinner && tile("🚜", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`), c.why.nw, " xt"),
+    a.wildestNight && tile("🎰", c.wild, esc(`${c.day(a.wildestNight.date)} · ${c.rebuyv(a.wildestNight.buyIns)} · ${c.np(a.wildestNight.players)}`), c.why.wild, " xt"),
+    a.nightWinner && tile("🚜", c.nw, esc(`${tieName(a.nightWinner.names)} · ${c.nwv(a.nightWinner.count)}`), c.why.nw, " xt"),
   ].filter(Boolean);
   return tiles.length ? `<div class="two">${tiles.join("")}</div>` : "";
 }
@@ -643,7 +640,6 @@ function localise(s: Stats, c: Copy): Stats {
       coldStreak: award(s.awards.coldStreak),
       worstNight: award(s.awards.worstNight),
       rollercoaster: award(s.awards.rollercoaster),
-      comeback: award(s.awards.comeback),
       atm: award(s.awards.atm),
       rebuyKing: award(s.awards.rebuyKing),
       wildestNight: s.awards.wildestNight,

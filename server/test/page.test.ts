@@ -62,12 +62,12 @@ describe("GET /s/:slug overview", () => {
     expect(h).toContain("Season leader");
     expect(h).toMatch(/class="m">\+\$128\.00</);
     expect(h).toContain("Hot streak");
-    expect(h).toContain("2 wins · Alice");
-    expect(h).toContain("Alice +$40<");
+    expect(h).toContain("Alice · 2 wins");
+    expect(h).toContain("Alice · +$40<");
     expect(h).toContain("Cold streak");
-    expect(h).toContain("2 losses · Leo");
+    expect(h).toContain("Leo · 2 losses");
     expect(h).toContain("Worst night");
-    expect(h).toContain("Marcus -$30<");
+    expect(h).toContain("Marcus · -$30<");
     expect(h).not.toContain("<small>Most buy-ins</small>");
     // Pairs: hot beside cold, biggest beside worst.
     // A tie spells out every name.
@@ -77,7 +77,7 @@ describe("GET /s/:slug overview", () => {
       game(2, "2027-02-08T12:00:00.000Z", [["Ann", 300], ["Bo", -100], ["Cy", -100], ["Di", -100]]),
     ]);
     const th = await (await page("/s/pg-tie?season=2027&lang=en")).text();
-    expect(th).toContain("2 losses · Bo, Cy, Di");
+    expect(th).toContain("Bo, Cy, Di · 2 losses");
     expect(ordered(h, "two", ["Hot streak", "Cold streak", "Biggest night", "Worst night"])).toBe(true);
     expect(h).toContain("The race");
     expect(ordered(h, "Standings", ["Alice", "Sam", "Priya", "Nina", "Marcus", "Leo"])).toBe(true);
@@ -292,9 +292,11 @@ describe("GET /s/:slug?p=", () => {
     expect(ordered(h, '<div class="body cols">', ['class="col-l"', 'class="col-m"', 'class="col-r"'])).toBe(true);
     expect(h).toContain("@media (min-width:1100px)");
     expect(h).toContain(".wide .col-r>.card,.wide .pr>.card{overflow-y:auto");
-    const en = ["Rollercoaster", "Comeback", "ATM", "Whale", "Wildest night", "Harvester"];
+    const en = ["Rollercoaster", "ATM", "Whale", "Wildest night", "Harvester"];
     for (const l of en) expect(h).toMatch(new RegExp(`class="card aw xt"><i[^>]*>[^<]*</i><div><small>${l}</small>`));
-    expect(h).toMatch(/<i[^>]*>🚀<\/i><div><small>Comeback/);
+    expect(h).not.toContain("Comeback");
+    // Wildest night: the night with the most buy-ins, and how many people played.
+    expect(h).toMatch(/Wildest night<\/small><b class="ell">[^<]* · \d+ buy-ins · \d+ players<\/b>/);
     expect(h).toMatch(/<i[^>]*>🎰<\/i><div><small>Wildest night/);
     expect(h).not.toMatch(/📈|🌪/);
     expect(h).toMatch(/ATM<\/small>.*? · \d+\.\d buy-ins\/night/);
@@ -304,7 +306,7 @@ describe("GET /s/:slug?p=", () => {
     const zh = await (await page("/s/pg-wide?season=2027&lang=zh")).text();
     expect(zh).toMatch(/每晚买入 \d+\.\d 次/);
     expect(zh).toContain('<div class="sec ov"><h3>赛季概览</h3>');
-    for (const l of ["过山车", "逆袭", "提款机", "氪金大佬", "最疯一晚", "收割机"]) expect(zh).toContain(`<small>${l}</small>`);
+    for (const l of ["过山车", "提款机", "氪金大佬", "最疯一晚", "收割机"]) expect(zh).toContain(`<small>${l}</small>`);
     const app = await (await page("/s/pg-wide?season=2027&lang=en&app=1")).text();
     expect(app).toContain('<main class="page">');
     expect(app).not.toContain('page wide');
@@ -569,8 +571,8 @@ describe("English counts", () => {
     const en = T.en;
     expect(en.ng(1)).toBe("1 game");
     expect(en.ng(2)).toBe("2 games");
-    expect(en.hotv("KK", 1)).toBe("1 win · KK");
-    expect(en.hotv("KK", 3)).toBe("3 wins · KK");
+    expect(en.hotv("KK", 1)).toBe("KK · 1 win");
+    expect(en.hotv("KK", 3)).toBe("KK · 3 wins");
     expect(en.np(1)).toBe("1 player");
     expect(en.rankline(1, 1)).toBe("#1 this season · 1 game");
     expect(en.allSub(1, 1)).toBe("1 season · 1 game");

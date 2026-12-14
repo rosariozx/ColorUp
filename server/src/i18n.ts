@@ -16,7 +16,6 @@ export interface Copy {
   coldv: (name: string, n: number) => string;
   worst1: string;
   roller: string;
-  comeback: string;
   atm: string;
   atmv: (n: string) => string;
   rebuy: string;
@@ -25,7 +24,7 @@ export interface Copy {
   nwv: (n: number) => string;
   rebuyv: (n: number) => string;
   /** One-line explanation under each fun-fact tile (wide screens). */
-  why: { hot: string; cold: string; big: string; worst: string; roller: string; comeback: string; atm: string; rebuy: string; wild: string; nw: string };
+  why: { hot: string; cold: string; big: string; worst: string; roller: string; atm: string; rebuy: string; wild: string; nw: string };
   overview: string;
   games: string;
   since: (d: string) => string;
@@ -82,13 +81,12 @@ export const T: Record<Lang, Copy> = {
     title: (g) => `The ${g} season scoreboard`,
     leader: "Season leader",
     hot: "Hot streak",
-    hotv: (n, c) => `${pl(c, "win")} · ${n}`,
+    hotv: (n, c) => `${n} · ${pl(c, "win")}`,
     big: "Biggest night",
     cold: "Cold streak",
-    coldv: (n, c) => `${c} ${Number(c) === 1 ? "loss" : "losses"} · ${n}`,
+    coldv: (n, c) => `${n} · ${c} ${Number(c) === 1 ? "loss" : "losses"}`,
     worst1: "Worst night",
     roller: "Rollercoaster",
-    comeback: "Comeback",
     atm: "ATM",
     atmv: (n) => `${n} buy-ins/night`,
     rebuy: "Whale",
@@ -102,10 +100,9 @@ export const T: Record<Lang, Copy> = {
       big: "Most won in a single night",
       worst: "Most lost in a single night",
       roller: "Biggest gap between best and worst night (3+ games)",
-      comeback: "Biggest climb back from their season low",
       atm: "Most buy-ins per night on average (3+ games)",
       rebuy: "Most buy-ins over the whole season",
-      wild: "The night with the most money changing hands",
+      wild: "The night with the most buy-ins at the table",
       nw: "Most nights as that night's biggest winner",
     },
     overview: "Overview",
@@ -158,13 +155,12 @@ export const T: Record<Lang, Copy> = {
     title: (g) => `${g} 赛季记分板`,
     leader: "赛季领先",
     hot: "连胜中",
-    hotv: (n, c) => `${c} 连胜 · ${n}`,
+    hotv: (n, c) => `${n} · ${c} 连胜`,
     big: "单晚最多",
     cold: "连败中",
-    coldv: (n, c) => `${c} 连败 · ${n}`,
+    coldv: (n, c) => `${n} · ${c} 连败`,
     worst1: "单晚最惨",
     roller: "过山车",
-    comeback: "逆袭",
     atm: "提款机",
     atmv: (n) => `每晚买入 ${n} 次`,
     rebuy: "氪金大佬",
@@ -178,10 +174,9 @@ export const T: Record<Lang, Copy> = {
       big: "单晚赢得最多",
       worst: "单晚输得最多",
       roller: "最好一晚与最差一晚相差最大（3 局以上）",
-      comeback: "从赛季最低点回升最多",
       atm: "平均每晚买入次数最多（3 局以上）",
       rebuy: "整个赛季买入次数最多",
-      wild: "全场输赢总额最大的一晚",
+      wild: "全场买入次数最多的一晚",
       nw: "当晚赢得最多的次数最多",
     },
     overview: "赛季概览",
