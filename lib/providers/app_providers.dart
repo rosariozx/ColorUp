@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/group_settings.dart';
 import '../services/group_sync.dart';
 import '../services/embedded_server.dart';
+import '../services/native_http.dart';
 import '../services/network_info.dart';
 import '../services/room_defaults.dart';
 import '../services/room_repository.dart';
@@ -38,7 +39,7 @@ final groupSettingsProvider = Provider<GroupSettings>(
     (ref) => GroupSettings(ref.watch(sharedPreferencesProvider)));
 
 final httpClientProvider = Provider<http.Client>((ref) {
-  final c = http.Client();
+  final c = nativeHttpClient();
   ref.onDispose(c.close);
   return c;
 });
