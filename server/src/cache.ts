@@ -27,7 +27,7 @@ export async function cachedJson<T>(key: string, compute: () => Promise<T | null
 }
 
 /** Bump when the Stats shape changes, so a deploy never reads entries cached by older code. */
-export const STATS_SHAPE = 5;
+export const STATS_SHAPE = 6;
 
 export const statsCacheKey = (groupId: string, version: number, seasonId: string) =>
   `https://cache.internal/stats/s${STATS_SHAPE}/${groupId}/${version}/${encodeURIComponent(seasonId)}`;

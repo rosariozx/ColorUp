@@ -43,7 +43,6 @@ export interface Stats {
     /** Widest best-to-worst swing (players with at least 3 games). */
     /** Biggest climb from a season low below zero to the current net. */
     /** Most buy-ins per night (players with at least 3 games); perNight has 1 decimal. */
-    atm: { names: string[]; keys: string[]; perNight: number } | null;
     /** Most buy-ins in total. */
     rebuyKing: { names: string[]; keys: string[]; count: number } | null;
     /** The game where the most money changed hands. */
@@ -240,7 +239,6 @@ export function computeStats(
     2,
   );
   const ouch = top(players, (p) => -p.worstCents);
-  const atm = top(players, (p) => (p.games >= 3 ? Math.round((p.buyIns / p.games) * 10) / 10 : 0), 0.1);
   const rebuy = top(players, (p) => p.buyIns);
   let wild: { date: string; buyIns: number; players: number } | null = null;
   const wins = new Map<string, number>();
@@ -275,7 +273,6 @@ export function computeStats(
       biggestNight: night && { names: night.names, keys: night.keys, cents: night.value },
       coldStreak: cold && { names: cold.names, keys: cold.keys, count: cold.value },
       worstNight: ouch && { names: ouch.names, keys: ouch.keys, cents: -ouch.value },
-      atm: atm && { names: atm.names, keys: atm.keys, perNight: atm.value },
       rebuyKing: rebuy && { names: rebuy.names, keys: rebuy.keys, count: rebuy.value },
       wildestNight: wild,
       nightWinner: nightWin && { names: nightWin.names, keys: nightWin.keys, count: nightWin.value },

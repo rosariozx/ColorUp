@@ -284,7 +284,7 @@ describe("GET /s/:slug?p=", () => {
     expect(a).toContain("<small>连续</small>");
     expect(a).not.toContain("<small>连胜</small>");
   });
-  it("wide layout: three columns, six extra tiles, off in the app viewer", async () => {
+  it("wide layout: three columns, extra fact tiles, off in the app viewer", async () => {
     const k = await mk("pg-wide");
     await seed(k.id, [...earlierSeasons(), ...season2027()]);
     const h = await (await page("/s/pg-wide?season=2027&lang=en")).text();
@@ -292,21 +292,21 @@ describe("GET /s/:slug?p=", () => {
     expect(ordered(h, '<div class="body cols">', ['class="col-l"', 'class="col-m"', 'class="col-r"'])).toBe(true);
     expect(h).toContain("@media (min-width:1100px)");
     expect(h).toContain(".wide .col-r>.card,.wide .pr>.card{overflow-y:auto");
-    const en = ["ATM", "Whale", "Wildest night", "Harvester"];
+    const en = ["Whale", "Wildest night", "Harvester"];
     for (const l of en) expect(h).toMatch(new RegExp(`class="card aw xt"><i[^>]*>[^<]*</i><div><small>${l}</small>`));
     expect(h).not.toContain("Comeback");
     // Wildest night: the night with the most buy-ins, and how many people played.
     expect(h).toMatch(/Wildest night<\/small><b class="ell">[^<]* · \d+ buy-ins · \d+ players<\/b>/);
     expect(h).toMatch(/<i[^>]*>🎰<\/i><div><small>Wildest night/);
     expect(h).not.toMatch(/📈|🌪/);
-    expect(h).toMatch(/ATM<\/small>.*? · \d+\.\d buy-ins\/night/);
+    expect(h).not.toContain("ATM");
     // Every tile carries a one-line explanation; ties spell out every name.
-    expect(h).toContain("<em>Most buy-ins per night on average (3+ games)</em>");
+    expect(h).toContain("<em>Most buy-ins over the whole season</em>");
     expect(h).not.toMatch(/<b class="ell">[^<]* \+\d+ /);
     const zh = await (await page("/s/pg-wide?season=2027&lang=zh")).text();
-    expect(zh).toMatch(/每晚买入 \d+\.\d 次/);
+    expect(zh).not.toContain("提款机");
     expect(zh).toContain('<div class="sec ov"><h3>赛季概览</h3>');
-    for (const l of ["提款机", "氪金大佬", "最疯一晚", "收割机"]) expect(zh).toContain(`<small>${l}</small>`);
+    for (const l of ["氪金大佬", "最疯一晚", "收割机"]) expect(zh).toContain(`<small>${l}</small>`);
     const app = await (await page("/s/pg-wide?season=2027&lang=en&app=1")).text();
     expect(app).toContain('<main class="page">');
     expect(app).not.toContain('page wide');
@@ -338,9 +338,9 @@ describe("GET /s/:slug?p=", () => {
     const zh = await (await page("/s/pg-wide-anon?season=2027&lang=zh")).text();
     expect(zh).toContain("玩家 ");
     expect(zh).not.toContain("Player ");
-    expect(zh).toMatch(/<small>提款机<\/small><b class="ell">玩家 \d+ · /);
+    expect(zh).toMatch(/<small>氪金大佬<\/small><b class="ell">玩家 \d+ · /);
     const en = await (await page("/s/pg-wide-anon?season=2027&lang=en")).text();
-    expect(en).toMatch(/<small>ATM<\/small><b class="ell">Player \d+ · /);
+    expect(en).toMatch(/<small>Whale<\/small><b class="ell">Player \d+ · /);
     expect(en).not.toContain("玩家");
   });
   it("unknown player is a 404 page; anonymised keys are url-encoded", async () => {
