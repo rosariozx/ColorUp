@@ -172,7 +172,7 @@ a{color:inherit;text-decoration:none}
 .wide .col-r,.wide .pr{align-self:stretch;contain:size;grid-template-rows:auto minmax(0,1fr)}
 .wide .col-r>.card,.wide .pr>.card{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .wide .col-l>.two{grid-template-columns:1fr;gap:0;background:var(--s);border:1px solid var(--line);border-radius:14px;overflow:hidden;align-content:space-evenly}
-.wide .col-l>.two>.aw{border:0;border-radius:0;padding:8px 12px}
+.wide .col-l>.two>.aw{border:0;border-radius:0;padding:5px 12px}
 .wide .col-l>.two>.aw+.aw{border-top:1px solid var(--line)}
 .wide .aw i{width:26px;height:26px;font-size:14px}
 .wide .aw>div{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "w v";column-gap:12px;align-items:center}
@@ -181,7 +181,9 @@ a{color:inherit;text-decoration:none}
 .wide .aw em{grid-area:w;display:block;font-style:normal;font-size:11px;line-height:1.3;color:var(--mut)}
 .wide .race.rp{display:none}
 .wide .sec.ov{display:flex}.wide .race.rw{display:flex}
-.wide .race.rw svg{max-width:520px;margin:auto}
+.wide .race.rw svg{width:100%}
+.wide .race.rw{padding:8px 6px 6px}
+.wide .col-l>.hero{padding-top:12px;padding-bottom:12px}
 .wide .col-l,.wide .col-m{align-self:stretch}.wide .col-l{grid-template-rows:auto auto 1fr auto}
 .wide .col-m{grid-template-rows:auto minmax(0,1fr)}
 .wide .race.rw{flex-direction:column;justify-content:center}
@@ -333,7 +335,7 @@ const LABEL_ALL = 8;
 
 /** Phone size, or the wide-screen size (a wider canvas so text stays small and more players get labels). */
 const RACE_PHONE = { w: 340, h: 300, r: 96, edge: 3, name: 7, cls: "rp" };
-const RACE_WIDE = { w: 520, h: 580, r: 112, edge: 5, name: 9, cls: "rw" };
+const RACE_WIDE = { w: 600, h: 560, r: 128, edge: 5, name: 11, cls: "rw" };
 
 function raceChart(s: Stats, c: Copy, g: string, size = RACE_PHONE): string {
   const n = s.games.length;
@@ -537,7 +539,7 @@ function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: Stats
     return top + `<div class="body">${body}</div>`;
   }
   const lead = s.players[0]!;
-  let left = `<div class="sec ov"><h3>${esc(c.overview)}</h3><span>${esc(s.season.name)}</span></div>`;
+  let left = `<div class="sec ov"><h3>${esc(c.overview)}</h3></div>`;
   left += hero(c.leader, lead.name, lead.netCents, g, spark(lead.cumulative.filter((v): v is number => v !== null), 300, 38));
   left += awardsRow(cx, s);
   const tileNum = (v: string) => `<b${Array.from(v).length > 6 ? ' class="sm"' : ""}>${esc(v)}</b>`;

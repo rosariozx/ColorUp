@@ -309,7 +309,7 @@ describe("GET /s/:slug?p=", () => {
     expect(app).not.toContain('page wide');
     // A wider-canvas chart for wide screens (small text, more labels); never in the app.
     expect(h).toContain('class="card race rp"');
-    expect(h).toMatch(/class="card race rw"[^>]*><svg viewBox="0 0 520 580"/);
+    expect(h).toMatch(/class="card race rw"[^>]*><svg viewBox="0 0 600 560"/);
     expect(app).not.toContain('race rw');
   });
   it("wide player page: two columns, games list in the right one, off in the app viewer", async () => {
