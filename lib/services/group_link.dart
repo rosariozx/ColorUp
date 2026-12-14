@@ -15,6 +15,9 @@ class GroupLink {
     required this.isOwner,
   });
 
+  /// The link as text: `<base>/j/<slug>#<key>` or `<base>/o/<slug>#<key>`.
+  String get url => '$base/${isOwner ? 'o' : 'j'}/$slug#$key';
+
   static GroupLink? parse(String text) {
     final Uri? uri = Uri.tryParse(text.trim());
     if (uri == null || !uri.hasAuthority) return null;

@@ -1657,6 +1657,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{season} season'**
   String groupGamesSeasonCount(String season);
+
+  /// No description provided for @groupInviteLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite links'**
+  String get groupInviteLinks;
+
+  /// No description provided for @groupJoinLinkRowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with it can join the group and add games.'**
+  String get groupJoinLinkRowHint;
+
+  /// No description provided for @groupOwnerLinkRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner link'**
+  String get groupOwnerLinkRow;
+
+  /// No description provided for @groupOwnerLinkRowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Full control of the group. Only for a co-owner.'**
+  String get groupOwnerLinkRowHint;
+
+  /// No description provided for @groupShareOwnerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the owner link?'**
+  String get groupShareOwnerTitle;
+
+  /// No description provided for @groupShareOwnerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever has it can remove games, change players and reset the links. Send it only to someone who will help run the group.'**
+  String get groupShareOwnerBody;
+
+  /// No description provided for @groupJoinShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {group} on ColorUp: {link}'**
+  String groupJoinShareText(String group, String link);
+
+  /// No description provided for @groupOwnerShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner link for {group} on ColorUp (keep it private): {link}'**
+  String groupOwnerShareText(String group, String link);
+
+  /// No description provided for @groupSaveJoinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the current join link'**
+  String get groupSaveJoinTitle;
+
+  /// No description provided for @groupSaveJoinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server doesn\'t have this group\'s join link yet. Paste the link you gave your hosts once, and you can share it from here. Nobody gets cut off.'**
+  String get groupSaveJoinBody;
+
+  /// No description provided for @groupSaveJoinButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get groupSaveJoinButton;
+
+  /// No description provided for @groupSaveJoinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That isn\'t this group\'s current join link.'**
+  String get groupSaveJoinWrong;
 }
 
 class _AppLocalizationsDelegate

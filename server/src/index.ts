@@ -4,6 +4,7 @@ import { putGame } from "./games";
 import { allTimeRoute, appLinkPage, ownerViewRoute, publicPage } from "./page";
 import { statsRoute } from "./stats";
 import type { Env } from "./types";
+import { sealJoinKey } from "./joinkey";
 
 export { resetRateLimit } from "./games";
 
@@ -40,12 +41,23 @@ async function createGroup(req: Request, env: Env): Promise<Response> {
 
   const groupKey = newKey();
   const ownerKey = newKey();
+  const id = crypto.randomUUID();
   try {
     await env.DB.prepare(
-      `INSERT INTO groups (id, slug, name, currency, tz, group_key_hash, owner_key_hash, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO groups (id, slug, name, currency, tz, group_key_hash, owner_key_hash, group_key_sealed, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-      .bind(crypto.randomUUID(), slug, name.trim(), currency, tz, await hashKey(groupKey), await hashKey(ownerKey), Date.now())
+      .bind(
+        id,
+        slug,
+        name.trim(),
+        currency,
+        tz,
+        await hashKey(groupKey),
+        await hashKey(ownerKey),
+        env.OWNER_VIEW_SECRET ? await sealJoinKey(env.OWNER_VIEW_SECRET, id, groupKey) : null,
+        Date.now(),
+      )
       .run();
   } catch {
     return json({ error: "slug exists" }, 409); // lost a race on UNIQUE(slug)

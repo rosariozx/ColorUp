@@ -238,6 +238,56 @@ describe("hide", () => {
   });
 });
 
+describe("join link for the owner to share", () => {
+  it("new groups store the join key; only the owner can read it", async () => {
+    const k = await mk("ow-jl");
+    const r = await call(k, "GET", "/join-link", k.ownerKey);
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as any).join).toBe(`https://h.test/j/ow-jl#${k.groupKey}`);
+    expect((await call(k, "GET", "/join-link", k.groupKey)).status).toBe(403);
+    expect((await call(k, "GET", "/join-link", null)).status).toBe(401);
+    // Never stored in the clear.
+    const row = await env.DB.prepare("SELECT group_key_sealed s FROM groups WHERE id = ?").bind(k.id).first<any>();
+    expect(row.s).toMatch(/^v1\./);
+    expect(row.s).not.toContain(k.groupKey);
+  });
+
+  it("reset: the new key is what GET returns, and the old one stops working", async () => {
+    const k = await mk("ow-jl2");
+    const reset = (await (await call(k, "POST", "/group-key", k.ownerKey)).json()) as any;
+    const got = (await (await call(k, "GET", "/join-link", k.ownerKey)).json()) as any;
+    expect(got.join).toBe(reset.join);
+    expect(got.join).not.toContain(k.groupKey);
+  });
+
+  it("an older group without a stored key: 404, then saving the current link once (no reset) works", async () => {
+    const k = await mk("ow-jl3");
+    await env.DB.prepare("UPDATE groups SET group_key_sealed = NULL WHERE id = ?").bind(k.id).run();
+    expect((await call(k, "GET", "/join-link", k.ownerKey)).status).toBe(404);
+    const v0 = await version(k);
+    // Wrong link refused; members can't save.
+    expect((await call(k, "PUT", "/join-link", k.ownerKey, { join: "https://h.test/j/ow-jl3#nope" })).status).toBe(400);
+    expect((await call(k, "PUT", "/join-link", k.ownerKey, { join: k.ownerKey })).status).toBe(400);
+    expect((await call(k, "PUT", "/join-link", k.groupKey, { join: k.groupKey })).status).toBe(403);
+    const ok = await call(k, "PUT", "/join-link", k.ownerKey, { join: `https://h.test/j/ow-jl3#${k.groupKey}` });
+    expect(ok.status).toBe(200);
+    expect(((await (await call(k, "GET", "/join-link", k.ownerKey)).json()) as any).join).toBe(
+      `https://h.test/j/ow-jl3#${k.groupKey}`,
+    );
+    // The key itself didn't change: members keep working, scoreboard cache untouched.
+    expect(await version(k)).toBe(v0);
+    expect((await upload(k, G1())).status).toBe(200);
+  });
+
+  it("a sealed key from another group never opens here", async () => {
+    const a = await mk("ow-jl4a");
+    const b = await mk("ow-jl4b");
+    const sa = await env.DB.prepare("SELECT group_key_sealed s FROM groups WHERE id = ?").bind(a.id).first<any>();
+    await env.DB.prepare("UPDATE groups SET group_key_sealed = ? WHERE id = ?").bind(sa.s, b.id).run();
+    expect((await call(b, "GET", "/join-link", b.ownerKey)).status).toBe(404);
+  });
+});
+
 describe("removed games use the Games page names", () => {
   it("aliases merged into the current spelling, removed players dropped, anonymised as Player N", async () => {
     const k = await mk("ow-remnames");

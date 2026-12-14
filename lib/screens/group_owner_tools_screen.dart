@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/room.dart';
 import '../providers/app_providers.dart';
 import '../services/group_api.dart';
+import '../services/group_link.dart';
+import '../services/group_settings.dart';
 import '../services/group_status.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/group_ui.dart';
@@ -107,6 +109,51 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
     setState(() => _newJoin = join);
   }
 
+  bool _sharing = false;
+
+  /// Shares the group's current join link, fetched from the server. When the
+  /// server doesn't have it yet (older groups), asks for it once.
+  Future<void> _shareJoin() async {
+    final GroupApi? api = ownerApi;
+    if (_sharing || api == null) return;
+    setState(() => _sharing = true);
+    try {
+      final JoinLinkResult r = await api.joinLink();
+      if (!mounted) return;
+      String? url = r.url;
+      if (r.status == JoinLinkStatus.notStored) url = await _askJoinLink(api);
+      if (!mounted) return;
+      if (r.status == JoinLinkStatus.failed) return showActionFailed();
+      if (url == null) return;
+      final AppLocalizations t = AppLocalizations.of(context);
+      final String name = ref.read(groupSettingsProvider).groupName ?? '';
+      await ref.read(textSharerProvider)(
+          t.groupJoinShareText(name, url), _origin());
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  /// "Paste the current join link": saved on the server (checked against the
+  /// group's key; nothing is reset). Returns the link, or null if cancelled.
+  Future<String?> _askJoinLink(GroupApi api) => showDialog<String>(
+      context: context, builder: (_) => _PasteJoinDialog(api: api));
+
+  /// Shares this phone's owner link after a warning: it gives full control.
+  Future<void> _shareOwner() async {
+    final AppLocalizations t = AppLocalizations.of(context);
+    final GroupSettings settings = ref.read(groupSettingsProvider);
+    final GroupLink? link = settings.link;
+    if (link == null || !link.isOwner) return showActionFailed();
+    final bool ok = await confirmAction(context,
+        title: t.groupShareOwnerTitle,
+        body: t.groupShareOwnerBody,
+        confirmLabel: t.groupShare);
+    if (!ok || !mounted) return;
+    await ref.read(textSharerProvider)(
+        t.groupOwnerShareText(settings.groupName ?? '', link.url), _origin());
+  }
+
   Rect? _origin() {
     final RenderObject? box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return null;
@@ -163,8 +210,26 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
             onTap: () => _open(const OwnerRebindScreen()),
           ),
         ]),
-        SectionLabel(t.groupJoinLinkLabel),
+        SectionLabel(t.groupInviteLinks),
         GroupCard(children: <Widget>[
+          ActionRow(
+            title: t.groupJoinLinkLabel,
+            subtitle: t.groupJoinLinkRowHint,
+            trailing: PillButton(
+              key: const ValueKey<String>('share-join'),
+              label: t.groupShare,
+              onPressed: _sharing ? null : _shareJoin,
+            ),
+          ),
+          ActionRow(
+            title: t.groupOwnerLinkRow,
+            subtitle: t.groupOwnerLinkRowHint,
+            trailing: PillButton(
+              key: const ValueKey<String>('share-owner'),
+              label: t.groupShare,
+              onPressed: _shareOwner,
+            ),
+          ),
           ActionRow(
             title: t.groupResetJoinLink,
             subtitle: t.groupResetJoinLinkHint,
@@ -206,6 +271,85 @@ class _OwnerToolsState extends ConsumerState<GroupOwnerToolsScreen>
           ]),
           InfoText(t.groupNewJoinNote),
         ],
+      ],
+    );
+  }
+}
+
+class _PasteJoinDialog extends StatefulWidget {
+  final GroupApi api;
+  const _PasteJoinDialog({required this.api});
+
+  @override
+  State<_PasteJoinDialog> createState() => _PasteJoinDialogState();
+}
+
+class _PasteJoinDialogState extends State<_PasteJoinDialog> {
+  final TextEditingController _field = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final AppLocalizations t = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    OwnerResult r;
+    try {
+      r = await widget.api.saveJoinLink(_field.text);
+    } catch (_) {
+      r = const OwnerResult(OwnerStatus.offline);
+    }
+    if (!mounted) return;
+    final Object? j = r.map['join'];
+    if (r.ok && j is String) return Navigator.pop(context, j);
+    setState(() {
+      _busy = false;
+      _error = r.status == OwnerStatus.invalid
+          ? t.groupSaveJoinWrong
+          : t.groupActionFailed;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations t = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(t.groupSaveJoinTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(t.groupSaveJoinBody),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey<String>('paste-join'),
+              controller: _field,
+              autocorrect: false,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                hintText: 'https://…/j/…',
+                errorText: _error,
+                errorMaxLines: 3,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.buttonCancel),
+        ),
+        TextButton(
+          onPressed: _busy ? null : _save,
+          child: Text(t.groupSaveJoinButton),
+        ),
       ],
     );
   }

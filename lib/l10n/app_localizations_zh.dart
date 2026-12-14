@@ -865,4 +865,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String groupGamesSeasonCount(String season) {
     return '$season 赛季';
   }
+
+  @override
+  String get groupInviteLinks => '邀请链接';
+
+  @override
+  String get groupJoinLinkRowHint => '拿到链接的人都可以加入群组并添加牌局。';
+
+  @override
+  String get groupOwnerLinkRow => '群主链接';
+
+  @override
+  String get groupOwnerLinkRowHint => '可完全管理群组，只发给共同群主。';
+
+  @override
+  String get groupShareOwnerTitle => '分享群主链接？';
+
+  @override
+  String get groupShareOwnerBody => '拿到这个链接的人可以移除牌局、修改玩家并重置链接。只发给会和你一起管理群组的人。';
+
+  @override
+  String groupJoinShareText(String group, String link) {
+    return '加入 ColorUp 上的 $group：$link';
+  }
+
+  @override
+  String groupOwnerShareText(String group, String link) {
+    return 'ColorUp 上 $group 的群主链接（请勿外传）：$link';
+  }
+
+  @override
+  String get groupSaveJoinTitle => '粘贴当前的加入链接';
+
+  @override
+  String get groupSaveJoinBody =>
+      '服务器上还没有这个群组的加入链接。把你发给主持人的链接粘贴一次，之后就可以在这里分享。不会影响任何人。';
+
+  @override
+  String get groupSaveJoinButton => '保存';
+
+  @override
+  String get groupSaveJoinWrong => '这不是本群组当前的加入链接。';
 }

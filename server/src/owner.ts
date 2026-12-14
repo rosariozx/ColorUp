@@ -1,4 +1,5 @@
-import { hashKey, newKey, roleFor, type KeyRole } from "./auth";
+import { hashKey, newKey, roleFor, safeEqual, type KeyRole } from "./auth";
+import { openJoinKey, sealJoinKey } from "./joinkey";
 import { normName, playerKey } from "./names";
 import { localDate, previewMove, seasonsFor, todayIn, type ManualSeason } from "./seasons";
 import { playerColours, playerNames } from "./stats";
@@ -188,6 +189,8 @@ async function addAlias(req: Request, env: Env, group: GroupRow): Promise<Respon
   ]);
   return json({ from, to: root });
 }
+
+const joinUrl = (req: Request, g: GroupRow, key: string) => `${new URL(req.url).origin}/j/${g.slug}#${key}`;
 
 export async function ownerRoute(req: Request, env: Env, parts: string[]): Promise<Response | null> {
   // parts: api g :slug ...rest
@@ -384,10 +387,35 @@ export async function ownerRoute(req: Request, env: Env, parts: string[]): Promi
   } else if (r0 === "group-key" && n === 1 && m === "POST") {
     h = async (_r, g) => {
       const groupKey = newKey();
-      await env.DB.prepare("UPDATE groups SET group_key_hash = ?, version = version + 1 WHERE id = ?")
-        .bind(await hashKey(groupKey), g.id)
+      const sealed = env.OWNER_VIEW_SECRET ? await sealJoinKey(env.OWNER_VIEW_SECRET, g.id, groupKey) : null;
+      await env.DB.prepare("UPDATE groups SET group_key_hash = ?, group_key_sealed = ?, version = version + 1 WHERE id = ?")
+        .bind(await hashKey(groupKey), sealed, g.id)
         .run();
-      return json({ groupKey, join: `${new URL(req.url).origin}/j/${g.slug}#${groupKey}` });
+      return json({ groupKey, join: joinUrl(req, g, groupKey) });
+    };
+  } else if (r0 === "join-link" && n === 1 && m === "GET") {
+    // The current join link, for the owner to share. 404 "not stored" when the server
+    // only has the key's hash (groups made before join keys were stored).
+    h = async (_r, g) => {
+      if (!env.OWNER_VIEW_SECRET) return json({ error: "not configured" }, 503);
+      const key = await openJoinKey(env.OWNER_VIEW_SECRET, g.id, g.group_key_sealed);
+      if (!key) return json({ error: "not stored" }, 404);
+      return json({ join: joinUrl(req, g, key) });
+    };
+  } else if (r0 === "join-link" && n === 1 && m === "PUT") {
+    // Save the CURRENT join key once (no reset): accepted only if it matches the stored hash.
+    h = async (_r, g) => {
+      if (!env.OWNER_VIEW_SECRET) return json({ error: "not configured" }, 503);
+      const b = await readBody(req);
+      if (b instanceof Response) return b;
+      const raw = typeof b.join === "string" ? b.join.trim() : "";
+      const key = raw.includes("#") ? raw.slice(raw.lastIndexOf("#") + 1) : raw;
+      if (!key || key.length > 200 || !safeEqual(await hashKey(key), g.group_key_hash))
+        return json({ error: "not this group's join link" }, 400);
+      await env.DB.prepare("UPDATE groups SET group_key_sealed = ? WHERE id = ?")
+        .bind(await sealJoinKey(env.OWNER_VIEW_SECRET, g.id, key), g.id)
+        .run();
+      return json({ join: joinUrl(req, g, key) });
     };
   }
   if (!h) return null;

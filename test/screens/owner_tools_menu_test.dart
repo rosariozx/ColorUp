@@ -142,7 +142,7 @@ void main() {
       <String, Object?>{'text': 'https://x.test/j/s#NEWKEY'}
     ]);
     expect(find.text('Copied'), findsOneWidget);
-    await tester.tap(find.widgetWithText(PillButton, 'Share'));
+    await tester.tap(find.widgetWithText(PillButton, 'Share').last);
     await tester.pumpAndSettle();
     expect(env.shared.single, 'https://x.test/j/s#NEWKEY');
     expect(env.settings.link!.key, 'SECRETKEY');
@@ -167,5 +167,81 @@ void main() {
     await confirmDialog(tester, 'Reset link');
     expect(find.text(groupFailText), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('new-join-link')), findsNothing);
+  });
+
+  group('invite links', () {
+    Future<void> tapPill(WidgetTester tester, String key) async {
+      final Finder f = find.byKey(ValueKey<String>(key));
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Share join link shares the current link from the server',
+        (tester) async {
+      final env = await pumpOwner(tester, const GroupOwnerToolsScreen());
+      expect(find.text('Invite links'), findsOneWidget);
+      expect(find.text('Anyone with it can join the group and add games.'),
+          findsOneWidget);
+      await tapPill(tester, 'share-join');
+      expect(env.calls, contains('GET /join-link'));
+      expect(env.shared,
+          <String>['Join Arrowfest on ColorUp: https://x.test/j/s#JOINKEY']);
+    });
+
+    testWidgets('owner link: warns first, then shares this phone\'s owner link',
+        (tester) async {
+      final env = await pumpOwner(tester, const GroupOwnerToolsScreen());
+      await tapPill(tester, 'share-owner');
+      expect(find.text('Share the owner link?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(env.shared, isEmpty);
+      await tapPill(tester, 'share-owner');
+      await confirmDialog(tester, 'Share');
+      expect(env.shared, <String>[
+        'Owner link for Arrowfest on ColorUp (keep it private): '
+            'https://x.test/o/s#SECRETKEY'
+      ]);
+      // Built from this phone's stored link: no server call needed.
+      expect(env.calls, isNot(contains('GET /join-link')));
+    });
+
+    testWidgets('join key not on the server yet: paste it once, then share',
+        (tester) async {
+      final env = await groupTestEnv(owner: true);
+      env.joinStored = false;
+      await pumpOwner(tester, const GroupOwnerToolsScreen(), env: env);
+      await tapPill(tester, 'share-join');
+      expect(find.text('Paste the current join link'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey<String>('paste-join')),
+          'https://x.test/j/s#OLD');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text("That isn't this group's current join link."),
+          findsOneWidget);
+      expect(env.shared, isEmpty);
+      await tester.enterText(find.byKey(const ValueKey<String>('paste-join')),
+          ' https://x.test/j/s#JOINKEY ');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(env.calls.where((c) => c == 'PUT /join-link').length, 2);
+      expect(env.shared,
+          <String>['Join Arrowfest on ColorUp: https://x.test/j/s#JOINKEY']);
+      // Saved: next time it shares straight away.
+      await tapPill(tester, 'share-join');
+      expect(find.text('Paste the current join link'), findsNothing);
+      expect(env.shared.length, 2);
+    });
+
+    testWidgets('offline: a failure note, nothing shared', (tester) async {
+      final env = await groupTestEnv(owner: true);
+      env.failing['GET /join-link'] = 503;
+      await pumpOwner(tester, const GroupOwnerToolsScreen(), env: env);
+      await tapPill(tester, 'share-join');
+      expect(env.shared, isEmpty);
+      expect(find.text('Paste the current join link'), findsNothing);
+      expect(find.text(groupFailText), findsOneWidget);
+    });
   });
 }

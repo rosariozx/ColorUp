@@ -261,5 +261,17 @@
   "groupAllTimeUnavailable": "无法打开历史总榜，请稍后再试。",
   "groupAnonPlayer": "玩家 {n}",
   "groupViewerExpired": "此链接已过期，点“重试”获取新链接。",
-  "groupGamesSeasonCount": "{season} 赛季"
+  "groupGamesSeasonCount": "{season} 赛季",
+  "groupInviteLinks": "邀请链接",
+  "groupJoinLinkRowHint": "拿到链接的人都可以加入群组并添加牌局。",
+  "groupOwnerLinkRow": "群主链接",
+  "groupOwnerLinkRowHint": "可完全管理群组，只发给共同群主。",
+  "groupShareOwnerTitle": "分享群主链接？",
+  "groupShareOwnerBody": "拿到这个链接的人可以移除牌局、修改玩家并重置链接。只发给会和你一起管理群组的人。",
+  "groupJoinShareText": "加入 ColorUp 上的 {group}：{link}",
+  "groupOwnerShareText": "ColorUp 上 {group} 的群主链接（请勿外传）：{link}",
+  "groupSaveJoinTitle": "粘贴当前的加入链接",
+  "groupSaveJoinBody": "服务器上还没有这个群组的加入链接。把你发给主持人的链接粘贴一次，之后就可以在这里分享。不会影响任何人。",
+  "groupSaveJoinButton": "保存",
+  "groupSaveJoinWrong": "这不是本群组当前的加入链接。"
 }

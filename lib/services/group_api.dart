@@ -78,6 +78,15 @@ class StatsResult {
 
 enum OwnerStatus { ok, rejected, invalid, offline }
 
+/// Outcome of `GET /join-link`.
+enum JoinLinkStatus { ok, notStored, failed }
+
+class JoinLinkResult {
+  final JoinLinkStatus status;
+  final String? url;
+  const JoinLinkResult(this.status, [this.url]);
+}
+
 /// Outcome of an owner/member API call; [data] is the decoded JSON body.
 class OwnerResult {
   final OwnerStatus status;
@@ -205,8 +214,8 @@ class GroupApi {
         req.headers['content-type'] = 'application/json';
         req.body = jsonEncode(body);
       }
-      final http.Response r =
-          await http.Response.fromStream(await _client.send(req).timeout(_timeout));
+      final http.Response r = await http.Response.fromStream(
+          await _client.send(req).timeout(_timeout));
       if (r.statusCode >= 200 && r.statusCode < 300) {
         Object? d;
         try {
@@ -237,9 +246,9 @@ class GroupApi {
   Future<OwnerResult> restoreGame(String id) =>
       _call('POST', '/games/${_seg(id)}/restore');
   Future<OwnerResult> removedGames() => _call('GET', '/removed');
-  Future<OwnerResult> rebindGame(String id) => _call(
-      'POST', '/games/${_seg(id)}/rebind',
-      body: <String, Object?>{'deviceId': deviceId});
+  Future<OwnerResult> rebindGame(String id) =>
+      _call('POST', '/games/${_seg(id)}/rebind',
+          body: <String, Object?>{'deviceId': deviceId});
 
   Future<OwnerResult> previewSeason(String name, String startsOn) =>
       _call('POST', '/seasons',
@@ -257,19 +266,45 @@ class GroupApi {
   /// games first, for the add-player suggestions.
   Future<OwnerResult> names() => _call('GET', '/names');
   Future<OwnerResult> aliases() => _call('GET', '/aliases');
-  Future<OwnerResult> addAlias(String from, String to) => _call(
-      'POST', '/aliases',
-      body: <String, Object?>{'from': from, 'to': to});
+  Future<OwnerResult> addAlias(String from, String to) =>
+      _call('POST', '/aliases',
+          body: <String, Object?>{'from': from, 'to': to});
   Future<OwnerResult> deleteAlias(String from) =>
       _call('DELETE', '/aliases/${_seg(from)}');
-  Future<OwnerResult> hidePlayer(String key, String mode) => _call(
-      'POST', '/players/${_seg(key)}/hide',
-      body: <String, Object?>{'mode': mode});
+  Future<OwnerResult> hidePlayer(String key, String mode) =>
+      _call('POST', '/players/${_seg(key)}/hide',
+          body: <String, Object?>{'mode': mode});
   Future<OwnerResult> unhidePlayer(String key) =>
       _call('DELETE', '/players/${_seg(key)}/hide');
 
   Future<OwnerResult> setPublic(bool value) =>
       _call('PUT', '/settings', body: <String, Object?>{'public': value});
   Future<OwnerResult> resetGroupKey() => _call('POST', '/group-key');
+
+  /// `GET /join-link` (owner): the current join link; [JoinLinkStatus.notStored]
+  /// when the server only has the key's hash (save it with [saveJoinLink]).
+  Future<JoinLinkResult> joinLink() async {
+    try {
+      final http.Response r = await _client
+          .get(_uri('/join-link'), headers: _headers)
+          .timeout(_timeout);
+      if (r.statusCode == 200) {
+        final Object? d = jsonDecode(r.body);
+        final Object? j = d is Map ? d['join'] : null;
+        if (j is String) return JoinLinkResult(JoinLinkStatus.ok, j);
+      } else if (r.statusCode == 404) {
+        final Object? d = jsonDecode(r.body);
+        if (d is Map && d['error'] == 'not stored') {
+          return const JoinLinkResult(JoinLinkStatus.notStored);
+        }
+      }
+    } catch (_) {}
+    return const JoinLinkResult(JoinLinkStatus.failed);
+  }
+
+  /// `PUT /join-link`: saves the group's CURRENT join link on the server once
+  /// (no reset). [OwnerStatus.invalid] when it isn't this group's link.
+  Future<OwnerResult> saveJoinLink(String link) =>
+      _call('PUT', '/join-link', body: <String, Object?>{'join': link.trim()});
   Future<OwnerResult> ownerView() => _call('POST', '/owner-view');
 }

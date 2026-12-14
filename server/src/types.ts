@@ -1,7 +1,7 @@
 export interface Env {
   DB: D1Database;
   ADMIN_TOKEN: string;
-  /** HMAC key for short-lived owner all-time links. */
+  /** HMAC key for short-lived owner all-time links; also derives the join-key encryption key. */
   OWNER_VIEW_SECRET?: string;
 }
 
@@ -32,6 +32,8 @@ export interface GroupRow {
   tz: string;
   group_key_hash: string;
   owner_key_hash: string;
+  /** Encrypted join key (see joinkey.ts); null when not stored. */
+  group_key_sealed?: string | null;
   public: number;
   version: number;
   created_at: number;

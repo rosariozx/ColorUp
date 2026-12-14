@@ -937,4 +937,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String groupGamesSeasonCount(String season) {
     return '$season season';
   }
+
+  @override
+  String get groupInviteLinks => 'Invite links';
+
+  @override
+  String get groupJoinLinkRowHint =>
+      'Anyone with it can join the group and add games.';
+
+  @override
+  String get groupOwnerLinkRow => 'Owner link';
+
+  @override
+  String get groupOwnerLinkRowHint =>
+      'Full control of the group. Only for a co-owner.';
+
+  @override
+  String get groupShareOwnerTitle => 'Share the owner link?';
+
+  @override
+  String get groupShareOwnerBody =>
+      'Whoever has it can remove games, change players and reset the links. Send it only to someone who will help run the group.';
+
+  @override
+  String groupJoinShareText(String group, String link) {
+    return 'Join $group on ColorUp: $link';
+  }
+
+  @override
+  String groupOwnerShareText(String group, String link) {
+    return 'Owner link for $group on ColorUp (keep it private): $link';
+  }
+
+  @override
+  String get groupSaveJoinTitle => 'Paste the current join link';
+
+  @override
+  String get groupSaveJoinBody =>
+      'The server doesn\'t have this group\'s join link yet. Paste the link you gave your hosts once, and you can share it from here. Nobody gets cut off.';
+
+  @override
+  String get groupSaveJoinButton => 'Save';
+
+  @override
+  String get groupSaveJoinWrong =>
+      'That isn\'t this group\'s current join link.';
 }

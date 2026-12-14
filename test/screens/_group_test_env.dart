@@ -50,6 +50,10 @@ class GroupTestEnv {
   /// When set, `GET /removed` returns this list instead of the single `r1`.
   List<Map<String, Object?>>? removed;
 
+  /// False: the server has no stored join key (`GET /join-link` is 404
+  /// "not stored") until a correct `PUT /join-link` saves it.
+  bool joinStored = true;
+
   /// `stats.group.currency`; null leaves the field out.
   String? currency = 'dollar';
   late final MockClient client;
@@ -140,6 +144,19 @@ class GroupTestEnv {
               : <String, Object?>{'id': 'm9'};
         case 'POST /owner-view':
           body = <String, Object?>{'url': 'https://x.test/s/s/all?t=abc'};
+        case 'GET /join-link':
+          if (!joinStored) {
+            return http.Response('{"error":"not stored"}', 404);
+          }
+          body = <String, Object?>{'join': 'https://x.test/j/s#JOINKEY'};
+        case 'PUT /join-link':
+          final Object? j = (jsonDecode(req.body) as Map)['join'];
+          if (j is! String || !j.endsWith('#JOINKEY')) {
+            return http.Response(
+                '{"error":"not this group\'s join link"}', 400);
+          }
+          joinStored = true;
+          body = <String, Object?>{'join': 'https://x.test/j/s#JOINKEY'};
         case 'POST /group-key':
           body = <String, Object?>{
             'groupKey': 'NEWKEY',

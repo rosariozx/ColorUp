@@ -298,5 +298,19 @@
   "@groupAnonPlayer": {"description": "An anonymised player, as on the scoreboard.", "placeholders": {"n": {"type": "String"}}},
   "groupViewerExpired": "This link has expired. Tap Try again for a fresh one.",
   "groupGamesSeasonCount": "{season} season",
-  "@groupGamesSeasonCount": {"description": "Under Games in owner tools: the season its count covers.", "placeholders": {"season": {"type": "String"}}}
+  "@groupGamesSeasonCount": {"description": "Under Games in owner tools: the season its count covers.", "placeholders": {"season": {"type": "String"}}},
+  "groupInviteLinks": "Invite links",
+  "groupJoinLinkRowHint": "Anyone with it can join the group and add games.",
+  "groupOwnerLinkRow": "Owner link",
+  "groupOwnerLinkRowHint": "Full control of the group. Only for a co-owner.",
+  "groupShareOwnerTitle": "Share the owner link?",
+  "groupShareOwnerBody": "Whoever has it can remove games, change players and reset the links. Send it only to someone who will help run the group.",
+  "groupJoinShareText": "Join {group} on ColorUp: {link}",
+  "@groupJoinShareText": {"placeholders": {"group": {"type": "String"}, "link": {"type": "String"}}},
+  "groupOwnerShareText": "Owner link for {group} on ColorUp (keep it private): {link}",
+  "@groupOwnerShareText": {"placeholders": {"group": {"type": "String"}, "link": {"type": "String"}}},
+  "groupSaveJoinTitle": "Paste the current join link",
+  "groupSaveJoinBody": "The server doesn't have this group's join link yet. Paste the link you gave your hosts once, and you can share it from here. Nobody gets cut off.",
+  "groupSaveJoinButton": "Save",
+  "groupSaveJoinWrong": "That isn't this group's current join link."
 }
