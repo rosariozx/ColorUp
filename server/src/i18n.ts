@@ -22,6 +22,7 @@ export interface Copy {
   ppn: (n: number) => string;
   race: string;
   running: string;
+  raceHint: string;
   stand: string;
   last5: string;
   ng: (n: number) => string;
@@ -75,11 +76,12 @@ export const T: Record<Lang, Copy> = {
     games: "GAMES",
     since: (d) => "since " + d,
     moved: "MONEY MOVED",
-    pern: (m) => `${m} a night`,
+    pern: (m) => `avg ${m} a night`,
     players: "PLAYERS",
-    ppn: (n) => `${n} a night`,
+    ppn: (n) => `avg ${n} a night`,
     race: "The race",
     running: "running total",
+    raceHint: "Drag to see each night · tap a line to follow a player",
     stand: "Standings",
     last5: "last 5 games",
     ng: (n) => pl(n, "game"),
@@ -127,11 +129,12 @@ export const T: Record<Lang, Copy> = {
     games: "局数",
     since: (d) => "自 " + d + " 起",
     moved: "流转金额",
-    pern: (m) => `每晚 ${m}`,
+    pern: (m) => `平均每晚 ${m}`,
     players: "玩家",
-    ppn: (n) => `每晚 ${n} 人`,
+    ppn: (n) => `平均每晚 ${n} 人`,
     race: "赛季走势",
     running: "累计输赢",
+    raceHint: "拖动查看每晚累计 · 点线条追踪一位玩家",
     stand: "排名",
     last5: "最近 5 局",
     ng: (n) => n + " 局",

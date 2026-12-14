@@ -33,6 +33,9 @@ function game(n: number, createdAt: string, rows: [string, number][]): GamePaylo
 }
 const page = (path: string, headers: Record<string, string> = {}) => SELF.fetch(`https://h.test${path}`, { headers });
 /** Order of first occurrence of each needle after `from`. */
+/** The page's only script is the chart's, from this server. */
+const onlyChartScript = (html: string) =>
+  [...html.matchAll(/<script[^>]*>/g)].every((m) => /^<script src="\/assets\/race\.js\?v=[a-z0-9]+" defer>$/.test(m[0]));
 const ordered = (html: string, from: string, needles: string[]) => {
   const start = html.indexOf(from);
   const idx = needles.map((n) => html.indexOf(n, start));
@@ -68,7 +71,16 @@ describe("GET /s/:slug overview", () => {
     expect(h).toContain("-$109.00");
     expect(h).toContain('href="?season=2026&amp;lang=en"');
     expect(h).toContain('href="?p=sam&amp;season=2027&amp;lang=en"');
-    expect(h).not.toContain("<script");
+    expect(h.match(/<script/g)).toHaveLength(1);
+    expect(onlyChartScript(h)).toBe(true);
+    expect(csp).toContain("script-src 'self'");
+  });
+  it("serves the chart script; the page keeps working data for it", async () => {
+    const r = await SELF.fetch("https://h.test/assets/race.js?v=x");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Content-Type")).toMatch(/^text\/javascript/);
+    expect(r.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(await r.text()).toContain("data-race");
   });
   it("race chart: money gridlines, labels only top 3 and bottom 3 when crowded", async () => {
     const k = await mk("pg-race");
@@ -142,7 +154,7 @@ describe("GET /s/:slug overview", () => {
       game(2, "2027-02-08T12:00:00.000Z", [[`<script>x</script>`, 500], [`a"b'c`, -500]]),
     ]);
     const h = await (await page("/s/pg-esc?season=2027&lang=en")).text();
-    expect(h).not.toContain("<script");
+    expect(onlyChartScript(h)).toBe(true);
     expect(h).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(h).toContain("&lt;script&gt;x&lt;/script&gt;");
     expect(h).not.toContain(`a"b'c`);
@@ -151,11 +163,11 @@ describe("GET /s/:slug overview", () => {
       .bind(k.id, `<script>s</script>"x`).run();
     await env.DB.prepare("UPDATE groups SET version = version + 1 WHERE id = ?").bind(k.id).run();
     const h2 = await (await page("/s/pg-esc?season=2027&lang=en")).text();
-    expect(h2).not.toContain("<script");
+    expect(onlyChartScript(h2)).toBe(true);
     expect(h2).toContain("&lt;script&gt;s&lt;/script&gt;&quot;x");
     const sid = (await env.DB.prepare("SELECT id FROM seasons WHERE group_id = ?").bind(k.id).first<any>()).id;
     const h3 = await (await page(`/s/pg-esc?season=m${sid}&lang=en`)).text();
-    expect(h3).not.toContain("<script");
+    expect(onlyChartScript(h3)).toBe(true);
     expect(h3).toContain("&lt;script&gt;s&lt;/script&gt;&quot;x");
   });
   it("empty season shows the message and last season's leader", async () => {
@@ -223,6 +235,9 @@ describe("GET /s/:slug?p=", () => {
     // Alice missed one game: a gap marker instead of a bar.
     const a = await (await page("/s/pg-player?season=2027&p=alice&lang=zh")).text();
     expect(a.match(/<rect class="b /g)).toHaveLength(11);
+    // Every bar carries its number, and the axis has money gridlines.
+    expect(a.match(/class="bl /g)).toHaveLength(11);
+    expect(a).toContain(">$0<");
     expect(a).toContain("每晚战绩");
     expect(a).toContain("11 局赢 8 局");
     expect(a).toContain("2 连胜");

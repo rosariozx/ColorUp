@@ -1,5 +1,6 @@
 import { roleFor, safeEqual } from "./auth";
 import { APP_LINK, pickLang, T, type Copy, type Lang } from "./i18n";
+import { RACE_V } from "./race_js";
 import { getStats, type Stats, type StatsPlayer } from "./stats";
 import type { Env, GroupRow } from "./types";
 
@@ -160,7 +161,17 @@ a{color:inherit;text-decoration:none}
 .tile span{display:block;font-size:11.5px;color:var(--mut)}
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}
 .sec h3{font:700 17px 'Plus Jakarta Sans','Noto Sans SC',sans-serif;margin:0}.sec span{font-size:12.5px;color:var(--mut)}
-.race{padding:10px 8px 6px}
+.race{padding:10px 8px 6px;position:relative}
+.race svg{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.tip{position:absolute;top:6px;z-index:2;background:var(--s);border:1px solid var(--line);border-radius:10px;padding:6px 9px;box-shadow:0 4px 14px rgba(15,23,42,.12);font-size:12px;line-height:1.5;pointer-events:none;min-width:120px}
+.tip b{display:block;font-size:11px;color:var(--mut);font-weight:600}
+.tip .r{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.tip .r i{width:7px;height:7px;border-radius:50%;flex:none}
+.tip .n{flex:1;overflow:hidden;text-overflow:ellipsis;max-width:90px}
+.tip .up,.tip .dn{font:600 12px 'DM Mono',ui-monospace,monospace}
+.tip .ch{font:500 11px 'DM Mono',ui-monospace,monospace;color:var(--mut)}
+.tip .more{display:block;color:var(--mut);line-height:1}
+.hint{font-size:11px;color:var(--mut);text-align:center;margin-top:2px}
 .race svg{width:100%;height:auto;display:block}
 .st{display:grid;grid-template-columns:16px 30px 1fr auto;gap:4px 10px;align-items:center;padding:11px 12px;border-top:1px solid var(--line)}
 .st:first-child{border-top:0}
@@ -182,6 +193,7 @@ a{color:inherit;text-decoration:none}
 .bt i{position:absolute;top:0;bottom:0;border-radius:3px}
 .bt i.w{background:var(--win)}.bt i.l{background:var(--loss)}
 .b.up{fill:var(--win)}.b.dn{fill:var(--loss)}.b.z{fill:var(--mut)}
+.bl.up{fill:var(--win)}.bl.dn{fill:var(--loss)}
 .pd{padding:14px 16px;display:flex;gap:12px;align-items:center}
 .pd>div{overflow:hidden}
 .pd .av{width:46px;height:46px;font-size:18px}
@@ -211,7 +223,7 @@ a{color:inherit;text-decoration:none}
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'none'",
+  "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data:",
@@ -228,7 +240,7 @@ function shell(htmlLang: string, title: string, body: string): string {
 <title>${esc(title)}</title>
 <link href="${FONTS}" rel="stylesheet">
 <style>${CSS}</style></head>
-<body><main class="page">${body}</main></body></html>`;
+<body><main class="page">${body}</main>${body.includes("data-race=") || body.includes("data-bars=") ? `<script src="/assets/race.js?v=${RACE_V}" defer></script>` : ""}</body></html>`;
 }
 
 function html(body: string, status: number, cacheControl: string, vary = true): Response {
@@ -273,6 +285,16 @@ const axisMoney = (cents: number, g: string) => {
   return (cents < 0 ? "-" : cents > 0 ? "+" : "") + g + n;
 };
 
+/** Gridlines: the smallest 1/2/5 step needing at most [bands] bands; bounds snap to it. */
+function niceTicks(mn: number, mx: number, bands: number) {
+  const mag = 10 ** Math.floor(Math.log10((mx - mn) / bands));
+  const step = [1, 2, 5, 10, 20].map((k) => k * mag).find((v) => Math.ceil(mx / v) - Math.floor(mn / v) <= bands)!;
+  const lo = Math.floor(mn / step) * step, hi = Math.ceil(mx / step) * step;
+  const ticks: number[] = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(v);
+  return { mn: lo, mx: hi, ticks };
+}
+
 /** Labelled lines: everyone when few, else the top 3 and bottom 3. */
 const LABEL_ALL = 8;
 
@@ -285,11 +307,10 @@ function raceChart(s: Stats, c: Copy, g: string): string {
   let mx = Math.max(0, ...vals);
   if (mx === mn) mx = mn + 100;
   // Gridlines on a 1/2/5 step, at most ~5 of them.
-  const raw = (mx - mn) / 4;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map((k) => k * mag).find((v) => v >= raw)!;
-  const ticks: number[] = [];
-  for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) ticks.push(v);
+  const nt = niceTicks(mn, mx, 7);
+  mn = nt.mn;
+  mx = nt.mx;
+  const ticks = nt.ticks;
   const l = 6 + 6.2 * Math.max(...ticks.map((v) => axisMoney(v, g).length));
   const x = (k: number) => (n > 1 ? l + (k * (w - l - r)) / (n - 1) : l + (w - l - r) / 2);
   const y = (v: number) => t + ((mx - v) / (mx - mn)) * (h - t - b);
@@ -311,8 +332,8 @@ function raceChart(s: Stats, c: Copy, g: string): string {
     if (!pts.length) return;
     const d = pts.map((q, k) => `${k ? "L" : "M"}${f(q[0])} ${f(q[1])}`).join("");
     const end = pts[pts.length - 1]!;
-    svg += `<path d="${d}" fill="none" stroke="${p.color}" stroke-width="${lead ? 3 : on ? 1.8 : 1.2}" opacity="${lead ? 1 : on ? 0.85 : 0.22}" stroke-linejoin="round"/>`;
-    if (on) svg += `<circle cx="${f(end[0])}" cy="${f(end[1])}" r="3" fill="${p.color}"/>`;
+    svg += `<path data-k="${esc(p.key)}" d="${d}" fill="none" stroke="${p.color}" stroke-width="${lead ? 3 : on ? 1.8 : 1.2}" opacity="${lead ? 1 : on ? 0.85 : 0.22}" stroke-linejoin="round"/>`;
+    if (on) svg += `<circle data-k="${esc(p.key)}" cx="${f(end[0])}" cy="${f(end[1])}" r="3" fill="${p.color}"/>`;
   });
   // End labels, pushed apart so they never overlap, then kept inside the plot.
   const lp = ps.filter((p) => labelled.has(p.key));
@@ -321,41 +342,62 @@ function raceChart(s: Stats, c: Copy, g: string): string {
   for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i]!, i === ys.length - 1 ? h - b : ys[i + 1]! - 12);
   for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i]!, i === 0 ? t : ys[i - 1]! + 12);
   lp.forEach((p, i) => {
-    svg += `<text x="${w - r + 6}" y="${f(ys[i]! + 4)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name))}</text>`;
+    svg += `<text data-k="${esc(p.key)}" x="${w - r + 6}" y="${f(ys[i]! + 4)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name))}</text>`;
   });
   if (n) {
     svg += `<text x="${f(l)}" y="${h - 3}" ${axis}>${esc(c.day(s.games[0]!.date))}</text>`;
     if (n > 1) svg += `<text x="${w - r}" y="${h - 3}" text-anchor="end" ${axis}>${esc(c.day(s.games[n - 1]!.date))}</text>`;
   }
-  return svg + "</svg>";
+  const data = {
+    w,
+    y0: t,
+    y1: h - b,
+    g,
+    x: s.games.map((_, k) => +f(x(k))),
+    d: s.games.map((gm) => c.day(gm.date)),
+    p: ps.map((p) => ({ k: p.key, n: p.name, c: p.color, v: p.cumulative, y: p.cumulative.map((v) => (v === null ? null : +f(y(v)))) })),
+  };
+  return `<div class="card race" data-race="${esc(JSON.stringify(data))}">${svg}</svg><div class="hint">${esc(c.raceHint)}</div></div>`;
 }
 
-function barsChart(s: Stats, p: StatsPlayer, c: Copy): string {
-  const bw = 320, bh = 120;
-  const n = s.games.length;
-  const slot = bw / n;
-  const gap = Math.min(8, slot * 0.3);
+function barsChart(s: Stats, p: StatsPlayer, c: Copy, g: string): string {
+  // Only the nights this player played, so every bar has room for its number.
+  const played = p.perGame.flatMap((v, k) => (v === null ? [] : [{ v, k }]));
+  const n = played.length;
+  const w = 340, t = 14, b = 30, h = 170;
+  const vals = played.map((q) => q.v);
+  const nt = niceTicks(Math.min(0, ...vals), Math.max(1, ...vals), 4);
+  const l = 6 + 6.2 * Math.max(...nt.ticks.map((v) => axisMoney(v, g).length));
+  const y = (v: number) => t + ((nt.mx - v) / (nt.mx - nt.mn)) * (h - t - b);
+  const slot = (w - l) / n;
+  const gap = Math.min(8, slot * 0.28);
   const bwid = slot - gap;
-  const mxv = Math.max(1, ...p.perGame.map((v) => Math.abs(v ?? 0)));
   const f = (v: number) => v.toFixed(1);
-  let svg = `<svg viewBox="0 0 ${bw} ${bh + 16}" role="img" aria-label="${esc(c.every)}"><path d="M0 ${bh / 2}H${bw}" stroke="currentColor" opacity=".25"/>`;
-  p.perGame.forEach((v, k) => {
-    const x = k * slot + gap / 2;
-    if (v === null) {
-      svg += `<circle cx="${f(x + bwid / 2)}" cy="${bh / 2}" r="2" fill="currentColor" opacity=".3"/>`;
-      return;
+  const font = `font-family="Inter, 'Noto Sans SC', sans-serif"`;
+  const axis = `font-size="10" fill="currentColor" opacity=".55" ${font}`;
+  // Numbers on every bar when they fit; otherwise only the best and worst (tap for the rest).
+  const fit = slot >= 24;
+  const best = Math.max(...vals), worst = Math.min(...vals);
+  let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(c.every)}">`;
+  for (const v of nt.ticks) {
+    svg += `<path d="M${f(l)} ${f(y(v))}H${w}" stroke="currentColor" opacity="${v === 0 ? 0.3 : 0.1}"/>`;
+    svg += `<text x="${f(l - 4)}" y="${f(y(v) + 3.5)}" text-anchor="end" ${axis}>${esc(axisMoney(v, g))}</text>`;
+  }
+  const xs: number[] = [];
+  played.forEach(({ v }, i) => {
+    const x = l + i * slot + gap / 2;
+    xs.push(+f(x + bwid / 2));
+    const top = v > 0 ? y(v) : y(0), hh = Math.max(2, Math.abs(y(v) - y(0)));
+    svg += `<rect class="b ${v === 0 ? "z" : tone(v)}" x="${f(x)}" y="${f(v === 0 ? y(0) - 1 : top)}" width="${f(bwid)}" height="${f(v === 0 ? 2 : hh)}" rx="${Math.min(3, bwid / 2).toFixed(1)}"/>`;
+    if (fit || ((v === best || v === worst) && v !== 0)) {
+      const ly = v >= 0 ? y(v) - 4 : y(v) + 11;
+      svg += `<text x="${f(x + bwid / 2)}" y="${f(ly)}" text-anchor="middle" font-size="9.5" font-weight="600" ${font} class="bl ${tone(v)}">${esc(axisMoney(v, ""))}</text>`;
     }
-    if (v === 0) {
-      svg += `<rect class="b z" x="${f(x)}" y="${bh / 2 - 1}" width="${f(bwid)}" height="2" rx="1"/>`;
-      return;
-    }
-    const hh = (Math.abs(v) / mxv) * (bh / 2 - 4);
-    svg += `<rect class="b ${tone(v)}" x="${f(x)}" y="${f(v > 0 ? bh / 2 - hh : bh / 2)}" width="${f(bwid)}" height="${f(hh)}" rx="${Math.min(3, bwid / 2).toFixed(1)}"/>`;
   });
-  const axis = `font-size="10" fill="currentColor" opacity=".55" font-family="Inter, 'Noto Sans SC', sans-serif"`;
-  svg += `<text x="0" y="${bh + 13}" ${axis}>${esc(c.day(s.games[0]!.date))}</text>`;
-  if (n > 1) svg += `<text x="${bw}" y="${bh + 13}" text-anchor="end" ${axis}>${esc(c.day(s.games[n - 1]!.date))}</text>`;
-  return svg + "</svg>";
+  svg += `<text x="${f(l)}" y="${h - 4}" ${axis}>${esc(c.day(s.games[played[0]!.k]!.date))}</text>`;
+  if (n > 1) svg += `<text x="${w}" y="${h - 4}" text-anchor="end" ${axis}>${esc(c.day(s.games[played[n - 1]!.k]!.date))}</text>`;
+  const data = { w, g, x: xs, d: played.map((q) => c.day(s.games[q.k]!.date)), v: vals, bi: played.map((q) => s.games[q.k]!.players.find((x) => x.key === p.key)?.buyIns ?? 0), bil: c.bi };
+  return `<div class="card race" data-bars="${esc(JSON.stringify(data))}">${svg}</svg></div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -447,7 +489,7 @@ function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: Stats
 <div class="card tile"><small>${esc(c.moved)}</small>${tileNum(compact(Math.round(s.totals.movedCents / 100) * 100, g, false))}<span>${esc(c.pern(compact(perNight, g, false)))}</span></div>
 <div class="card tile"><small>${esc(c.players)}</small><b>${s.players.length}</b><span>${esc(c.ppn(s.totals.avgPlayers))}</span></div>
 </div>`;
-  body += `<div class="sec"><h3>${esc(c.race)}</h3><span>${esc(c.running)}</span></div><div class="card race">${raceChart(s, c, g)}</div>`;
+  body += `<div class="sec"><h3>${esc(c.race)}</h3><span>${esc(c.running)}</span></div>${raceChart(s, c, g)}`;
   body += standings(cx, s);
   return top + `<div class="body">${body}</div>`;
 }
@@ -470,7 +512,7 @@ function playerPage(cx: Ctx, s: Stats, p: StatsPlayer): string {
   }
   const body = `<div class="card pd">${avatar(p)}<div><b class="ell">${esc(p.name)}</b><span class="sub">${esc(c.rankline(rank, p.games))}</span></div><span class="money ${tone(p.netCents)}">${money(p.netCents, g)}</span></div>
 <div class="sec"><h3>${esc(c.every)}</h3><span>${esc(c.won(p.wins, p.games))}</span></div>
-<div class="card race">${barsChart(s, p, c)}</div>
+${barsChart(s, p, c, g)}
 <div class="card grid6">
 <div><small>${esc(c.wr)}</small><b>${Math.round((p.wins / p.games) * 100)}%</b></div>
 <div><small>${esc(c.avg)}</small><b class="${tone(avg)}">${money(avg, g)}</b></div>

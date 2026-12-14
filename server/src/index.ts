@@ -1,3 +1,4 @@
+import { RACE_JS } from "./race_js";
 import { hashKey, isAdmin, newKey } from "./auth";
 import { ownerRoute } from "./owner";
 import { putGame } from "./games";
@@ -106,6 +107,10 @@ export default {
     if (req.method === "POST" && parts.length === 4 && parts[0] === "api" && parts[1] === "g" && parts[3] === "owner-view") {
       return ownerViewRoute(req, env, parts[2]!);
     }
+    if (isGet && parts.length === 2 && parts[0] === "assets" && parts[1] === "race.js")
+      return new Response(RACE_JS, {
+        headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" },
+      });
     if (isGet && parts[0] === "s" && parts.length === 2) return publicPage(req, env, parts[1]!);
     if (isGet && parts[0] === "s" && parts.length === 3 && parts[2] === "all")
       return allTimeRoute(req, env, parts[1]!);
