@@ -169,7 +169,7 @@ a{color:inherit;text-decoration:none}
 .wide .body.cols>.chips{grid-column:1/-1}
 .wide .body.pp{grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
 .wide .col-l,.wide .col-m,.wide .col-r,.wide .pl,.wide .pr{display:grid;gap:12px;min-width:0}
-.wide .col-r,.wide .pr{position:sticky;top:12px;max-height:calc(100vh - 24px);grid-template-rows:auto minmax(0,1fr)}
+.wide .col-r,.wide .pr{align-self:stretch;contain:size;grid-template-rows:auto minmax(0,1fr)}
 .wide .col-r>.card,.wide .pr>.card{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .wide .col-m .race svg{max-width:560px;margin:0 auto}
 }
