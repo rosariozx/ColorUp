@@ -162,16 +162,16 @@ a{color:inherit;text-decoration:none}
 .xt{display:none}
 @media (min-width:1100px){
 .wide.page{max-width:1100px}
+.wide.page.w3{max-width:1440px}
 .wide .xt{display:flex}
-.wide.page:has(.cl){max-width:1440px}
 .wide .body{padding:20px 28px}
-.wide .body:has(.cl){grid-template-columns:400px minmax(0,1fr) 340px;gap:20px;align-items:start}
-.wide .body:has(.cl)>.chips{grid-column:1/-1}
-.body>div.cl,.body>div.cm,.body>div.cr{display:grid;gap:12px;min-width:0}
-.body>div.cm{width:auto;height:auto}
-.body>div.cr{position:sticky;top:12px}
+.wide .body.cols{grid-template-columns:400px minmax(0,1fr) 340px;gap:20px;align-items:start}
+.wide .body.cols>.chips{grid-column:1/-1}
+.wide .body.pp{grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.wide .col-l,.wide .col-m,.wide .col-r,.wide .pl,.wide .pr{display:grid;gap:12px;min-width:0}
+.wide .col-r,.wide .pr{position:sticky;top:12px}
 }
-@media (max-width:1099px){.body>div.cl,.body>div.cm,.body>div.cr{display:contents}}
+.col-l,.col-m,.col-r,.pl,.pr{display:contents}
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}
 .sec h3{font:700 17px 'Plus Jakarta Sans','Noto Sans SC',sans-serif;margin:0}.sec span{font-size:12.5px;color:var(--mut)}
 .race{padding:10px 8px 6px;position:relative}
@@ -250,7 +250,7 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-function shell(htmlLang: string, title: string, body: string, wide = false): string {
+function shell(htmlLang: string, title: string, body: string, wide = false, mainCls = ""): string {
   return `<!DOCTYPE html><html lang="${htmlLang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
@@ -258,7 +258,7 @@ function shell(htmlLang: string, title: string, body: string, wide = false): str
 <title>${esc(title)}</title>
 <link href="${FONTS}" rel="stylesheet">
 <style>${CSS}</style></head>
-<body><main class="page${wide ? " wide" : ""}">${body}</main>${body.includes("data-race=") || body.includes("data-bars=") ? `<script src="/assets/race.js?v=${RACE_V}" defer></script>` : ""}</body></html>`;
+<body><main class="page${wide ? " wide" : ""}${mainCls}">${body}</main>${body.includes("data-race=") || body.includes("data-bars=") ? `<script src="/assets/race.js?v=${RACE_V}" defer></script>` : ""}</body></html>`;
 }
 
 function html(body: string, status: number, cacheControl: string, vary = true): Response {
@@ -469,20 +469,19 @@ function awardsRow(cx: Ctx, s: Stats): string {
   if (s.totals.games < 2) return "";
   const { c, g } = cx;
   const a = s.awards;
-  const tile = (icon: string, label: string, value: string) =>
-    `<div class="card aw"><i aria-hidden="true">${icon}</i><div><small>${esc(label)}</small><b class="ell">${value}</b></div></div>`;
-  const xt = (t: string) => t.replace('class="card aw"', 'class="card aw xt"');
+  const tile = (icon: string, label: string, value: string, extra = "") =>
+    `<div class="card aw${extra}"><i aria-hidden="true">${icon}</i><div><small>${esc(label)}</small><b class="ell">${value}</b></div></div>`;
   const tiles = [
     a.hotStreak && tile("🔥", c.hot, esc(c.hotv(tieName(a.hotStreak.names), a.hotStreak.count))),
     a.coldStreak && tile("🧊", c.cold, esc(c.coldv(tieName(a.coldStreak.names), a.coldStreak.count))),
     a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} ${compact(a.biggestNight.cents, g)}`),
     a.worstNight && tile("💀", c.worst1, `${names(a.worstNight.names)} ${compact(a.worstNight.cents, g)}`),
-    a.rollercoaster && xt(tile("🎢", c.roller, `${names(a.rollercoaster.names)} ${compact(a.rollercoaster.cents, g, false)}`)),
-    a.comeback && xt(tile("📈", c.comeback, `${names(a.comeback.names)} ${compact(a.comeback.cents, g)}`)),
-    a.atm && xt(tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight)}`))),
-    a.rebuyKing && xt(tile("🔁", c.rebuy, `${names(a.rebuyKing.names)} ×${a.rebuyKing.count}`)),
-    a.wildestNight && xt(tile("🌪️", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`))),
-    a.nightWinner && xt(tile("👑", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`))),
+    a.rollercoaster && tile("🎢", c.roller, `${names(a.rollercoaster.names)} ${compact(a.rollercoaster.cents, g, false)}`, " xt"),
+    a.comeback && tile("📈", c.comeback, `${names(a.comeback.names)} ${compact(a.comeback.cents, g)}`, " xt"),
+    a.atm && tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight)}`), " xt"),
+    a.rebuyKing && tile("🔁", c.rebuy, `${names(a.rebuyKing.names)} ×${a.rebuyKing.count}`, " xt"),
+    a.wildestNight && tile("🌪️", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`), " xt"),
+    a.nightWinner && tile("👑", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`), " xt"),
   ].filter(Boolean);
   return tiles.length ? `<div class="two">${tiles.join("")}</div>` : "";
 }
@@ -524,7 +523,7 @@ function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: Stats
 <div class="card tile"><small>${esc(c.players)}</small><b>${s.players.length}</b><span>${esc(c.ppn(s.totals.avgPlayers))}</span></div>
 </div>`;
   const mid = `<div class="sec"><h3>${esc(c.race)}</h3><span>${esc(c.running)}</span></div>${raceChart(s, c, g)}`;
-  return top + `<div class="body">${body}<div class="cl">${left}</div><div class="cm">${mid}</div><div class="cr">${standings(cx, s)}</div></div>`;
+  return top + `<div class="body cols">${body}<div class="col-l">${left}</div><div class="col-m">${mid}</div><div class="col-r">${standings(cx, s)}</div></div>`;
 }
 
 function playerPage(cx: Ctx, s: Stats, p: StatsPlayer): string {
@@ -547,7 +546,7 @@ function playerPage(cx: Ctx, s: Stats, p: StatsPlayer): string {
       `<div class="gl"><div class="dt">${esc(c.mon(gm.date))}<b>${Number(gm.date.slice(8, 10))}</b></div><span>${esc(c.gl(me.buyIns))} <span class="sub">· ${esc(c.np(gm.players.length))}</span></span><span class="money ${tone(me.netCents)}">${money(me.netCents, g)}</span></div>`,
     );
   }
-  const body = `<div class="card pd">${avatar(p)}<div><b class="ell">${esc(p.name)}</b><span class="sub">${esc(c.rankline(rank, p.games))}</span></div><span class="money ${tone(p.netCents)}">${money(p.netCents, g)}</span></div>
+  const body = `<div class="pl"><div class="card pd">${avatar(p)}<div><b class="ell">${esc(p.name)}</b><span class="sub">${esc(c.rankline(rank, p.games))}</span></div><span class="money ${tone(p.netCents)}">${money(p.netCents, g)}</span></div>
 <div class="sec"><h3>${esc(c.every)}</h3><span>${esc(c.won(p.wins, p.games))}</span></div>
 ${barsChart(s, p, c, g)}
 <div class="card grid6">
@@ -557,10 +556,10 @@ ${barsChart(s, p, c, g)}
 <div><small>${esc(c.best)}</small><b class="${tone(p.bestCents)}">${money(p.bestCents, g)}</b></div>
 <div><small>${esc(c.worst)}</small><b class="${tone(p.worstCents)}">${money(p.worstCents, g)}</b></div>
 <div><small>${esc(c.streak)}</small><b class="txt">${esc(c.streakv(p.streak))}</b></div>
-</div>
-<div class="sec"><h3>${esc(c.recent)}</h3><span></span></div>
-<div class="card">${recent.join("")}</div>`;
-  return top + `<div class="body">${body}</div>`;
+</div></div>
+<div class="pr"><div class="sec"><h3>${esc(c.recent)}</h3><span></span></div>
+<div class="card">${recent.join("")}</div></div>`;
+  return top + `<div class="body pp">${body}</div>`;
 }
 
 function allTimePage(cx: Ctx, s: Stats, token: string): string {
@@ -653,7 +652,7 @@ export async function publicPage(req: Request, env: Env, slug: string): Promise<
       if (ps?.games.length && ps.players[0]) lastLeader = { season: prev.name, player: localise(ps, c).players[0]! };
     }
   }
-  return html(shell(c.htmlLang, c.title(group.name), overview(cx, s, lastLeader), !cx.app), 200, cache);
+  return html(shell(c.htmlLang, c.title(group.name), overview(cx, s, lastLeader), !cx.app, !cx.app && s.games.length && s.players.length ? " w3" : ""), 200, cache);
 }
 
 /** GET /s/:slug/all?t= — owner all-time view behind a short-lived signed link. */

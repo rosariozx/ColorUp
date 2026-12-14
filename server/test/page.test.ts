@@ -277,8 +277,8 @@ describe("GET /s/:slug?p=", () => {
     const k = await mk("pg-wide");
     await seed(k.id, [...earlierSeasons(), ...season2027()]);
     const h = await (await page("/s/pg-wide?season=2027&lang=en")).text();
-    expect(h).toContain('<main class="page wide">');
-    expect(ordered(h, '<div class="body">', ['class="cl"', 'class="cm"', 'class="cr"'])).toBe(true);
+    expect(h).toContain('<main class="page wide w3">');
+    expect(ordered(h, '<div class="body cols">', ['class="col-l"', 'class="col-m"', 'class="col-r"'])).toBe(true);
     expect(h).toContain("@media (min-width:1100px)");
     const en = ["Rollercoaster", "Comeback", "ATM", "Rebuy king", "Wildest night", "Night winner"];
     for (const l of en) expect(h).toMatch(new RegExp(`class="card aw xt"><i[^>]*>[^<]*</i><div><small>${l}</small>`));
@@ -287,6 +287,20 @@ describe("GET /s/:slug?p=", () => {
     const app = await (await page("/s/pg-wide?season=2027&lang=en&app=1")).text();
     expect(app).toContain('<main class="page">');
     expect(app).not.toContain('page wide');
+  });
+  it("wide player page: two columns, games list in the right one, off in the app viewer", async () => {
+    const k = await mk("pg-wide-p");
+    await seed(k.id, season2027());
+    const h = await (await page("/s/pg-wide-p?season=2027&p=sam&lang=en")).text();
+    expect(h).toContain('<main class="page wide">');
+    expect(h).toContain('<div class="body pp">');
+    expect(ordered(h, '<div class="body pp">', ['class="pl"', 'class="pr"'])).toBe(true);
+    const pr = h.slice(h.indexOf('class="pr"'));
+    expect(pr.match(/class="gl"/g)).toHaveLength(12);
+    expect(h.slice(0, h.indexOf('class="pr"'))).not.toContain('class="gl"');
+    const app = await (await page("/s/pg-wide-p?season=2027&p=sam&lang=en&app=1")).text();
+    expect(app).toContain('<main class="page">');
+    expect(app).not.toContain("page wide");
   });
   it("an anonymised winner of a new tile shows the localised label", async () => {
     const k = await mk("pg-wide-anon");
