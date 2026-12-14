@@ -171,12 +171,17 @@ a{color:inherit;text-decoration:none}
 .wide .col-l,.wide .col-m,.wide .col-r,.wide .pl,.wide .pr{display:grid;gap:12px;min-width:0}
 .wide .col-r,.wide .pr{align-self:stretch;contain:size;grid-template-rows:auto minmax(0,1fr)}
 .wide .col-r>.card,.wide .pr>.card{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.wide .col-m .race svg{max-width:560px;margin:0 auto}
+.wide .race.rp{display:none}.wide .race.rw{display:flex}
+.wide .race.rw svg{max-width:520px;margin:auto}
+.wide .col-l,.wide .col-m{align-self:stretch}.wide .col-l{grid-template-rows:auto 1fr auto}
+.wide .col-m{grid-template-rows:auto minmax(0,1fr)}
+.wide .col-l>.two{align-content:stretch;grid-auto-rows:1fr}
+.wide .race.rw{flex-direction:column;justify-content:center}
 }
 .col-l,.col-m,.col-r,.pl,.pr{display:contents}
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}
 .sec h3{font:700 17px 'Plus Jakarta Sans','Noto Sans SC',sans-serif;margin:0}.sec span{font-size:12.5px;color:var(--mut)}
-.race{padding:10px 8px 6px;position:relative}
+.race{padding:10px 8px 6px;position:relative}.race.rw{display:none}
 .race svg{user-select:none;-webkit-user-select:none;cursor:pointer}
 .tip{position:absolute;top:6px;z-index:2;background:var(--s);border:1px solid var(--line);border-radius:10px;padding:6px 9px;box-shadow:0 4px 14px rgba(15,23,42,.12);font-size:12px;line-height:1.5;pointer-events:none;min-width:120px}
 .tip b{display:block;font-size:11px;color:var(--mut);font-weight:600}
@@ -318,10 +323,15 @@ function niceTicks(mn: number, mx: number, bands: number) {
 /** Labelled lines: everyone when few, else the top 3 and bottom 3. */
 const LABEL_ALL = 8;
 
-function raceChart(s: Stats, c: Copy, g: string): string {
+/** Phone size, or the wide-screen size (a wider canvas so text stays small and more players get labels). */
+const RACE_PHONE = { w: 340, h: 300, r: 96, edge: 3, name: 7, cls: "rp" };
+const RACE_WIDE = { w: 520, h: 430, r: 112, edge: 5, name: 9, cls: "rw" };
+
+function raceChart(s: Stats, c: Copy, g: string, size = RACE_PHONE): string {
   const n = s.games.length;
   const ps = s.players;
-  const w = 340, r = 96, t = 12, b = 18, h = 300;
+  const { w, r, h } = size;
+  const t = 12, b = 18;
   const vals = ps.flatMap((p) => p.cumulative.filter((v): v is number => v !== null));
   let mn = Math.min(0, ...vals);
   let mx = Math.max(0, ...vals);
@@ -343,7 +353,7 @@ function raceChart(s: Stats, c: Copy, g: string): string {
     svg += `<text x="${f(l - 4)}" y="${f(y(v) + 3.5)}" text-anchor="end" ${axis}>${esc(axisMoney(v, g))}</text>`;
   }
   const ends = new Map<string, readonly [number, number]>();
-  const labelled = new Set(ps.length <= LABEL_ALL ? ps.map((p) => p.key) : [...ps.slice(0, 3), ...ps.slice(-3)].map((p) => p.key));
+  const labelled = new Set(ps.length <= LABEL_ALL ? ps.map((p) => p.key) : [...ps.slice(0, size.edge), ...ps.slice(-size.edge)].map((p) => p.key));
   // Unlabelled lines first and faded; labelled on top; the leader last and thickest.
   const order = [...ps.filter((p) => !labelled.has(p.key)), ...ps.filter((p) => labelled.has(p.key)).reverse()];
   order.forEach((p) => {
@@ -370,7 +380,7 @@ function raceChart(s: Stats, c: Copy, g: string): string {
     // Connector from the line's end to its (possibly pushed) label.
     svg += `<path class="lk" d="M${f(e[0])} ${f(e[1])}L${w - r + 4} ${f(e[1])}L${w - r + 11} ${f(ly - 3.5)}" stroke="${p.color}" stroke-width="1" fill="none" opacity=".7" data-k="${esc(p.key)}"/>`;
     const tot = compact(Math.round(p.netCents / 100) * 100, ""); // whole yuan keeps labels inside the chart
-    svg += `<text data-k="${esc(p.key)}" x="${w - r + 14}" y="${f(ly)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name, tot.length > 5 ? 5 : 7))} <tspan font-size="9.5" font-family="'DM Mono', ui-monospace, monospace" font-weight="500">${esc(tot)}</tspan></text>`;
+    svg += `<text data-k="${esc(p.key)}" x="${w - r + 14}" y="${f(ly)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name, tot.length > 5 ? size.name - 2 : size.name))} <tspan font-size="9.5" font-family="'DM Mono', ui-monospace, monospace" font-weight="500">${esc(tot)}</tspan></text>`;
   });
   if (n) {
     svg += `<text x="${f(l)}" y="${h - 3}" ${axis}>${esc(c.day(s.games[0]!.date))}</text>`;
@@ -385,7 +395,7 @@ function raceChart(s: Stats, c: Copy, g: string): string {
     d: s.games.map((gm) => c.day(gm.date)),
     p: ps.map((p) => ({ k: p.key, n: p.name, c: p.color, v: p.cumulative, y: p.cumulative.map((v) => (v === null ? null : +f(y(v)))) })),
   };
-  return `<div class="card race" data-race="${esc(JSON.stringify(data))}">${svg}</svg><div class="hint">${esc(c.raceHint)}</div></div>`;
+  return `<div class="card race ${size.cls}" data-race="${esc(JSON.stringify(data))}">${svg}</svg><div class="hint">${esc(c.raceHint)}</div></div>`;
 }
 
 function barsChart(s: Stats, p: StatsPlayer, c: Copy, g: string): string {
@@ -525,7 +535,7 @@ function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: Stats
 <div class="card tile"><small>${esc(c.moved)}</small>${tileNum(compact(Math.round(s.totals.movedCents / 100) * 100, g, false))}<span>${esc(c.pern(compact(perNight, g, false)))}</span></div>
 <div class="card tile"><small>${esc(c.players)}</small><b>${s.players.length}</b><span>${esc(c.ppn(s.totals.avgPlayers))}</span></div>
 </div>`;
-  const mid = `<div class="sec"><h3>${esc(c.race)}</h3><span>${esc(c.running)}</span></div>${raceChart(s, c, g)}`;
+  const mid = `<div class="sec"><h3>${esc(c.race)}</h3><span>${esc(c.running)}</span></div>${raceChart(s, c, g)}${cx.app ? "" : raceChart(s, c, g, RACE_WIDE)}`;
   return top + `<div class="body cols">${body}<div class="col-l">${left}</div><div class="col-m">${mid}</div><div class="col-r">${standings(cx, s)}</div></div>`;
 }
 

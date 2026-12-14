@@ -303,6 +303,10 @@ describe("GET /s/:slug?p=", () => {
     const app = await (await page("/s/pg-wide?season=2027&lang=en&app=1")).text();
     expect(app).toContain('<main class="page">');
     expect(app).not.toContain('page wide');
+    // A wider-canvas chart for wide screens (small text, more labels); never in the app.
+    expect(h).toContain('class="card race rp"');
+    expect(h).toMatch(/class="card race rw"[^>]*><svg viewBox="0 0 520 430"/);
+    expect(app).not.toContain('race rw');
   });
   it("wide player page: two columns, games list in the right one, off in the app viewer", async () => {
     const k = await mk("pg-wide-p");
