@@ -108,6 +108,9 @@ describe("GET /s/:slug overview", () => {
     expect(svg).toMatch(/>-\$\d+</);
     const labelled = [...svg.matchAll(/font-weight="600"[^>]*>([^<]+)</g)].map((m) => m[1]);
     expect(labelled).toEqual(["P00", "P01", "P02", "P09", "P10", "P11"]);
+    // Each label carries the player's latest total.
+    expect(svg).toContain('P00<tspan');
+    expect(svg).toMatch(/P00<tspan[^>]*>\+110<\/tspan>/);
   });
   it("standings: own last-5 dots and the chip buy-in pill", async () => {
     const k = await mk("pg-dots");

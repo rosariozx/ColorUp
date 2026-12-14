@@ -162,7 +162,7 @@ a{color:inherit;text-decoration:none}
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}
 .sec h3{font:700 17px 'Plus Jakarta Sans','Noto Sans SC',sans-serif;margin:0}.sec span{font-size:12.5px;color:var(--mut)}
 .race{padding:10px 8px 6px;position:relative}
-.race svg{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.race svg{user-select:none;-webkit-user-select:none;cursor:pointer}
 .tip{position:absolute;top:6px;z-index:2;background:var(--s);border:1px solid var(--line);border-radius:10px;padding:6px 9px;box-shadow:0 4px 14px rgba(15,23,42,.12);font-size:12px;line-height:1.5;pointer-events:none;min-width:120px}
 .tip b{display:block;font-size:11px;color:var(--mut);font-weight:600}
 .tip .r{display:flex;gap:6px;align-items:center;white-space:nowrap}
@@ -172,6 +172,11 @@ a{color:inherit;text-decoration:none}
 .tip .ch{font:500 11px 'DM Mono',ui-monospace,monospace;color:var(--mut)}
 .tip .more{display:block;color:var(--mut);line-height:1}
 .hint{font-size:11px;color:var(--mut);text-align:center;margin-top:2px}
+.pk{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 2px 2px;-webkit-overflow-scrolling:touch}
+.pk::-webkit-scrollbar{display:none}
+.pk button{flex:none;display:inline-flex;align-items:center;gap:5px;font:600 12px Inter,'Noto Sans SC',sans-serif;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--s);color:var(--ink)}
+.pk button i{width:8px;height:8px;border-radius:50%}
+.pk button.on{border-color:currentColor;background:var(--alt)}
 .race svg{width:100%;height:auto;display:block}
 .st{display:grid;grid-template-columns:16px 30px 1fr auto;gap:4px 10px;align-items:center;padding:11px 12px;border-top:1px solid var(--line)}
 .st:first-child{border-top:0}
@@ -301,7 +306,7 @@ const LABEL_ALL = 8;
 function raceChart(s: Stats, c: Copy, g: string): string {
   const n = s.games.length;
   const ps = s.players;
-  const w = 340, r = 58, t = 10, b = 18, h = 200;
+  const w = 340, r = 62, t = 12, b = 18, h = 300;
   const vals = ps.flatMap((p) => p.cumulative.filter((v): v is number => v !== null));
   let mn = Math.min(0, ...vals);
   let mx = Math.max(0, ...vals);
@@ -338,11 +343,12 @@ function raceChart(s: Stats, c: Copy, g: string): string {
   // End labels, pushed apart so they never overlap, then kept inside the plot.
   const lp = ps.filter((p) => labelled.has(p.key));
   const ys = lp.map((p) => y(p.netCents));
-  for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + 12);
-  for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i]!, i === ys.length - 1 ? h - b : ys[i + 1]! - 12);
-  for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i]!, i === 0 ? t : ys[i - 1]! + 12);
+  // Each label is two lines (name, latest total): 24 units apart.
+  for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + 24);
+  for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i]!, i === ys.length - 1 ? h - b - 10 : ys[i + 1]! - 24);
+  for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i]!, i === 0 ? t : ys[i - 1]! + 24);
   lp.forEach((p, i) => {
-    svg += `<text data-k="${esc(p.key)}" x="${w - r + 6}" y="${f(ys[i]! + 4)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name))}</text>`;
+    svg += `<text data-k="${esc(p.key)}" x="${w - r + 6}" y="${f(ys[i]! + 1)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name))}<tspan x="${w - r + 6}" dy="11" font-size="9.5" font-family="'DM Mono', ui-monospace, monospace" font-weight="500">${esc(compact(p.netCents, ""))}</tspan></text>`;
   });
   if (n) {
     svg += `<text x="${f(l)}" y="${h - 3}" ${axis}>${esc(c.day(s.games[0]!.date))}</text>`;
