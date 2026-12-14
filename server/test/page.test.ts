@@ -70,6 +70,37 @@ describe("GET /s/:slug overview", () => {
     expect(h).toContain('href="?p=sam&amp;season=2027&amp;lang=en"');
     expect(h).not.toContain("<script");
   });
+  it("race chart: money gridlines, labels only top 3 and bottom 3 when crowded", async () => {
+    const k = await mk("pg-race");
+    const names = Array.from({ length: 12 }, (_, i) => `P${String(i).padStart(2, "0")}`);
+    // P00 wins most … P11 loses most; one game, nets sum to zero.
+    const nets = names.map((_, i) => (5.5 - i) * 2000);
+    await seed(k.id, [game(1, "2027-02-01T12:00:00.000Z", names.map((n, i) => [n, nets[i]!] as [string, number]))]);
+    const h = await (await page("/s/pg-race?season=2027&lang=en")).text();
+    const svg = h.slice(h.indexOf('aria-label="The race"'), h.indexOf("</svg>", h.indexOf('aria-label="The race"')));
+    expect(svg).toContain(">$0<");
+    expect(svg).toMatch(/>\+\$\d+</);
+    expect(svg).toMatch(/>-\$\d+</);
+    const labelled = [...svg.matchAll(/font-weight="600"[^>]*>([^<]+)</g)].map((m) => m[1]);
+    expect(labelled).toEqual(["P00", "P01", "P02", "P09", "P10", "P11"]);
+  });
+  it("standings: own last-5 dots and the chip buy-in pill", async () => {
+    const k = await mk("pg-dots");
+    // Kim plays only games 1, 3 and 6 of six; the other five games are someone else's.
+    const gs = [1, 2, 3, 4, 5, 6].map((i) =>
+      game(i, `2027-02-0${i}T12:00:00.000Z`, [
+        ["Ann", 100],
+        ["Bo", -100],
+        ...(i === 1 || i === 3 || i === 6 ? ([["Kim", i === 3 ? -500 : 500], ["Lu", i === 3 ? 500 : -500]] as [string, number][]) : []),
+      ]),
+    );
+    await seed(k.id, gs);
+    const h = await (await page("/s/pg-dots?season=2027&lang=en")).text();
+    const row = h.slice(h.indexOf('href="?p=kim'), h.indexOf("</a>", h.indexOf('href="?p=kim')));
+    expect(row.match(/<span class="form">(.*?)<\/span>/)![1]).toBe('<i class="w"></i><i class="l"></i><i class="w"></i>');
+    expect(row).toContain('<svg class="cm"');
+    expect(h).toContain('class="leg"><svg class="cm"');
+  });
   it("zh labels via lang and via Accept-Language", async () => {
     const k = await mk("pg-zh");
     await seed(k.id, season2027());
@@ -180,7 +211,9 @@ describe("GET /s/:slug?p=", () => {
     expect(h).toContain(">+$25.00<");
     expect(h).toContain(">-$15.00<");
     expect(h).toContain(">W1<");
-    expect(h).toContain("Recent games");
+    expect(h).toContain(">Games<");
+    // Every game this player played is listed, not just five.
+    expect(h.match(/class="gl"/g)).toHaveLength(12);
     expect(h).toContain("Mar 21");
     expect(h).toContain("1 buy-in <span");
     expect(h).not.toContain("1 buy-ins");
@@ -193,6 +226,8 @@ describe("GET /s/:slug?p=", () => {
     expect(a).toContain("每晚战绩");
     expect(a).toContain("11 局赢 8 局");
     expect(a).toContain("2 连胜");
+    expect(a.match(/class="gl"/g)).toHaveLength(11);
+    expect(a).toContain("全部牌局");
     expect(a).toContain("<small>连续</small>");
     expect(a).not.toContain("<small>连胜</small>");
   });

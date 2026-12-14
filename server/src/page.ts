@@ -92,6 +92,18 @@ const initial = (name: string) => esc((Array.from(name)[0] ?? "?").toUpperCase()
 const avatar = (p: { name: string; color: string }, cls = "av") =>
   `<span class="${cls}" style="background:${p.color}" aria-hidden="true">${initial(p.name)}</span>`;
 
+/** The app's buy-in chip (16-wedge rim, face, open "C" cut), as inline SVG. */
+const CHIP = (() => {
+  const R = 12, face = R * 0.62, cR = face * 0.74, f = (v: number) => v.toFixed(2);
+  let alt = "";
+  for (let i = 1; i < 16; i += 2) {
+    const a0 = -Math.PI / 2 + (i * Math.PI) / 8, a1 = a0 + Math.PI / 8;
+    alt += `M0 0L${f(R * Math.cos(a0))} ${f(R * Math.sin(a0))}A${R} ${R} 0 0 1 ${f(R * Math.cos(a1))} ${f(R * Math.sin(a1))}Z`;
+  }
+  const cx = f(cR * Math.cos(Math.PI / 6)), cy = f(cR * Math.sin(Math.PI / 6));
+  return `<svg class="cm" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="${R}" class="a"/><path d="${alt}" class="b"/><circle r="${f(face)}" class="a"/><path d="M${cx} ${cy}A${f(cR)} ${f(cR)} 0 1 1 ${cx} -${cy}" class="c" stroke-width="${f(face * 0.32)}"/></svg>`;
+})();
+
 /** Trim a name for SVG labels (no CSS ellipsis there); CJK counts double. */
 function svgName(name: string, units = 8): string {
   let used = 0;
@@ -156,7 +168,9 @@ a{color:inherit;text-decoration:none}
 .av{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center;flex:none}
 .nm{display:flex;gap:6px;align-items:center;font-weight:600}
 .pill{flex:none;font:500 11px 'DM Mono',ui-monospace,monospace;background:var(--alt);color:var(--mut);border-radius:999px;padding:1px 7px;display:inline-flex;gap:4px;align-items:center}
-.pill::before{content:"";width:8px;height:8px;border-radius:50%;border:2px solid var(--acc)}
+.pill.hi{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-weight:600}
+.cm{width:11px;height:11px;flex:none}.cm .a{fill:var(--acc)}.cm .b{fill:color-mix(in srgb,var(--acc) 45%,var(--s))}.cm .c{fill:none;stroke:var(--alt)}
+.leg{display:inline-flex;gap:4px;align-items:center}
 .pill.bare{padding:0;background:none}
 .money{font:600 14.5px 'DM Mono',ui-monospace,monospace;text-align:right;white-space:nowrap}
 .up{color:var(--win)}.dn{color:var(--loss)}
@@ -252,38 +266,65 @@ function spark(values: number[], w: number, h: number): string {
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${y(0).toFixed(1)}H${w}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-function raceChart(s: Stats, c: Copy): string {
+/** Short axis money: whole units, "k" from 1000. */
+const axisMoney = (cents: number, g: string) => {
+  const v = Math.abs(cents) / 100;
+  const n = v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(Math.round(v));
+  return (cents < 0 ? "-" : cents > 0 ? "+" : "") + g + n;
+};
+
+/** Labelled lines: everyone when few, else the top 3 and bottom 3. */
+const LABEL_ALL = 8;
+
+function raceChart(s: Stats, c: Copy, g: string): string {
   const n = s.games.length;
   const ps = s.players;
-  const w = 340, l = 6, r = 58, t = 10, b = 18;
-  const h = Math.max(190, t + b + ps.length * 13 + 10);
+  const w = 340, r = 58, t = 10, b = 18, h = 200;
   const vals = ps.flatMap((p) => p.cumulative.filter((v): v is number => v !== null));
   let mn = Math.min(0, ...vals);
   let mx = Math.max(0, ...vals);
-  if (mx === mn) mx = mn + 1;
+  if (mx === mn) mx = mn + 100;
+  // Gridlines on a 1/2/5 step, at most ~5 of them.
+  const raw = (mx - mn) / 4;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((k) => k * mag).find((v) => v >= raw)!;
+  const ticks: number[] = [];
+  for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) ticks.push(v);
+  const l = 6 + 6.2 * Math.max(...ticks.map((v) => axisMoney(v, g).length));
   const x = (k: number) => (n > 1 ? l + (k * (w - l - r)) / (n - 1) : l + (w - l - r) / 2);
   const y = (v: number) => t + ((mx - v) / (mx - mn)) * (h - t - b);
   const f = (v: number) => v.toFixed(1);
-  let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(c.race)}"><path d="M${l} ${f(y(0))}H${w - r}" stroke="currentColor" opacity=".25" stroke-dasharray="3 3"/>`;
-  // Leader drawn last (on top) and thicker.
-  [...ps].reverse().forEach((p, i) => {
-    const lead = i === ps.length - 1;
+  const font = `font-family="Inter, 'Noto Sans SC', sans-serif"`;
+  const axis = `font-size="10" fill="currentColor" opacity=".55" ${font}`;
+  let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(c.race)}">`;
+  for (const v of ticks) {
+    svg += `<path d="M${f(l)} ${f(y(v))}H${w - r}" stroke="currentColor" opacity="${v === 0 ? 0.3 : 0.1}"${v === 0 ? ' stroke-dasharray="3 3"' : ""}/>`;
+    svg += `<text x="${f(l - 4)}" y="${f(y(v) + 3.5)}" text-anchor="end" ${axis}>${esc(axisMoney(v, g))}</text>`;
+  }
+  const labelled = new Set(ps.length <= LABEL_ALL ? ps.map((p) => p.key) : [...ps.slice(0, 3), ...ps.slice(-3)].map((p) => p.key));
+  // Unlabelled lines first and faded; labelled on top; the leader last and thickest.
+  const order = [...ps.filter((p) => !labelled.has(p.key)), ...ps.filter((p) => labelled.has(p.key)).reverse()];
+  order.forEach((p) => {
+    const on = labelled.has(p.key);
+    const lead = p === ps[0];
     const pts = p.cumulative.map((v, k) => (v === null ? null : [x(k), y(v)] as const)).filter((q) => q !== null);
     if (!pts.length) return;
     const d = pts.map((q, k) => `${k ? "L" : "M"}${f(q[0])} ${f(q[1])}`).join("");
     const end = pts[pts.length - 1]!;
-    svg += `<path d="${d}" fill="none" stroke="${p.color}" stroke-width="${lead ? 3 : 1.8}" opacity="${lead ? 1 : 0.75}" stroke-linejoin="round"/><circle cx="${f(end[0])}" cy="${f(end[1])}" r="3" fill="${p.color}"/>`;
+    svg += `<path d="${d}" fill="none" stroke="${p.color}" stroke-width="${lead ? 3 : on ? 1.8 : 1.2}" opacity="${lead ? 1 : on ? 0.85 : 0.22}" stroke-linejoin="round"/>`;
+    if (on) svg += `<circle cx="${f(end[0])}" cy="${f(end[1])}" r="3" fill="${p.color}"/>`;
   });
   // End labels, pushed apart so they never overlap, then kept inside the plot.
-  const ys = ps.map((p) => y(p.netCents));
-  for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + 13);
-  for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i]!, i === ys.length - 1 ? h - b : ys[i + 1]! - 13);
-  ps.forEach((p, i) => {
-    svg += `<text x="${w - r + 6}" y="${f(ys[i]! + 4)}" font-size="10.5" font-family="Inter, 'Noto Sans SC', sans-serif" font-weight="600" fill="${p.color}">${esc(svgName(p.name))}</text>`;
+  const lp = ps.filter((p) => labelled.has(p.key));
+  const ys = lp.map((p) => y(p.netCents));
+  for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i]!, ys[i - 1]! + 12);
+  for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i]!, i === ys.length - 1 ? h - b : ys[i + 1]! - 12);
+  for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i]!, i === 0 ? t : ys[i - 1]! + 12);
+  lp.forEach((p, i) => {
+    svg += `<text x="${w - r + 6}" y="${f(ys[i]! + 4)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name))}</text>`;
   });
   if (n) {
-    const axis = `font-size="10" fill="currentColor" opacity=".55" font-family="Inter, 'Noto Sans SC', sans-serif"`;
-    svg += `<text x="${l}" y="${h - 3}" ${axis}>${esc(c.day(s.games[0]!.date))}</text>`;
+    svg += `<text x="${f(l)}" y="${h - 3}" ${axis}>${esc(c.day(s.games[0]!.date))}</text>`;
     if (n > 1) svg += `<text x="${w - r}" y="${h - 3}" text-anchor="end" ${axis}>${esc(c.day(s.games[n - 1]!.date))}</text>`;
   }
   return svg + "</svg>";
@@ -364,7 +405,7 @@ function awardsRow(cx: Ctx, s: Stats): string {
   const tiles = [
     a.hotStreak && tile("🔥", c.hot, esc(c.hotv(a.hotStreak.names.join(", "), a.hotStreak.count))),
     a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} ${compact(a.biggestNight.cents, g)}`),
-    a.mostBuyIns && tile(`<span class="pill bare"></span>`, c.most, `${names(a.mostBuyIns.names)} ×${a.mostBuyIns.count}`),
+    a.mostBuyIns && tile(CHIP, c.most, `${names(a.mostBuyIns.names)} ×${a.mostBuyIns.count}`),
     a.neverMisses && tile("🪑", c.never, `${names(a.neverMisses.names)} · ${a.neverMisses.games}/${s.totals.games}`),
   ].filter(Boolean);
   return tiles.length ? `<div class="two">${tiles.join("")}</div>` : "";
@@ -376,13 +417,12 @@ function standings(cx: Ctx, s: Stats): string {
   const rows = s.players.map((p, r) => {
     const w = (Math.abs(p.netCents) / max) * 50;
     const left = p.netCents >= 0 ? 50 : 50 - w;
-    const dots = p.perGame
-      .slice(-5)
-      .map((v) => `<i class="${v === null ? "" : v > 0 ? "w" : v < 0 ? "l" : "z"}"></i>`)
+    const dots = p.last5
+      .map((v) => `<i class="${v > 0 ? "w" : v < 0 ? "l" : "z"}"></i>`)
       .join("");
-    return `<a class="st" href="${link(cx, [["p", p.key], ["season", s.season.id], ["lang", cx.lang]])}"><span class="rk">${r + 1}</span>${avatar(p)}<span class="nm"><span class="ell">${esc(p.name)}</span> <span class="pill">${p.buyIns}</span></span><span class="money ${tone(p.netCents)}">${money(p.netCents, g)}</span><div class="bt"><i class="${p.netCents >= 0 ? "w" : "l"}" style="left:${left.toFixed(2)}%;width:${w.toFixed(2)}%"></i></div><div class="meta"><span class="sub">${esc(c.ng(p.games))}</span><span class="form">${dots}</span></div></a>`;
+    return `<a class="st" href="${link(cx, [["p", p.key], ["season", s.season.id], ["lang", cx.lang]])}"><span class="rk">${r + 1}</span>${avatar(p)}<span class="nm"><span class="ell">${esc(p.name)}</span> <span class="pill${p.buyIns >= 2 ? " hi" : ""}">${CHIP}${p.buyIns}</span></span><span class="money ${tone(p.netCents)}">${money(p.netCents, g)}</span><div class="bt"><i class="${p.netCents >= 0 ? "w" : "l"}" style="left:${left.toFixed(2)}%;width:${w.toFixed(2)}%"></i></div><div class="meta"><span class="sub">${esc(c.ng(p.games))}</span><span class="form">${dots}</span></div></a>`;
   });
-  return `<div class="sec"><h3>${esc(c.stand)}</h3><span>${esc(c.last5)}</span></div><div class="card">${rows.join("")}</div>`;
+  return `<div class="sec"><h3>${esc(c.stand)}</h3><span class="leg">${CHIP}${esc(c.bi)} · ${esc(c.last5)}</span></div><div class="card">${rows.join("")}</div>`;
 }
 
 function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: StatsPlayer } | null): string {
@@ -407,7 +447,7 @@ function overview(cx: Ctx, s: Stats, lastLeader: { season: string; player: Stats
 <div class="card tile"><small>${esc(c.moved)}</small>${tileNum(compact(Math.round(s.totals.movedCents / 100) * 100, g, false))}<span>${esc(c.pern(compact(perNight, g, false)))}</span></div>
 <div class="card tile"><small>${esc(c.players)}</small><b>${s.players.length}</b><span>${esc(c.ppn(s.totals.avgPlayers))}</span></div>
 </div>`;
-  body += `<div class="sec"><h3>${esc(c.race)}</h3><span>${esc(c.running)}</span></div><div class="card race">${raceChart(s, c)}</div>`;
+  body += `<div class="sec"><h3>${esc(c.race)}</h3><span>${esc(c.running)}</span></div><div class="card race">${raceChart(s, c, g)}</div>`;
   body += standings(cx, s);
   return top + `<div class="body">${body}</div>`;
 }
@@ -420,7 +460,7 @@ function playerPage(cx: Ctx, s: Stats, p: StatsPlayer): string {
   const top = `<div class="bar"><a class="back" href="${back}" aria-label="${esc(c.back)}"><b>‹</b><span class="ell">${esc(p.name)}</span></a><div class="acts"><span class="ib">${esc(s.season.name)}</span>${lang}</div></div>`;
   const avg = Math.round(p.netCents / p.games);
   const recent: string[] = [];
-  for (let i = s.games.length - 1; i >= 0 && recent.length < 5; i--) {
+  for (let i = s.games.length - 1; i >= 0; i--) {
     const gm = s.games[i]!;
     const me = gm.players.find((x) => x.key === p.key);
     if (!me) continue;
