@@ -165,11 +165,12 @@ a{color:inherit;text-decoration:none}
 .wide.page.w3{max-width:1440px}
 .wide .xt{display:flex}
 .wide .body{padding:20px 28px}
-.wide .body.cols{grid-template-columns:400px minmax(0,1fr) 340px;gap:20px;align-items:start}
+.wide .body.cols{grid-template-columns:minmax(300px,400px) minmax(420px,1fr) minmax(280px,340px);gap:16px;align-items:start}
 .wide .body.cols>.chips{grid-column:1/-1}
 .wide .body.pp{grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
 .wide .col-l,.wide .col-m,.wide .col-r,.wide .pl,.wide .pr{display:grid;gap:12px;min-width:0}
 .wide .col-r,.wide .pr{position:sticky;top:12px}
+.wide .col-m .race svg{max-width:560px;margin:0 auto}
 }
 .col-l,.col-m,.col-r,.pl,.pr{display:contents}
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}
@@ -367,7 +368,8 @@ function raceChart(s: Stats, c: Copy, g: string): string {
     const e = ends.get(p.key) ?? ([x(n - 1), y(p.netCents)] as const);
     // Connector from the line's end to its (possibly pushed) label.
     svg += `<path class="lk" d="M${f(e[0])} ${f(e[1])}L${w - r + 4} ${f(e[1])}L${w - r + 11} ${f(ly - 3.5)}" stroke="${p.color}" stroke-width="1" fill="none" opacity=".7" data-k="${esc(p.key)}"/>`;
-    svg += `<text data-k="${esc(p.key)}" x="${w - r + 14}" y="${f(ly)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name, 7))} <tspan font-size="9.5" font-family="'DM Mono', ui-monospace, monospace" font-weight="500">${esc(compact(p.netCents, ""))}</tspan></text>`;
+    const tot = compact(p.netCents, "");
+    svg += `<text data-k="${esc(p.key)}" x="${w - r + 14}" y="${f(ly)}" font-size="10.5" ${font} font-weight="600" fill="${p.color}">${esc(svgName(p.name, tot.length > 5 ? 6 : 7))} <tspan font-size="9.5" font-family="'DM Mono', ui-monospace, monospace" font-weight="500">${esc(tot)}</tspan></text>`;
   });
   if (n) {
     svg += `<text x="${f(l)}" y="${h - 3}" ${axis}>${esc(c.day(s.games[0]!.date))}</text>`;
@@ -477,10 +479,10 @@ function awardsRow(cx: Ctx, s: Stats): string {
     a.biggestNight && tile("💥", c.big, `${names(a.biggestNight.names)} ${compact(a.biggestNight.cents, g)}`),
     a.worstNight && tile("💀", c.worst1, `${names(a.worstNight.names)} ${compact(a.worstNight.cents, g)}`),
     a.rollercoaster && tile("🎢", c.roller, `${names(a.rollercoaster.names)} ${compact(a.rollercoaster.cents, g, false)}`, " xt"),
-    a.comeback && tile("📈", c.comeback, `${names(a.comeback.names)} ${compact(a.comeback.cents, g)}`, " xt"),
-    a.atm && tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight)}`), " xt"),
+    a.comeback && tile("🚀", c.comeback, `${names(a.comeback.names)} ${compact(a.comeback.cents, g)}`, " xt"),
+    a.atm && tile("🏧", c.atm, esc(`${tieName(a.atm.names)} · ${c.atmv(a.atm.perNight.toFixed(1))}`), " xt"),
     a.rebuyKing && tile("🔁", c.rebuy, `${names(a.rebuyKing.names)} ×${a.rebuyKing.count}`, " xt"),
-    a.wildestNight && tile("🌪️", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`), " xt"),
+    a.wildestNight && tile("🎰", c.wild, esc(`${c.day(a.wildestNight.date)} · ${compact(a.wildestNight.cents, g, false)}`), " xt"),
     a.nightWinner && tile("👑", c.nw, esc(`${c.nwv(a.nightWinner.count)} · ${tieName(a.nightWinner.names)}`), " xt"),
   ].filter(Boolean);
   return tiles.length ? `<div class="two">${tiles.join("")}</div>` : "";

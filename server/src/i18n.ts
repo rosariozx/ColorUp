@@ -18,7 +18,7 @@ export interface Copy {
   roller: string;
   comeback: string;
   atm: string;
-  atmv: (n: number) => string;
+  atmv: (n: string) => string;
   rebuy: string;
   wild: string;
   nw: string;

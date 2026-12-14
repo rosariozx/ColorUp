@@ -114,6 +114,16 @@ describe("GET /s/:slug overview", () => {
     expect(texts).toContain("P00 +110");
     expect(svg.match(/class="lk"/g)).toHaveLength(6);
   });
+  it("race chart: long totals trim the name harder so labels stay inside", async () => {
+    const k = await mk("pg-race3");
+    await seed(k.id, [game(1, "2027-02-01T12:00:00.000Z", [["Abcdefghij", 12345], ["Klmnopqrst", -1000], ["Zed", -11345]])]);
+    const h = await (await page("/s/pg-race3?season=2027&lang=en")).text();
+    const svg = h.slice(h.indexOf('aria-label="The race"'), h.indexOf("</svg>", h.indexOf('aria-label="The race"')));
+    const texts = [...svg.matchAll(/<text data-k[^>]*>(.*?)<\/text>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
+    expect(texts).toContain("Abcdef… +123.45");
+    expect(texts).toContain("Klmnopq… -10");
+    expect(await (await page("/assets/race.js")).text()).toContain("trim(p.n,tot.length>5?6:7)");
+  });
   it("race chart: tied finishers get labels exactly 12 apart", async () => {
     const k = await mk("pg-race2");
     await seed(k.id, [game(1, "2027-02-01T12:00:00.000Z", [["Ann", 1000], ["Bo", 1000], ["Cy", -2000]])]);
@@ -282,7 +292,12 @@ describe("GET /s/:slug?p=", () => {
     expect(h).toContain("@media (min-width:1100px)");
     const en = ["Rollercoaster", "Comeback", "ATM", "Rebuy king", "Wildest night", "Night winner"];
     for (const l of en) expect(h).toMatch(new RegExp(`class="card aw xt"><i[^>]*>[^<]*</i><div><small>${l}</small>`));
+    expect(h).toMatch(/<i[^>]*>🚀<\/i><div><small>Comeback/);
+    expect(h).toMatch(/<i[^>]*>🎰<\/i><div><small>Wildest night/);
+    expect(h).not.toMatch(/📈|🌪/);
+    expect(h).toMatch(/ATM<\/small>.*? · \d+\.\d a night/);
     const zh = await (await page("/s/pg-wide?season=2027&lang=zh")).text();
+    expect(zh).toMatch(/每晚 \d+\.\d 次/);
     for (const l of ["过山车", "逆袭", "提款机", "买入王", "最疯一晚", "夜冠王"]) expect(zh).toContain(`<small>${l}</small>`);
     const app = await (await page("/s/pg-wide?season=2027&lang=en&app=1")).text();
     expect(app).toContain('<main class="page">');

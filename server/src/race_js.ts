@@ -7,6 +7,7 @@ export const RACE_JS = `(function(){
 var NS="http://www.w3.org/2000/svg";
 function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
 function fmt(c,g){var a=Math.abs(c),n=a%100?(a/100).toFixed(2):String(a/100);return(c<0?"-":c>0?"+":"")+g+n;}
+function trim(n,u){var o="",w=0,a=Array.from(n);for(var i=0;i<a.length;i++){var c=a[i].codePointAt(0)>=0x2e80?2:1;if(w+c>u)return o+"\u2026";w+=c;o+=a[i];}return o;}
 function esc(s){return String(s).replace(/[&<>"]/g,function(ch){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch];});}
 document.querySelectorAll(".race[data-race]").forEach(function(box){
   var D=JSON.parse(box.getAttribute("data-race")),svg=box.querySelector("svg");
@@ -42,8 +43,8 @@ document.querySelectorAll(".race[data-race]").forEach(function(box){
     var x=D.x[i],y=p.y[i];
     el("circle",{cx:x,cy:y,r:"4",fill:p.c,stroke:"var(--s)","stroke-width":"1.5"},extra);
     if(!(parts[k]||[]).some(function(e){return e.tagName==="text";})){
-      var t=el("text",{x:x+7,y:y+3.5,"font-size":"10.5","font-weight":"700",fill:p.c,"font-family":"Inter, 'Noto Sans SC', sans-serif"},extra);t.textContent=p.n+" ";
-      var v=el("tspan",{"font-size":"9.5","font-weight":"500","font-family":"'DM Mono', ui-monospace, monospace"},t);v.textContent=fmt(p.v[i],"");
+      var t=el("text",{x:x+7,y:y+3.5,"font-size":"10.5","font-weight":"700",fill:p.c,"font-family":"Inter, 'Noto Sans SC', sans-serif"},extra);var tot=fmt(p.v[i],"");t.textContent=trim(p.n,tot.length>5?6:7)+" ";
+      var v=el("tspan",{"font-size":"9.5","font-weight":"500","font-family":"'DM Mono', ui-monospace, monospace"},t);v.textContent=tot;
       if(x+7+t.getComputedTextLength()>D.w){t.setAttribute("x",x-7);t.setAttribute("text-anchor","end");}
     }
     chips[k].scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
